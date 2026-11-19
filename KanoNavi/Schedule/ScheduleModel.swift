@@ -130,6 +130,16 @@ final class ScheduleModel {
         browsableMonths = Self.browsableMonths(today: today, reaching: today)
     }
 
+    /// Takes a step from the toolbar's ‹ Today › controls or a View menu
+    /// command: today's month with today selected, or the month before or
+    /// after with today or its first day selected.
+    func go(_ step: ScheduleMonthStep) {
+        switch step {
+        case .today: showToday()
+        case .previous, .next: showMonth(step.target(from: displayedMonth, today: today))
+        }
+    }
+
     /// Opens a day tapped in a grid mode: its month with the day selected,
     /// in the mode that lists the day's entries.
     func openDay(_ date: JapanDate) -> ScheduleMode {

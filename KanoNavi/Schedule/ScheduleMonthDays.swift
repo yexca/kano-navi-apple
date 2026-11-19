@@ -13,6 +13,11 @@ nonisolated final class ScheduleMonthDays: Sendable {
         days = ScheduleDayEntry.index(of: events, in: month)
     }
 
+    /// The days of this month that have entries, in order.
+    var datesWithEntries: [JapanDate] {
+        days.keys.sorted()
+    }
+
     /// The entries on a day of this month, sorted for display.
     func entries(on date: JapanDate) -> [ScheduleDayEntry] {
         days[date] ?? []

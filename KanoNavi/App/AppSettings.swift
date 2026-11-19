@@ -7,6 +7,9 @@ nonisolated enum AppSettings {
     static let notificationPreferencesKey = "notificationPreferences"
     /// The Schedule tab's mode, a `ScheduleMode` raw value; `list` by default.
     static let scheduleModeKey = "scheduleMode"
+    /// The Schedule tab's mode in the wide layout of a Mac window or a
+    /// regular-width iPad, a `ScheduleWideMode` raw value; `month` by default.
+    static let scheduleWideModeKey = "scheduleWideMode"
     /// The selected server's `ServiceServer` ID; the default built-in server
     /// when unset.
     static let selectedServerKey = "selectedServer"

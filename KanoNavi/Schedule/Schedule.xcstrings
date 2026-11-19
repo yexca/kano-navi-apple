@@ -121,6 +121,30 @@
         }
       }
     },
+    "copyLink": {
+      "comment": "Context menu item of a calendar entry that copies the link to its original announcement.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Copy Link"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "リンクをコピー"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "复制链接"
+          }
+        }
+      }
+    },
     "dayEntryCount": {
       "comment": "VoiceOver value of a calendar day: how many entries it has. %lld is the number.",
       "extractionState": "manual",
@@ -337,6 +361,54 @@
         }
       }
     },
+    "entrySummary": {
+      "comment": "Tooltip and VoiceOver reading of a calendar entry: %1$@ is its title, %2$@ its time in Japan time or All Day.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@, %2$@"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@、%2$@"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@，%2$@"
+          }
+        }
+      }
+    },
+    "goToToday": {
+      "comment": "View menu command and tooltip that shows today's Japan date and its month in the calendar.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Go to Today"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "今日に移動"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "前往今天"
+          }
+        }
+      }
+    },
     "loadFailed": {
       "comment": "Notice when the schedule could not be loaded and nothing is saved.",
       "extractionState": "manual",
@@ -477,6 +549,30 @@
           "stringUnit": {
             "state": "translated",
             "value": "视图"
+          }
+        }
+      }
+    },
+    "modeMonth": {
+      "comment": "Calendar mode on a Mac or a wide iPad: the month filling the window, each day listing its entries.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Month"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "月"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "月"
           }
         }
       }
@@ -741,6 +837,30 @@
           "stringUnit": {
             "state": "translated",
             "value": "分享订阅链接"
+          }
+        }
+      }
+    },
+    "showDetails": {
+      "comment": "Context menu item of a calendar entry that opens its details.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Show Details"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "詳細を表示"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "显示详情"
           }
         }
       }

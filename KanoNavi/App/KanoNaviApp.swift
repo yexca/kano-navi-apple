@@ -48,6 +48,7 @@ struct KanoNaviApp: App {
         }
         .commands {
             RefreshCommands()
+            ScheduleCommands()
             #if os(macOS)
                 CommandGroup(replacing: .newItem) {}
                 AboutCommands()

@@ -34,6 +34,8 @@ provides the counterpart so screens carry no platform checks of their own:
 | Helper                                              | iOS / iPadOS                              | macOS                                                        |
 | --------------------------------------------------- | ----------------------------------------- | ------------------------------------------------------------ |
 | `ToolbarItemPlacement.barLeading`/`barTrailing`     | `topBarLeading`/`topBarTrailing`          | `navigation`/`primaryAction`                                 |
+| `ToolbarItemPlacement.barViewSwitcher`              | `topBarLeading` (the tab bar takes the middle) | `principal`                                             |
+| `EnvironmentValues.screenLayout`                    | `wide` at a regular horizontal size class, else `compact` | Always `wide`                                |
 | `inlineNavigationTitle()`                           | `navigationBarTitleDisplayMode(.inline)`  | No-op (a window title is inline)                             |
 | `insetGroupedListStyle()`                           | `.insetGrouped`                           | `.inset`                                                     |
 | `SearchFieldPlacement.alwaysInBar`                  | Navigation bar drawer, always shown       | Toolbar                                                      |
@@ -49,7 +51,8 @@ On macOS:
   [Board and timelines](board-and-timelines.md)), links and notifications open
   inside that window, and File has no New Window command.
 - View ▸ Refresh (`⌘R`) reads the screen in front again through
-  `FocusedValues.screenRefresh`.
+  `FocusedValues.screenRefresh`. Schedule adds its own View menu commands (see
+  [Board and timelines](board-and-timelines.md#wide-layout)).
 - Sheets close with their Close button or `Esc`. The image viewer is a large
   sheet (see [Media and viewer](media-and-viewer.md#image-viewer)).
 - App menu ▸ Settings… (`⌘,`) opens a Settings window (`SettingsWindow`)

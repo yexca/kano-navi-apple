@@ -103,7 +103,17 @@ reloads whenever a new dashboard snapshot arrives.
 
 ## Schedule
 
-Monday-first Japan-date months modeled after iOS Calendar:
+Monday-first Japan-date months modeled after Calendar. `ScheduleScreen` picks
+one of two layouts from `EnvironmentValues.screenLayout` (see
+[Targets and platforms](targets-and-platforms.md#shared-ios-ipados-and-macos-platforms)):
+the phone layout on iPhone and compact-width iPad, and the
+[wide layout](#wide-layout) on a Mac window and regular-width iPad.
+`ScheduleModel`, the open entry sheet, and the deep-link handling sit above
+both, so an iPad changing width keeps the month and the selected day.
+
+### Phone Layout
+
+The phone layout follows iPhone Calendar:
 
 - **Fixed header:** Active month name (`November 2026`, or `Nov 2026` at
   accessibility sizes) stays pinned as a large-style header without collapsing
@@ -144,6 +154,53 @@ Monday-first Japan-date months modeled after iOS Calendar:
   **Confirmed** (when `provenance == "manual"` or `manualLocked` is set) vs.
   **Auto-detected**, sale window, and announcement link. Deep links select
   List for the target date and open the entry sheet when an event ID is given.
+
+### Wide Layout
+
+The wide layout (`ScheduleWideContent`) follows Calendar on a Mac and a
+regular-width iPad:
+
+- **Toolbar:** A segmented **Month** / **List** control (in the middle of a
+  Mac window's toolbar; at the leading end on iPad, where the tab bar takes
+  the middle), the calendar subscription menu, and ‹ **Today** › paging by
+  month. The mode persists in `AppSettings.scheduleWideModeKey`
+  (`ScheduleWideMode`, **Month** by default), separate from the phone
+  layout's mode. The month name stands as a fixed header above either mode.
+- **Month:** One month fills the space below the short weekday row, its
+  weeks (five or six; a four-week February runs on into March) splitting the
+  height evenly. Days of the months around it are dimmed, the 1st of a month
+  is named with its month (`Dec 1`, localized; the number alone where it does
+  not fit), and today sits in a Berry capsule. Months page vertically one at a
+  time (`scrollTargetBehavior(.paging)`), so a trackpad, scroll wheel, or swipe
+  settles on a whole month; the page in view is the model's month. Each day
+  lists its entries from the month's `ScheduleMonthDays` (the neighbouring
+  months' for dimmed days): a timed entry as a tag-color dot, title, and JST
+  start; an untimed one as its title on its tag's tint. A cell narrower than
+  the time column drops the times, and entries past the lines that fit (measured
+  from a sample line at the current text size) fold into `+n`, which never
+  truncates. At accessibility text sizes entries fold into dots, and clicking a
+  day opens it in **List**.
+- **List:** The phone layout's List month sits in a leading column with the
+  selected day circled, beside the month's entries day by day under date
+  headers, using the full width for titles. Selecting a day scrolls the
+  entries to it or to the next day with entries.
+- **Entries:** Clicking an entry opens `ScheduleEventDetailView` in a popover
+  anchored to it. The pointer highlights it, a tooltip (`help`) gives its full
+  title and time, and its context menu offers **Show Details**, its platform
+  links, **Original Announcement**, and **Copy Link** (the announcement).
+- **Selection and links:** Clicking a day selects it, paging to its month for
+  a dimmed day. Deep links keep the mode on screen, select the target date,
+  and open an entry in the sheet.
+- **Commands:** View ▸ **Month** (`⌘1`) and **List** (`⌘2`), **Go to Today**
+  (`⌘T`), **Previous Month** (`⌘←`), and **Next Month** (`⌘→`)
+  (`ScheduleCommands`, also listed for an iPad hardware keyboard). They act only
+  while Schedule is on screen, through the `scheduleMonthPaging` and
+  `scheduleWideMode` focused scene values; in the phone layout only the paging
+  commands apply.
+- **Accessibility:** Each day reads its full date, today, and its entry count,
+  with Previous/Next Month actions; each entry reads its title and time.
+  Switching modes cross-fades, and paging by command or control jumps without
+  animation under Reduce Motion.
 
 ## Posts
 
