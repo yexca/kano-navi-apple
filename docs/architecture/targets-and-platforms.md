@@ -36,6 +36,7 @@ provides the counterpart so screens carry no platform checks of their own:
 | `ToolbarItemPlacement.barLeading`/`barTrailing`     | `topBarLeading`/`topBarTrailing`          | `navigation`/`primaryAction`                                 |
 | `ToolbarItemPlacement.barViewSwitcher`              | `topBarLeading` (the tab bar takes the middle) | `principal`                                             |
 | `EnvironmentValues.screenLayout`                    | `wide` at a regular horizontal size class, else `compact` | Always `wide`                                |
+| `CalendarMonthScrolling.platform`                   | Each month on rows of its own; scrolling stops anywhere | Weeks run on across months; scrolling settles on a week |
 | `inlineNavigationTitle()`                           | `navigationBarTitleDisplayMode(.inline)`  | No-op (a window title is inline)                             |
 | `insetGroupedListStyle()`                           | `.insetGrouped`                           | `.inset`                                                     |
 | `SearchFieldPlacement.alwaysInBar`                  | Navigation bar drawer, always shown       | Toolbar                                                      |

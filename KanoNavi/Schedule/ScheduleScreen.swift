@@ -33,6 +33,9 @@ struct ScheduleScreen: View {
     /// Set by a deep link so its switch to List has no animation.
     @State private var switchesInstantly = false
     @State private var paging = ScheduleMonthPaging()
+    /// The latest request for the wide Month mode to bring a day's week to
+    /// the top.
+    @State private var monthScroll: ScheduleWideScrollRequest?
     /// Whether the tab is on screen, so the View menu's commands act on it.
     @State private var isOnScreen = false
     let feedURL: URL
@@ -106,7 +109,8 @@ struct ScheduleScreen: View {
         switch layout {
         case .wide:
             ScheduleWideContent(
-                model: model, mode: $wideMode, feedURL: feedURL, contentLanguage: contentLanguage, go: go)
+                model: model, mode: $wideMode, feedURL: feedURL, contentLanguage: contentLanguage,
+                scrollRequest: monthScroll, go: go)
         case .compact:
             content
                 .toolbar {
@@ -241,13 +245,25 @@ struct ScheduleScreen: View {
     }
 
     /// Takes a step from the wide layout's ‹ Today › or a View menu
-    /// command. Today also scrolls a phone-layout grid to today's month.
+    /// command. The wide Month mode scrolls to today's week, selecting
+    /// today, or to the week of the 1st of the month before or after,
+    /// keeping the selection. Elsewhere the step pages the month; Today also
+    /// scrolls a phone-layout grid to today's month.
     private func go(_ step: ScheduleMonthStep) {
-        if step == .today {
+        if layout == .wide, wideMode == .month {
+            if step == .today {
+                model.select(model.today, showsItsMonth: false)
+            }
+            scrollMonth(to: step.scrollDate(from: model.displayedMonth, today: model.today))
+        } else if step == .today {
             showToday()
         } else {
             model.go(step)
         }
+    }
+
+    private func scrollMonth(to date: JapanDate) {
+        monthScroll = monthScroll?.next(date) ?? ScheduleWideScrollRequest(date: date, serial: 0)
     }
 
     private func open(_ event: ScheduleEvent) {
@@ -260,7 +276,8 @@ struct ScheduleScreen: View {
 
     /// Applies a deep link's focus, then clears it: in the phone layout once
     /// in the List mode; in the wide layout in the mode on screen, which
-    /// shows the selected day. An entry opens in the sheet.
+    /// shows the selected day, the Month mode scrolling to its week. An entry
+    /// opens in the sheet.
     private func consumeFocus() async {
         guard let focus = router.scheduleFocus else { return }
         if layout == .compact, mode != .list {
@@ -274,6 +291,9 @@ struct ScheduleScreen: View {
             let event = await model.focusEvent(id: id)
             guard Task.isCancelled == false else { return }
             presented = event.map(PresentedEvent.init)
+        }
+        if layout == .wide, wideMode == .month {
+            scrollMonth(to: model.selectedDate)
         }
         if router.scheduleFocus == focus {
             router.scheduleFocus = nil

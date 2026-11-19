@@ -15,4 +15,11 @@ nonisolated enum ScheduleMonthStep: Equatable, Sendable {
         case .next: month.addingMonths(1)
         }
     }
+
+    /// The day whose week the wide month grid scrolls to the top for the
+    /// step from `month`: today itself, or the 1st of the month before or
+    /// after.
+    func scrollDate(from month: JapanDate, today: JapanDate) -> JapanDate {
+        self == .today ? today : target(from: month, today: today)
+    }
 }

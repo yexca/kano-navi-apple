@@ -26,58 +26,35 @@ struct DashboardStoreStreamTests {
         )
     }
 
+    /// Lets the store's tasks run for a few turns, before checking that
+    /// something did not happen.
     private func pause() async {
         await Task.yield()
         try? await Task.sleep(for: .milliseconds(1))
     }
 
     private func waitForSnapshot(_ store: DashboardStore) async throws {
-        for _ in 0..<1000 {
-            if store.snapshot != nil, store.phase == .idle {
-                return
-            }
-            await pause()
-        }
+        await Eventually.wait { store.snapshot != nil && store.phase == .idle }
         _ = try #require(store.snapshot)
     }
 
     private func waitForRevision(_ store: DashboardStore, _ revision: Int) async {
-        for _ in 0..<1000 {
-            if store.snapshot?.meta.revision == revision, store.phase == .idle {
-                return
-            }
-            await pause()
-        }
+        await Eventually.wait { store.snapshot?.meta.revision == revision && store.phase == .idle }
         #expect(store.snapshot?.meta.revision == revision)
     }
 
     private func waitForActiveStream(_ stream: ControlledRevisionStream) async {
-        for _ in 0..<1000 {
-            if stream.activeStreamCount > 0 {
-                return
-            }
-            await pause()
-        }
+        await Eventually.wait { stream.activeStreamCount > 0 }
         #expect(stream.activeStreamCount > 0)
     }
 
     private func waitForConnectCount(_ stream: ControlledRevisionStream, atLeast expected: Int) async {
-        for _ in 0..<1000 {
-            if stream.connectCount >= expected {
-                return
-            }
-            await pause()
-        }
+        await Eventually.wait { stream.connectCount >= expected }
         #expect(stream.connectCount >= expected)
     }
 
     private func waitForRequests(_ transport: SequenceTransport, count: Int) async {
-        for _ in 0..<1000 {
-            if await transport.requestCount() >= count {
-                return
-            }
-            await pause()
-        }
+        await Eventually.wait { await transport.requestCount() >= count }
         #expect(await transport.requestCount() >= count)
     }
 

@@ -60,6 +60,11 @@ Choose the lowest sufficient test layer that protects the contract:
   smoke, tab navigation, iPad sidebar tabs, Schedule mode switching, and
   notification settings flows.
 
+A test that waits for another task to finish polls with `Eventually.wait`
+(`KanoNaviCoreTests/Support`), which is bounded by time rather than by a count
+of yields or turns, so a busy machine cannot run the wait out before that task
+is scheduled.
+
 Do not add tests for prose changes or purely visual styling without an
 observable contract or interaction rule.
 

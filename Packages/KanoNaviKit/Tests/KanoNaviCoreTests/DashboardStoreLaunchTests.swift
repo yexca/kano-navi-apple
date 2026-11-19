@@ -62,10 +62,7 @@ struct DashboardStoreLaunchTests {
     }
 
     private func waitUntil(_ condition: () -> Bool) async {
-        for _ in 0..<1000 where condition() == false {
-            await Task.yield()
-            try? await Task.sleep(for: .milliseconds(1))
-        }
+        await Eventually.wait { condition() }
     }
 
     @Test func cachedSnapshotIsThereWhenTheStoreIsCreated() async throws {
@@ -154,9 +151,7 @@ struct DashboardStoreLaunchTests {
             clock: ManualRefreshClock(
                 now: try #require(KanoNaviDateCoding.date(from: "2026-11-10T00:00:00Z"))))
         store.start()
-        for _ in 0..<1000 where await gate.started == false {
-            await Task.yield()
-        }
+        await Eventually.wait { await gate.started }
         try #require(store.phase == .refreshing)
 
         store.stop()

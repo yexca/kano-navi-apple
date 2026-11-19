@@ -409,6 +409,30 @@
         }
       }
     },
+    "inspector": {
+      "comment": "Toolbar button that shows or hides the selected day's entries beside the month.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Inspector"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "インスペクタ"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "检查器"
+          }
+        }
+      }
+    },
     "loadFailed": {
       "comment": "Notice when the schedule could not be loaded and nothing is saved.",
       "extractionState": "manual",
@@ -813,6 +837,30 @@
           "stringUnit": {
             "state": "translated",
             "value": "%1$@ 至 %2$@ JST"
+          }
+        }
+      }
+    },
+    "saleRange": {
+      "comment": "The days a sale runs, in a tooltip and VoiceOver: %1$@ is its opening day, %2$@ its closing day, such as Nov 3.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ – %2$@"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@〜%2$@"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ – %2$@"
           }
         }
       }

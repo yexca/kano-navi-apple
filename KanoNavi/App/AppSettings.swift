@@ -10,6 +10,9 @@ nonisolated enum AppSettings {
     /// The Schedule tab's mode in the wide layout of a Mac window or a
     /// regular-width iPad, a `ScheduleWideMode` raw value; `month` by default.
     static let scheduleWideModeKey = "scheduleWideMode"
+    /// Whether the wide layout's Month mode shows the selected day's entries
+    /// in an inspector; `true` by default.
+    static let scheduleInspectorKey = "scheduleInspector"
     /// The selected server's `ServiceServer` ID; the default built-in server
     /// when unset.
     static let selectedServerKey = "selectedServer"

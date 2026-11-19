@@ -101,10 +101,20 @@ final class ScheduleModel {
     }
 
     /// Selects a date and shows its month, since a month shows only its own
-    /// days.
-    func select(_ date: JapanDate) {
-        displayedMonth = date.firstOfMonth
+    /// days. The wide month grid, which scrolls through every month, selects
+    /// without moving to the month.
+    func select(_ date: JapanDate, showsItsMonth: Bool = true) {
+        if showsItsMonth {
+            displayedMonth = date.firstOfMonth
+        }
         selectedDate = date
+    }
+
+    /// Names `month` as the month on screen, keeping the selection, as the
+    /// wide month grid does for the month filling most of its view while it
+    /// scrolls.
+    func browse(to month: JapanDate) {
+        displayedMonth = month.firstOfMonth
     }
 
     /// Shows the month `offset` months away and selects today in it, or its

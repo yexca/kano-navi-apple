@@ -23,7 +23,7 @@ struct ScheduleWideListContent: View {
                         month: model.displayedMonth, today: model.today,
                         days: model.monthDays[model.displayedMonth], notice: nil, style: .list,
                         showsLabel: false, selectedDate: model.selectedDate, contentLanguage: contentLanguage,
-                        action: model.select, page: model.showMonth(offset:), retry: {}
+                        action: { model.select($0) }, page: model.showMonth(offset:), retry: {}
                     )
                     .equatable()
                     .tint(.berry)

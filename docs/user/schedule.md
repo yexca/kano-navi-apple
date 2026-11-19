@@ -25,20 +25,24 @@ On a Mac, and on iPad in a full-width window, Schedule looks like Calendar
 there. The toolbar has a **Month** / **List** switch, the calendar
 subscription menu, and ‹ **Today** › to move between months.
 
-- **Month:** The month fills the window. Each day lists its entries with a
-  colored dot, title, and Japan time (titles alone in narrow windows), and
-  **+n** for the ones that don't fit. Days of the months around it are dimmed,
-  and today is marked in Berry. Scroll or swipe up and down to move a month at
-  a time. At accessibility text sizes the entries show as dots; clicking a
-  day opens it in **List**.
+- **Month:** Weeks scroll freely, about five at a time, and the month name
+  above follows the month filling most of the view. On a Mac, weeks run on
+  from one month into the next, with the days outside the month in view
+  dimmed; on iPad, each month starts on its own row. Each day lists its
+  entries with a colored dot, title, and Japan time (titles alone in narrow
+  windows), and **+n** for the ones that don't fit. A sale open for several
+  days runs as one bar from its opening to its close. Today is marked in
+  Berry. Beside the month, an inspector lists the selected day's entries; the
+  inspector button shows or hides it. At accessibility text sizes the entries
+  show as dots.
 - **List:** A small month on the side, with the month's entries day by day
   beside it. Clicking a day jumps to its entries.
 
-Click a day to select it. Click an entry to see its details in a popover;
-hover over it for its full title and time, or right-click it to open its
-links or copy the link to its announcement. The View menu, or a keyboard,
-switches **Month** (⌘1) and **List** (⌘2), goes to **Today** (⌘T), and moves
-to the **Previous Month** (⌘←) or **Next Month** (⌘→).
+Click a day to select it. Click an entry or a sale bar to see its details in
+a popover; hover over it for its full title and time, or right-click it to
+open its links or copy the link to its announcement. The View menu, or a
+keyboard, switches **Month** (⌘1) and **List** (⌘2), goes to **Today** (⌘T),
+and moves to the **Previous Month** (⌘←) or **Next Month** (⌘→).
 
 ## Entry Details
 

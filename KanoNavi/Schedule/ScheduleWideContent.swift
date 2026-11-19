@@ -4,17 +4,26 @@ import SwiftUI
 
 /// The Schedule tab in the wide layout of a Mac window or a regular-width
 /// iPad, as in Calendar there: the month's name over the Month or List mode
-/// (see ``ScheduleWideMonthPages`` and ``ScheduleWideListContent``), with a
-/// segmented Month and List control in the middle of the toolbar and the
-/// calendar subscription menu and ‹ Today › at its trailing end.
+/// (see ``ScheduleWideMonthScroll`` and ``ScheduleWideListContent``), with a
+/// segmented Month and List control in the toolbar, the calendar
+/// subscription menu and ‹ Today › at its trailing end, and in Month an
+/// inspector listing the selected day's entries (see
+/// ``ScheduleWideDayInspector``), shown or hidden from the toolbar and kept
+/// under ``AppSettings/scheduleInspectorKey``.
 struct ScheduleWideContent: View {
     let model: ScheduleModel
     @Binding var mode: ScheduleWideMode
     let feedURL: URL
     let contentLanguage: ContentLanguage
+    /// The latest request for the Month mode to bring a day's week to the
+    /// top.
+    let scrollRequest: ScheduleWideScrollRequest?
     let go: (ScheduleMonthStep) -> Void
 
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    @AppStorage(AppSettings.scheduleInspectorKey) private var showsInspector = true
+    /// Whether the inspector is on screen: as chosen, in Month only.
+    @State private var isInspectorPresented = false
 
     var body: some View {
         VStack(spacing: 0) {
@@ -28,14 +37,35 @@ struct ScheduleWideContent: View {
             ZStack {
                 switch mode {
                 case .month:
-                    ScheduleWideMonthPages(model: model, contentLanguage: contentLanguage, select: select)
-                        .transition(.opacity)
+                    ScheduleWideMonthScroll(
+                        model: model, contentLanguage: contentLanguage, scrollRequest: scrollRequest,
+                        select: select, page: { offset in go(offset < 0 ? .previous : .next) }
+                    )
+                    .transition(.opacity)
                 case .list:
                     ScheduleWideListContent(model: model, contentLanguage: contentLanguage)
                         .transition(.opacity)
                 }
             }
             .animation(ScheduleModeSwitch.crossFadeAnimation, value: mode)
+        }
+        .inspector(isPresented: $isInspectorPresented) {
+            let date = model.selectedDate
+            ScheduleWideDayInspector(
+                date: date, today: model.today, entries: model.entries(on: date),
+                isLoaded: model.monthDays[date.firstOfMonth] != nil, contentLanguage: contentLanguage
+            )
+            .inspectorColumnWidth(min: 240, ideal: 300, max: 420)
+        }
+        .onChange(of: InspectorState(isChosen: showsInspector, isMonth: mode == .month), initial: true) {
+            _, state in
+            isInspectorPresented = state.isChosen && state.isMonth
+        }
+        .onChange(of: isInspectorPresented) { _, isPresented in
+            // Closed by the system, as when an iPad narrows it into a sheet.
+            if mode == .month, isPresented != showsInspector {
+                showsInspector = isPresented
+            }
         }
         .toolbar {
             ToolbarItem(placement: .barViewSwitcher) {
@@ -65,15 +95,29 @@ struct ScheduleWideContent: View {
                 }
                 .help(Text(.Schedule.nextMonth))
             }
+            if mode == .month {
+                ToolbarItem(placement: .primaryAction) {
+                    Button(.Schedule.inspector, systemImage: "sidebar.trailing") {
+                        showsInspector.toggle()
+                    }
+                    .help(Text(.Schedule.inspector))
+                }
+            }
         }
     }
 
-    /// Selects a clicked day. At accessibility text sizes, where the month
-    /// shows its entries as dots, the day opens in List instead.
+    private struct InspectorState: Equatable {
+        let isChosen: Bool
+        let isMonth: Bool
+    }
+
+    /// Selects a clicked day without moving the grid, which the inspector
+    /// then lists. At accessibility text sizes, where the month shows its
+    /// entries as dots, the inspector opens.
     private func select(_ date: JapanDate) {
-        model.select(date)
+        model.select(date, showsItsMonth: false)
         if dynamicTypeSize.isAccessibilitySize {
-            mode = .list
+            showsInspector = true
         }
     }
 
