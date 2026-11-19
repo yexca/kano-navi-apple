@@ -10,8 +10,8 @@ These pages describe what you see and can do in the app:
 
 - [Now](now.md): what is live or up next, the profile card, Coming Up, On Sale,
   and freshness status.
-- [Schedule](schedule.md): List, Compact, Stacked, and Details month modes,
-  entry details, and calendar subscriptions.
+- [Schedule](schedule.md): the day list and the month grid you pinch from
+  dots to titles, entry details, and calendar subscriptions.
 - [Posts](posts.md): the post timeline, account filter, month jump, and
   translations.
 - [Videos](videos.md): On Air streams, recent videos, kind and platform filters,

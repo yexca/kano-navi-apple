@@ -11,13 +11,32 @@ struct JapanTimeTests {
         #expect(JapanDate.date(from: after).rawValue == "2026-11-10")
     }
 
-    @Test(arguments: ["2026-02-29", "2026-02-30", "2026-04-31"])
+    @Test(arguments: [
+        "2026-02-29", "2026-02-30", "2026-04-31", "1900-02-29", "2026-13-01", "2026-00-10", "2026-11-00",
+    ])
     func impossibleDayIsNotAJapanDate(raw: String) {
         #expect(JapanDate(rawValue: raw) == nil)
     }
 
-    @Test func leapDayIsAJapanDate() {
-        #expect(JapanDate(rawValue: "2024-02-29")?.day == 29)
+    @Test(arguments: [
+        "2026-1-05", "2026-+1-05", "26-11-05", "2026/11/05", "2026-11-05 ", "abcd-11-05", "0000-01-01", "",
+    ])
+    func malformedTextIsNotAJapanDate(raw: String) {
+        #expect(JapanDate(rawValue: raw) == nil)
+    }
+
+    @Test(arguments: ["2024-02-29", "2000-02-29", "2026-12-31", "0001-01-01"])
+    func leapDayAndMonthEndsAreJapanDates(raw: String) throws {
+        let date = try #require(JapanDate(rawValue: raw))
+        #expect(JapanDate(year: date.year, month: date.month, day: date.day) == date)
+    }
+
+    @Test func partsMakeACanonicalDate() {
+        let date = JapanDate(year: 987, month: 3, day: 4)
+        #expect(date.rawValue == "0987-03-04")
+        #expect(date.year == 987)
+        #expect(date.month == 3)
+        #expect(date.day == 4)
     }
 
     @Test func monthGridStartsMondayAndHasSixWeeks() throws {

@@ -21,7 +21,7 @@ struct ScheduleWideListContent: View {
                 ScrollView {
                     ScheduleMonthView(
                         month: model.displayedMonth, today: model.today,
-                        days: model.monthDays[model.displayedMonth], notice: nil, style: .list,
+                        days: model.monthDays[model.displayedMonth], notice: nil, zoom: nil,
                         showsLabel: false, selectedDate: model.selectedDate, contentLanguage: contentLanguage,
                         action: { model.select($0) }, page: model.showMonth(offset:), retry: {}
                     )

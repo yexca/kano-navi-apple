@@ -9,11 +9,12 @@ import SwiftUI
 /// settles on that month, or springs back, with the finger's speed, the area
 /// growing or shrinking to the new month's weeks in the same motion.
 ///
-/// While List turns into a grid mode it draws just the month on screen, as
-/// that mode's month.
+/// While List turns into the grid it draws just the month on screen, as the
+/// grid's month.
 struct ScheduleMonthPager: View {
     let model: ScheduleModel
-    let expansion: ScheduleMode?
+    /// The grid's zoom while List turns into or out of the grid.
+    let expansion: ScheduleGridZoom?
     let contentLanguage: ContentLanguage
     /// The month a release would show, against the month on screen: -1, 0
     /// or 1.
@@ -62,7 +63,7 @@ struct ScheduleMonthPager: View {
         let pageAction: ((Int) -> Void)? = isCurrent ? { page($0, velocity: 0) } : nil
         return ScheduleMonthView(
             month: month, today: model.today, days: model.monthDays[month], notice: notice,
-            style: expansion ?? .list, showsLabel: expansion != nil, selectedDate: selected,
+            zoom: expansion, showsLabel: expansion != nil, selectedDate: selected,
             contentLanguage: contentLanguage, action: { model.select($0) }, page: pageAction,
             retry: { Task { await model.refresh() } }
         )

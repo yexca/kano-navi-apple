@@ -4,20 +4,27 @@ The **Schedule** tab displays Monday-first months of Japan dates.
 
 ## Viewing Modes
 
-On iPhone, and on iPad in a narrow window such as Split View, the toolbar provides **Today** on the leading side and the mode menu and
-calendar subscription menu on the trailing side. Four modes are available:
+On iPhone, and on iPad in a narrow window such as Split View, the toolbar
+provides **Today** on the leading side and the view menu and calendar
+subscription menu on the trailing side. Schedule shows either a list or a
+month grid:
 
 - **List (default):** Pins the active month above the selected day's entries.
   Under each day with entries, a segmented capsule shows up to three tag
   colors. Dragging the month vertically moves smoothly to the previous or next
   month; tapping a day selects it.
-- **Compact:** Scrolls months vertically with colored dots under each day.
-- **Stacked:** Scrolls months vertically with colored bars in taller cells.
-- **Details:** Scrolls months vertically with inline titles on tinted pills.
+- **Month grid:** Scrolls months vertically. Pinch vertically to make the
+  weeks taller or shorter; they follow your fingers and settle on the nearest
+  size, keeping the week between your fingers in place. Short weeks show a
+  colored dot for each entry, taller ones a colored bar, then each entry's
+  title, with more titles and taller weeks as you pinch further. The view menu
+  jumps to three of these sizes: **Compact** (dots), **Stacked** (bars), and
+  **Details** (titles), and shows which one you are on. With VoiceOver, use
+  the **Zoom In** and **Zoom Out** actions on any day.
 
-Tapping any day in **Compact**, **Stacked**, or **Details** switches to **List**
-for that day. At accessibility text sizes, **Stacked** and **Details** simplify
-to dots so layouts remain legible.
+Tapping a day in the month grid switches to **List** for that day. At
+accessibility text sizes the month grid shows dots at every size so it stays
+legible.
 
 ## Mac and Wide iPad
 
@@ -32,14 +39,14 @@ subscription menu, and ‹ **Today** › to move between months.
   entries with a colored dot, title, and Japan time (titles alone in narrow
   windows), and **+n** for the ones that don't fit. A sale open for several
   days runs as one bar from its opening to its close. Today is marked in
-  Berry. Beside the month, an inspector lists the selected day's entries; the
-  inspector button shows or hides it. At accessibility text sizes the entries
-  show as dots.
+  Berry. Click **+n** to see all of a day's entries in a popover, and click
+  one there for its details. At accessibility text sizes the entries show as
+  dots, and clicking a day with entries opens that popover.
 - **List:** A small month on the side, with the month's entries day by day
   beside it. Clicking a day jumps to its entries.
 
-Click a day to select it. Click an entry or a sale bar to see its details in
-a popover; hover over it for its full title and time, or right-click it to
+Only today is highlighted in Month. Click an entry or a sale bar to see its
+details in a popover; hover over it for its full title and time, or right-click it to
 open its links or copy the link to its announcement. The View menu, or a
 keyboard, switches **Month** (⌘1) and **List** (⌘2), goes to **Today** (⌘T),
 and moves to the **Previous Month** (⌘←) or **Next Month** (⌘→).

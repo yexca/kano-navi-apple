@@ -6,27 +6,53 @@ public struct JapanDate: Codable, Equatable, Hashable, Comparable, Sendable, Cus
     public var description: String { rawValue }
 
     public init?(rawValue: String) {
-        let parts = rawValue.split(separator: "-")
-        guard parts.count == 3, parts[0].count == 4, parts[1].count == 2, parts[2].count == 2,
-            let month = Int(parts[1]), let day = Int(parts[2]), (1...12).contains(month),
-            (1...31).contains(day)
+        // A canonical "yyyy-MM-dd" Gregorian date, checked by arithmetic so
+        // making a date never needs a formatter; calendar cells make many.
+        let bytes = Array(rawValue.utf8)
+        guard bytes.count == 10, bytes[4] == UInt8(ascii: "-"), bytes[7] == UInt8(ascii: "-"),
+            let year = Self.number(bytes[0..<4]), let month = Self.number(bytes[5..<7]),
+            let day = Self.number(bytes[8..<10]), year >= 1, (1...12).contains(month),
+            (1...Self.daysInMonth(year: year, month: month)).contains(day)
         else { return nil }
-        let canonical = String(rawValue)
-        let formatter = DateFormatter()
-        formatter.calendar = Calendar(identifier: .gregorian)
-        formatter.locale = Locale(identifier: "en_US_POSIX")
-        formatter.timeZone = Self.timeZone
-        formatter.dateFormat = "yyyy-MM-dd"
-        // The formatter rolls an impossible day such as 02-30 over; reject it.
-        guard let instant = formatter.date(from: canonical), formatter.string(from: instant) == canonical
-        else { return nil }
-        self.rawValue = canonical
+        self.rawValue = rawValue
     }
 
     public init(year: Int, month: Int, day: Int) {
-        let raw = String(format: "%04d-%02d-%02d", year, month, day)
-        guard let value = JapanDate(rawValue: raw) else { preconditionFailure("Invalid Japan date") }
-        self = value
+        guard (1...9999).contains(year), (1...12).contains(month),
+            (1...Self.daysInMonth(year: year, month: month)).contains(day)
+        else { preconditionFailure("Invalid Japan date") }
+        rawValue =
+            Self.digits(year, count: 4) + "-" + Self.digits(month, count: 2) + "-"
+            + Self.digits(day, count: 2)
+    }
+
+    /// The days in a month of the proleptic Gregorian calendar.
+    static func daysInMonth(year: Int, month: Int) -> Int {
+        switch month {
+        case 2:
+            let isLeap = (year % 4 == 0 && year % 100 != 0) || year % 400 == 0
+            return isLeap ? 29 : 28
+        case 4, 6, 9, 11:
+            return 30
+        default:
+            return 31
+        }
+    }
+
+    /// The value of ASCII decimal digits, or `nil` when any is not one.
+    private static func number(_ bytes: ArraySlice<UInt8>) -> Int? {
+        var value = 0
+        for byte in bytes {
+            guard byte >= UInt8(ascii: "0"), byte <= UInt8(ascii: "9") else { return nil }
+            value = value * 10 + Int(byte - UInt8(ascii: "0"))
+        }
+        return value
+    }
+
+    /// `value` in decimal, padded with leading zeros to `count` digits.
+    private static func digits(_ value: Int, count: Int) -> String {
+        let text = String(value)
+        return text.count >= count ? text : String(repeating: "0", count: count - text.count) + text
     }
 
     public init(from decoder: Decoder) throws {
@@ -69,9 +95,20 @@ public struct JapanDate: Codable, Equatable, Hashable, Comparable, Sendable, Cus
 
     public func adding(_ days: Int) -> JapanDate { addingDays(days) }
 
-    public var year: Int { Int(rawValue.prefix(4)) ?? 0 }
-    public var month: Int { Int(rawValue.dropFirst(5).prefix(2)) ?? 0 }
-    public var day: Int { Int(rawValue.suffix(2)) ?? 0 }
+    public var year: Int { field(0..<4) }
+    public var month: Int { field(5..<7) }
+    public var day: Int { field(8..<10) }
+
+    /// The number in `range` of the raw value's UTF-8 bytes.
+    private func field(_ range: Range<Int>) -> Int {
+        var value = 0
+        var index = rawValue.utf8.index(rawValue.utf8.startIndex, offsetBy: range.lowerBound)
+        for _ in range {
+            value = value * 10 + Int(rawValue.utf8[index] &- UInt8(ascii: "0"))
+            index = rawValue.utf8.index(after: index)
+        }
+        return value
+    }
 
     /// The Monday beginning the week containing this date.
     public var weekStartMonday: JapanDate {

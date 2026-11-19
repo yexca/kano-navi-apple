@@ -1,4 +1,5 @@
 import KanoNaviCore
+import SwiftUI
 import Testing
 
 @testable import KanoNavi
@@ -42,6 +43,27 @@ struct ScheduleWideScrollTests {
         #expect(Set(rows.map(\.id)).count == rows.count)
     }
 
+    @Test(arguments: [true, false])
+    func indexFindsEachDaysRow(runsAcrossMonths: Bool) {
+        let rows = ScheduleWideWeekRows(
+            months: [day(1, 1), day(2, 1), day(3, 1)], runsAcrossMonths: runsAcrossMonths)
+        let days = rows.rows.flatMap(\.days).compactMap(\.self)
+
+        #expect(days.count > 80)
+        for date in days {
+            #expect(rows.row(containing: date)?.contains(date) == true)
+        }
+        #expect(rows.row(containing: day(6, 1)) == nil)
+    }
+
+    @Test func rowsInViewAreFoundByTheirIDs() {
+        let rows = ScheduleWideWeekRows(months: [day(11, 1), day(12, 1)], runsAcrossMonths: true)
+        let ids = rows.rows[2...4].map(\.id)
+
+        #expect(rows.rows(withIDs: ids) == Array(rows.rows[2...4]))
+        #expect(rows.rows(withIDs: [day(1, 1, year: 1999)]).isEmpty)
+    }
+
     // MARK: Month in view
 
     @Test func monthWithTheMostDaysInViewNamesIt() {
@@ -74,6 +96,15 @@ struct ScheduleWideScrollTests {
         #expect(ScheduleWideWeek.dominantMonth(of: []) == nil)
     }
 
+    /// A Mac window's scroll view reaches under the sidebar, wider than the
+    /// weeks; a scroll to a week lined up by any point but its leading edge
+    /// shifts where clicks land against what is drawn.
+    @MainActor
+    @Test func scrollsLineUpAWeeksLeadingEdgeAtTheTop() {
+        #expect(ScheduleWideMonthScroll.weekAnchor.x == 0)
+        #expect(ScheduleWideMonthScroll.weekAnchor.y == 0)
+    }
+
     // MARK: Commands
 
     @Test(arguments: [
@@ -88,10 +119,10 @@ struct ScheduleWideScrollTests {
     }
 
     @Test func commandScrollsTheRowHoldingItsDayToTheTop() {
-        let rows = ScheduleWideWeek.rows(from: day(10, 1), through: day(12, 1), runsAcrossMonths: true)
+        let rows = ScheduleWideWeekRows(months: [day(10, 1), day(11, 1), day(12, 1)], runsAcrossMonths: true)
 
-        let row = ScheduleWideWeek.row(
-            containing: ScheduleMonthStep.next.scrollDate(from: day(11, 1), today: day(11, 20)), in: rows)
+        let row = rows.row(
+            containing: ScheduleMonthStep.next.scrollDate(from: day(11, 1), today: day(11, 20)))
 
         #expect(row?.days.first == day(11, 30))
         #expect(row?.contains(day(12, 1)) == true)

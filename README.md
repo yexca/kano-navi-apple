@@ -34,8 +34,8 @@ streams and posts arrive.</sub></p>
     </td>
     <td width="50%" valign="top">
       <h3>📅 Schedule</h3>
-      Monday-first program guide in List, Compact, Stacked, and Details modes,
-      entry detail sheets, and calendar subscription links.
+      Monday-first program guide as a day list or a month grid you pinch from
+      dots to titles, entry detail sheets, and calendar subscription links.
     </td>
   </tr>
   <tr>

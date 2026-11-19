@@ -24,7 +24,7 @@ struct ScheduleDayDots: View {
     var body: some View {
         let fitted = Self.fittingCapacity(
             entryCount: marks.count, maxCapacity: capacity, availableWidth: availableWidth, dotSize: dotSize)
-        let shape = ScheduleMode.marks(forEntryCount: marks.count, capacity: fitted)
+        let shape = ScheduleGridMarks.marks(forEntryCount: marks.count, capacity: fitted)
         HStack(spacing: 2) {
             ForEach(marks.prefix(shape.shown)) { mark in
                 Circle()
@@ -51,7 +51,7 @@ struct ScheduleDayDots: View {
         let font = PlatformFont.systemFont(ofSize: 11.0 * (dotSize / 6.0), weight: .medium)
         let spacing: CGFloat = 2.0
         for candidate in (1...limit).reversed() {
-            let shape = ScheduleMode.marks(forEntryCount: entryCount, capacity: candidate)
+            let shape = ScheduleGridMarks.marks(forEntryCount: entryCount, capacity: candidate)
             let dotsWidth = CGFloat(shape.shown) * dotSize + CGFloat(max(shape.shown - 1, 0)) * spacing
             let width: CGFloat
             if shape.more > 0 {
