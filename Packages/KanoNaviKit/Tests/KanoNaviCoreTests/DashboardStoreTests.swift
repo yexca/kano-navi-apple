@@ -34,26 +34,19 @@ struct DashboardStoreTests {
     }
 
     private func waitForSnapshot(_ store: DashboardStore) async throws {
-        for _ in 0..<1000 {
-            if store.snapshot != nil, store.phase == .idle {
-                for _ in 0..<20 {
-                    await Task.yield()
-                }
-                try await Task.sleep(for: .milliseconds(1))
-                return
+        if await Eventually.wait(until: { store.snapshot != nil && store.phase == .idle }) {
+            // Lets the store finish the turn that published the snapshot.
+            for _ in 0..<20 {
+                await Task.yield()
             }
-            await pause()
+            try await Task.sleep(for: .milliseconds(1))
+            return
         }
         _ = try #require(store.snapshot)
     }
 
     private func waitForRevision(_ store: DashboardStore, _ revision: Int) async throws {
-        for _ in 0..<1000 {
-            if store.snapshot?.meta.revision == revision, store.phase == .idle {
-                return
-            }
-            await pause()
-        }
+        await Eventually.wait { store.snapshot?.meta.revision == revision && store.phase == .idle }
         #expect(store.snapshot?.meta.revision == revision)
     }
 
@@ -61,31 +54,14 @@ struct DashboardStoreTests {
         _ transport: SequenceTransport,
         count: Int
     ) async throws {
-        for _ in 0..<1000 {
-            if await transport.requestCount() >= count {
-                return
-            }
-            await pause()
+        if await Eventually.wait(until: { await transport.requestCount() >= count }) == false {
+            Issue.record("Timed out waiting for \(count) requests")
         }
-        Issue.record("Timed out waiting for (count) requests")
     }
 
     private func waitForPhase(_ store: DashboardStore, _ expected: DashboardPhase) async {
-        for _ in 0..<1000 {
-            if store.phase == expected {
-                return
-            }
-            await pause()
-        }
+        await Eventually.wait { store.phase == expected }
         #expect(store.phase == expected)
-    }
-
-    /// One turn of a wait loop. The short sleep bounds a wait by time (about a
-    /// second and more), so a busy parallel test run cannot use the turns up
-    /// before the store's task gets to run.
-    private func pause() async {
-        await Task.yield()
-        try? await Task.sleep(for: .milliseconds(1))
     }
 
     @Test func failureKeepsLastGoodSnapshot() async throws {
@@ -272,9 +248,7 @@ struct DashboardStoreTests {
         let store = DashboardStore(
             client: try api(transport: transport, cache: try await cacheWithDashboard()), clock: clock)
         store.start()
-        for _ in 0..<1000 where await transport.started == false {
-            await Task.yield()
-        }
+        await Eventually.wait { await transport.started }
         try #require(await transport.started)
 
         #expect(store.snapshot != nil)

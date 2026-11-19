@@ -52,6 +52,29 @@ nonisolated extension JapanDate {
         return stride(from: 0, to: padded.count, by: 7).map { Array(padded[$0..<$0 + 7]) }
     }
 
+    /// The Monday-first weeks of the wide layout's month grid: every place
+    /// holds a day, the months before and after filling the first and last
+    /// weeks, and a month that fits in fewer than `minimumWeeks` weeks runs
+    /// on into the next month's days.
+    func monthGridDays(minimumWeeks: Int = 5) -> [[JapanDate]] {
+        let first = firstOfMonth
+        let previous = first.addingMonths(-1)
+        let next = first.addingMonths(1)
+        let leading = first.mondayFirstColumn
+        let before = (0..<leading).map {
+            JapanDate(
+                year: previous.year, month: previous.month, day: previous.daysInMonth - leading + 1 + $0)
+        }
+        let own = (1...daysInMonth).map { JapanDate(year: year, month: month, day: $0) }
+        let filled = before.count + own.count
+        let weekCount = max((filled + 6) / 7, minimumWeeks)
+        let after = (0..<(weekCount * 7 - filled)).map {
+            JapanDate(year: next.year, month: next.month, day: $0 + 1)
+        }
+        let places = before + own + after
+        return stride(from: 0, to: places.count, by: 7).map { Array(places[$0..<$0 + 7]) }
+    }
+
     /// Whether this date falls on a Saturday or a Sunday.
     var isWeekend: Bool {
         mondayFirstColumn >= 5
@@ -76,6 +99,12 @@ nonisolated extension JapanDate {
     /// The month alone, abbreviated, such as "Nov" or "11月".
     func shortMonthTitle(locale: Locale) -> String {
         startInstant.formatted(Self.style(locale: locale).month(.abbreviated))
+    }
+
+    /// The abbreviated month and the day, such as "Dec 1" or "12月1日", for
+    /// the first day of a month in the wide month grid.
+    func monthDayTitle(locale: Locale) -> String {
+        startInstant.formatted(Self.style(locale: locale).month(.abbreviated).day())
     }
 
     /// The full date with its weekday, such as "Tuesday, November 10".

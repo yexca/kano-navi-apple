@@ -6,8 +6,13 @@ import SwiftUI
 /// original wording on request), time in JST, state, type and tag, sale
 /// period, platform links, whether it was auto-detected or confirmed, and the
 /// original announcement. External links open with `openURL`.
+///
+/// A sheet shows it under a bar with a Close button; the wide layout's
+/// popover shows the same sections alone, at a popover's size.
 struct ScheduleEventDetailView: View {
     let event: ScheduleEvent
+    /// Whether it fills a popover anchored to the entry instead of a sheet.
+    var isPopover = false
 
     @AppStorage(AppSettings.contentLanguageKey) private var contentLanguage: ContentLanguage = .system
     @Environment(\.locale) private var locale
@@ -17,31 +22,40 @@ struct ScheduleEventDetailView: View {
     @State private var showsOriginal = false
 
     var body: some View {
-        NavigationStack {
-            List {
-                Section {
-                    titleBlock
-                }
-                if saleEntries.isEmpty {
-                    timeSection
-                } else {
-                    saleSection
-                }
-                platformSection
-                sourceSection
-            }
-            .insetGroupedListStyle()
-            .readableContentWidth()
-            .navigationTitle(.Schedule.detailTitle)
-            .inlineNavigationTitle()
-            .toolbar {
-                ToolbarItem(placement: .cancellationAction) {
-                    Button(role: .close) {
-                        dismiss()
+        if isPopover {
+            sections
+                .frame(minWidth: 320, idealWidth: 380, maxWidth: 440, minHeight: 280, idealHeight: 500)
+        } else {
+            NavigationStack {
+                sections
+                    .readableContentWidth()
+                    .navigationTitle(.Schedule.detailTitle)
+                    .inlineNavigationTitle()
+                    .toolbar {
+                        ToolbarItem(placement: .cancellationAction) {
+                            Button(role: .close) {
+                                dismiss()
+                            }
+                        }
                     }
-                }
             }
         }
+    }
+
+    private var sections: some View {
+        List {
+            Section {
+                titleBlock
+            }
+            if saleEntries.isEmpty {
+                timeSection
+            } else {
+                saleSection
+            }
+            platformSection
+            sourceSection
+        }
+        .insetGroupedListStyle()
     }
 
     // MARK: Title

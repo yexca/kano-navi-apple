@@ -16,9 +16,7 @@ struct ConcurrentRefreshTests {
         )
         let store = DashboardStore(client: client)
         let first = Task { await store.refresh() }
-        for _ in 0..<1000 where await transport.started == false {
-            await Task.yield()
-        }
+        try #require(await Eventually.wait { await transport.started })
         let second = Task { await store.refresh() }
         for _ in 0..<20 {
             await Task.yield()

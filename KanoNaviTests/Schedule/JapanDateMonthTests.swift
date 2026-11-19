@@ -45,6 +45,48 @@ struct JapanDateMonthTests {
         #expect(november.joined().compactMap(\.self).count == 30)
     }
 
+    @Test func monthGridFillsItsWeeksWithTheMonthsAround() {
+        let november = JapanDate(year: 2026, month: 11, day: 10).monthGridDays()
+
+        #expect(november.count == 6)
+        #expect(november.allSatisfy { $0.count == 7 })
+        #expect(november[0][0] == JapanDate(year: 2026, month: 10, day: 26))
+        #expect(november[0][6] == JapanDate(year: 2026, month: 11, day: 1))
+        #expect(november[5][0] == JapanDate(year: 2026, month: 11, day: 30))
+        #expect(november[5][6] == JapanDate(year: 2026, month: 12, day: 6))
+        #expect(november.joined().filter { $0.isInSameMonth(as: november[1][0]) }.count == 30)
+    }
+
+    @Test func monthGridCrossesTheYear() {
+        let january = JapanDate(year: 2027, month: 1, day: 1).monthGridDays()
+
+        #expect(january.count == 5)
+        #expect(january[0][0] == JapanDate(year: 2026, month: 12, day: 28))
+        #expect(january[4][6] == JapanDate(year: 2027, month: 1, day: 31))
+    }
+
+    @Test func monthGridRunsAShortMonthOnToFiveWeeks() {
+        let february = JapanDate(year: 2027, month: 2, day: 1).monthGridDays()
+
+        #expect(february.count == 5)
+        #expect(february[0][0] == JapanDate(year: 2027, month: 2, day: 1))
+        #expect(february[4] == (1...7).map { JapanDate(year: 2027, month: 3, day: $0) })
+    }
+
+    @Test func monthGridKeepsEveryDayInOrder() {
+        let days = JapanDate(year: 2024, month: 2, day: 1).monthGridDays().joined()
+
+        #expect(zip(days, days.dropFirst()).allSatisfy { $0 < $1 })
+        #expect(days.filter { $0.month == 2 }.count == 29)
+    }
+
+    @Test func firstOfAMonthIsNamedWithItsMonth() {
+        let first = JapanDate(year: 2026, month: 12, day: 1)
+
+        #expect(first.monthDayTitle(locale: Locale(identifier: "en_US")) == "Dec 1")
+        #expect(first.monthDayTitle(locale: Locale(identifier: "ja_JP")) == "12月1日")
+    }
+
     @Test func monthStartingOnMondayFillsFourWeeks() {
         let february = JapanDate(year: 2027, month: 2, day: 1).monthWeekLayout
 

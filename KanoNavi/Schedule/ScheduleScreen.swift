@@ -2,8 +2,11 @@ import KanoNaviComponents
 import KanoNaviCore
 import SwiftUI
 
-/// The Schedule tab: the month in one of four modes under its name as a
-/// fixed header, Today at the leading end, and the entry sheet. See
+/// The Schedule tab: in the phone layout, the month in one of four modes
+/// under its name as a fixed header, Today at the leading end, and the entry
+/// sheet; in the wide layout of a Mac window or a regular-width iPad,
+/// ``ScheduleWideContent``. The model sits above both, so an iPad changing
+/// width keeps the month and the selected day. See
 /// `docs/architecture/board-and-timelines.md`.
 struct ScheduleScreen: View {
     @State private var model: ScheduleModel
@@ -29,6 +32,12 @@ struct ScheduleScreen: View {
     @State private var alignTask: Task<Void, Never>?
     /// Set by a deep link so its switch to List has no animation.
     @State private var switchesInstantly = false
+    @State private var paging = ScheduleMonthPaging()
+    /// The latest request for the wide Month mode to bring a day's week to
+    /// the top.
+    @State private var monthScroll: ScheduleWideScrollRequest?
+    /// Whether the tab is on screen, so the View menu's commands act on it.
+    @State private var isOnScreen = false
     let feedURL: URL
     /// The dashboard's revision, which changes when the service's data does.
     let revision: Int?
@@ -38,8 +47,10 @@ struct ScheduleScreen: View {
     @Environment(\.locale) private var locale
     @Environment(\.accessibilityReduceMotion) private var reducesMotion
     @Environment(\.scenePhase) private var scenePhase
+    @Environment(\.screenLayout) private var layout
     @AppStorage(AppSettings.contentLanguageKey) private var contentLanguage: ContentLanguage = .system
     @AppStorage(AppSettings.scheduleModeKey) private var mode = ScheduleMode.defaultMode
+    @AppStorage(AppSettings.scheduleWideModeKey) private var wideMode = ScheduleWideMode.defaultMode
 
     init(loader: @escaping ScheduleModel.MonthLoader, feedURL: URL, revision: Int? = nil) {
         _model = State(initialValue: ScheduleModel(loader: loader))
@@ -48,19 +59,9 @@ struct ScheduleScreen: View {
     }
 
     var body: some View {
+        let _ = paging.update(go)
         NavigationStack {
-            content
-                .toolbar {
-                    ToolbarItem(placement: .barLeading) {
-                        Button(.Schedule.today, action: showToday)
-                    }
-                    ToolbarItem(placement: .primaryAction) {
-                        ScheduleModeMenu(mode: $mode)
-                    }
-                    ToolbarItem(placement: .primaryAction) {
-                        ScheduleSubscriptionMenu(feedURL: feedURL)
-                    }
-                }
+            layoutContent
                 // The month is drawn as a fixed header in the content, so it
                 // never collapses with a scroll; the bar keeps the title only
                 // for the app switcher and accessibility.
@@ -91,6 +92,37 @@ struct ScheduleScreen: View {
                 }
                 .sheet(item: $presented) { presented in
                     ScheduleEventDetailView(event: presented.event)
+                }
+                .focusedSceneValue(\.scheduleMonthPaging, isOnScreen ? paging : nil)
+                .focusedSceneValue(\.scheduleWideMode, isOnScreen && layout == .wide ? $wideMode : nil)
+                .onAppear {
+                    isOnScreen = true
+                }
+                .onDisappear {
+                    isOnScreen = false
+                }
+        }
+    }
+
+    @ViewBuilder
+    private var layoutContent: some View {
+        switch layout {
+        case .wide:
+            ScheduleWideContent(
+                model: model, mode: $wideMode, feedURL: feedURL, contentLanguage: contentLanguage,
+                scrollRequest: monthScroll, go: go)
+        case .compact:
+            content
+                .toolbar {
+                    ToolbarItem(placement: .barLeading) {
+                        Button(.Schedule.today, action: showToday)
+                    }
+                    ToolbarItem(placement: .primaryAction) {
+                        ScheduleModeMenu(mode: $mode)
+                    }
+                    ToolbarItem(placement: .primaryAction) {
+                        ScheduleSubscriptionMenu(feedURL: feedURL)
+                    }
                 }
         }
     }
@@ -212,6 +244,28 @@ struct ScheduleScreen: View {
         todayTaps += 1
     }
 
+    /// Takes a step from the wide layout's ‹ Today › or a View menu
+    /// command. The wide Month mode scrolls to today's week, selecting
+    /// today, or to the week of the 1st of the month before or after,
+    /// keeping the selection. Elsewhere the step pages the month; Today also
+    /// scrolls a phone-layout grid to today's month.
+    private func go(_ step: ScheduleMonthStep) {
+        if layout == .wide, wideMode == .month {
+            if step == .today {
+                model.select(model.today, showsItsMonth: false)
+            }
+            scrollMonth(to: step.scrollDate(from: model.displayedMonth, today: model.today))
+        } else if step == .today {
+            showToday()
+        } else {
+            model.go(step)
+        }
+    }
+
+    private func scrollMonth(to date: JapanDate) {
+        monthScroll = monthScroll?.next(date) ?? ScheduleWideScrollRequest(date: date, serial: 0)
+    }
+
     private func open(_ event: ScheduleEvent) {
         presented = PresentedEvent(event: event)
     }
@@ -220,10 +274,13 @@ struct ScheduleScreen: View {
         mode = model.openDay(date)
     }
 
-    /// Applies a deep link's focus once in the List mode, then clears it.
+    /// Applies a deep link's focus, then clears it: in the phone layout once
+    /// in the List mode; in the wide layout in the mode on screen, which
+    /// shows the selected day, the Month mode scrolling to its week. An entry
+    /// opens in the sheet.
     private func consumeFocus() async {
         guard let focus = router.scheduleFocus else { return }
-        if mode != .list {
+        if layout == .compact, mode != .list {
             switchesInstantly = true
             mode = .list
         }
@@ -234,6 +291,9 @@ struct ScheduleScreen: View {
             let event = await model.focusEvent(id: id)
             guard Task.isCancelled == false else { return }
             presented = event.map(PresentedEvent.init)
+        }
+        if layout == .wide, wideMode == .month {
+            scrollMonth(to: model.selectedDate)
         }
         if router.scheduleFocus == focus {
             router.scheduleFocus = nil

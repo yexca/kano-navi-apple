@@ -103,7 +103,17 @@ reloads whenever a new dashboard snapshot arrives.
 
 ## Schedule
 
-Monday-first Japan-date months modeled after iOS Calendar:
+Monday-first Japan-date months modeled after Calendar. `ScheduleScreen` picks
+one of two layouts from `EnvironmentValues.screenLayout` (see
+[Targets and platforms](targets-and-platforms.md#shared-ios-ipados-and-macos-platforms)):
+the phone layout on iPhone and compact-width iPad, and the
+[wide layout](#wide-layout) on a Mac window and regular-width iPad.
+`ScheduleModel`, the open entry sheet, and the deep-link handling sit above
+both, so an iPad changing width keeps the month and the selected day.
+
+### Phone Layout
+
+The phone layout follows iPhone Calendar:
 
 - **Fixed header:** Active month name (`November 2026`, or `Nov 2026` at
   accessibility sizes) stays pinned as a large-style header without collapsing
@@ -144,6 +154,75 @@ Monday-first Japan-date months modeled after iOS Calendar:
   **Confirmed** (when `provenance == "manual"` or `manualLocked` is set) vs.
   **Auto-detected**, sale window, and announcement link. Deep links select
   List for the target date and open the entry sheet when an event ID is given.
+
+### Wide Layout
+
+The wide layout (`ScheduleWideContent`) follows Calendar on a Mac and a
+regular-width iPad:
+
+- **Toolbar:** A segmented **Month** / **List** control (in the middle of a
+  Mac window's toolbar; at the leading end on iPad, where the tab bar takes
+  the middle), the calendar subscription menu, ‹ **Today** ›, and in **Month**
+  the inspector toggle. The mode persists in `AppSettings.scheduleWideModeKey`
+  (`ScheduleWideMode`, **Month** by default), separate from the phone
+  layout's mode. The month name stands as a fixed header above either mode.
+- **Month:** Weeks scroll freely below the short weekday row, each a fifth of
+  the space so about five fill it (`ScheduleWideMonthScroll`). Rows follow
+  `CalendarMonthScrolling`, after each platform's Calendar: on a Mac, weeks run
+  on across months with no gap, days outside the month in view are dimmed
+  (the dimming follows the scroll), and scrolling settles on a whole week; on
+  iPad, each month starts on rows of its own with blank places around it and
+  scrolling stops wherever it is let go. The month with the most days among the
+  weeks at least half in view names the header and is the model's month
+  (`ScheduleModel.browse(to:)`), so the months around it load as it changes;
+  scrolling keeps the selection. The 1st of a month is named with its month
+  (`Dec 1`, localized; the number alone where it does not fit), and today sits
+  in a Berry capsule. Each day lists its entries from its month's
+  `ScheduleMonthDays`: a timed entry as a tag-color dot, title, and JST start;
+  an untimed one as its title on its tag's tint. A cell narrower than the time
+  column drops the times, and entries past the lines that fit (measured from a
+  sample line at the current text size) fold into `+n`, which never
+  truncates. Weeks compare as values, so scrolling or loading a month redraws
+  only the weeks whose days change.
+- **Sale bars:** A sale period whose opening and closing calendar entries
+  fall on different days (`ScheduleSalePeriod`) is drawn as one bar on its
+  tag's tint from the opening day to the closing day, in place of those two
+  entries, split at the ends of weeks and squared off where it runs on.
+  Bars take the lowest free lane under the day numbers, earlier openings
+  first; a week leaves at least one line under its lanes, and bars past that
+  count in their days' `+n`. A deadline or a sale opening and closing on one
+  day stays an entry.
+- **Inspector:** An `inspector` beside **Month** lists the selected day's
+  entries as **List** rows (`ScheduleWideDayInspector`). The toolbar toggle
+  shows or hides it, kept in `AppSettings.scheduleInspectorKey` (shown by
+  default).
+- **List:** The phone layout's List month sits in a leading column with the
+  selected day circled, beside the month's entries day by day under date
+  headers, using the full width for titles. Selecting a day scrolls the
+  entries to it or to the next day with entries.
+- **Entries:** Clicking an entry or a sale bar opens `ScheduleEventDetailView`
+  in a popover anchored to it. The pointer highlights it, a tooltip (`help`)
+  gives its full title and time (a bar's opening and closing days), and its
+  context menu offers **Show Details**, its platform links, **Original
+  Announcement**, and **Copy Link** (the announcement).
+- **Selection and links:** Clicking a day in **Month** selects it, which fills
+  the inspector, without moving the grid; in **List** it also shows the day's
+  month. Deep links keep the mode on screen, select the target date (scrolling
+  **Month** to its week), and open an entry in the sheet.
+- **Commands:** View ▸ **Month** (`⌘1`) and **List** (`⌘2`), **Go to Today**
+  (`⌘T`), **Previous Month** (`⌘←`), and **Next Month** (`⌘→`)
+  (`ScheduleCommands`, also listed for an iPad hardware keyboard). They act only
+  while Schedule is on screen, through the `scheduleMonthPaging` and
+  `scheduleWideMode` focused scene values; in the phone layout only the paging
+  commands apply. In **Month**, ‹ **Today** › and the commands scroll the week
+  of today (selecting it) or of the 1st of the month before or after to the
+  top (`ScheduleWideScrollRequest`); in **List** they page the month.
+- **Accessibility:** Each day reads its full date, today, and its entry count,
+  with Previous/Next Month actions; each entry reads its title and time, and
+  each bar its title and days. At accessibility text sizes entries and sales
+  fold into dots, and clicking a day opens the inspector. Switching modes
+  cross-fades, and scrolling by command or control jumps without animation
+  under Reduce Motion.
 
 ## Posts
 

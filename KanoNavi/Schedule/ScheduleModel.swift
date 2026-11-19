@@ -101,10 +101,20 @@ final class ScheduleModel {
     }
 
     /// Selects a date and shows its month, since a month shows only its own
-    /// days.
-    func select(_ date: JapanDate) {
-        displayedMonth = date.firstOfMonth
+    /// days. The wide month grid, which scrolls through every month, selects
+    /// without moving to the month.
+    func select(_ date: JapanDate, showsItsMonth: Bool = true) {
+        if showsItsMonth {
+            displayedMonth = date.firstOfMonth
+        }
         selectedDate = date
+    }
+
+    /// Names `month` as the month on screen, keeping the selection, as the
+    /// wide month grid does for the month filling most of its view while it
+    /// scrolls.
+    func browse(to month: JapanDate) {
+        displayedMonth = month.firstOfMonth
     }
 
     /// Shows the month `offset` months away and selects today in it, or its
@@ -128,6 +138,16 @@ final class ScheduleModel {
         displayedMonth = today.firstOfMonth
         selectedDate = today
         browsableMonths = Self.browsableMonths(today: today, reaching: today)
+    }
+
+    /// Takes a step from the toolbar's ‹ Today › controls or a View menu
+    /// command: today's month with today selected, or the month before or
+    /// after with today or its first day selected.
+    func go(_ step: ScheduleMonthStep) {
+        switch step {
+        case .today: showToday()
+        case .previous, .next: showMonth(step.target(from: displayedMonth, today: today))
+        }
     }
 
     /// Opens a day tapped in a grid mode: its month with the day selected,
