@@ -17,12 +17,17 @@ struct ScheduleScreen: View {
     /// The mode on screen, which follows `mode` through each switch's
     /// animation; `nil` until the first switch.
     @State private var shownMode: ScheduleMode?
-    /// The grid mode List's month is drawn as while it turns into or out of
-    /// that grid.
-    @State private var expansion: ScheduleMode?
-    /// The grid mode laid out, hidden, under List while List grows into it,
-    /// so it has landed on the month when it takes over.
-    @State private var pendingGrid: ScheduleMode?
+    /// Whether List's month is drawn as the grid's while it turns into or
+    /// out of the grid.
+    @State private var isExpanding = false
+    /// Whether the grid is laid out, hidden, under List while List grows
+    /// into it, so it has landed on the month when it takes over.
+    @State private var hasPendingGrid = false
+    /// The grid's zoom, shared with List's month as it turns into the grid.
+    @State private var zoom: ScheduleGridZoom
+    /// The latest request for the grid to settle on a level chosen from the
+    /// menu.
+    @State private var zoomRequest: ScheduleZoomRequest?
     /// Counts requests for the grid to bring the month to the top before
     /// List takes over.
     @State private var alignRequests = 0
@@ -44,16 +49,17 @@ struct ScheduleScreen: View {
 
     @Environment(AppRouter.self) private var router
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
-    @Environment(\.locale) private var locale
     @Environment(\.accessibilityReduceMotion) private var reducesMotion
     @Environment(\.scenePhase) private var scenePhase
     @Environment(\.screenLayout) private var layout
     @AppStorage(AppSettings.contentLanguageKey) private var contentLanguage: ContentLanguage = .system
     @AppStorage(AppSettings.scheduleModeKey) private var mode = ScheduleMode.defaultMode
+    @AppStorage(AppSettings.scheduleGridLevelKey) private var savedLevel: Int?
     @AppStorage(AppSettings.scheduleWideModeKey) private var wideMode = ScheduleWideMode.defaultMode
 
     init(loader: @escaping ScheduleModel.MonthLoader, feedURL: URL, revision: Int? = nil) {
         _model = State(initialValue: ScheduleModel(loader: loader))
+        _zoom = State(initialValue: ScheduleGridZoom(level: .restored(from: .standard)))
         self.feedURL = feedURL
         self.revision = revision
     }
@@ -64,8 +70,9 @@ struct ScheduleScreen: View {
             layoutContent
                 // The month is drawn as a fixed header in the content, so it
                 // never collapses with a scroll; the bar keeps the title only
-                // for the app switcher and accessibility.
-                .navigationTitle(Text(verbatim: model.displayedMonth.monthTitle(locale: locale)))
+                // for the app switcher and accessibility. The months around it
+                // are read as it changes.
+                .modifier(ScheduleMonthTracking(model: model))
                 .inlineNavigationTitle()
                 .toolbar(removing: .title)
                 .onAppear {
@@ -73,6 +80,10 @@ struct ScheduleScreen: View {
                 }
                 .onChange(of: mode) { old, new in
                     switchMode(from: old, to: new)
+                }
+                // At accessibility text sizes the grid's days draw dots.
+                .onChange(of: dynamicTypeSize.isAccessibilitySize, initial: true) { _, folds in
+                    zoom.setFoldsToDots(folds)
                 }
                 // Months already read are read again when the service's data
                 // changes or the app comes back, keeping them on screen.
@@ -83,9 +94,6 @@ struct ScheduleScreen: View {
                 .onChange(of: scenePhase) { _, phase in
                     guard phase == .active else { return }
                     Task { await model.reloadAfterChange() }
-                }
-                .task(id: model.displayedMonth) {
-                    await model.loadMonths(around: model.displayedMonth)
                 }
                 .task(id: router.scheduleFocus) {
                     await consumeFocus()
@@ -133,13 +141,12 @@ struct ScheduleScreen: View {
     }
 
     private var content: some View {
-        let gridMode = displayedMode.isGrid ? displayedMode : pendingGrid
-        return ZStack {
-            if let gridMode {
+        ZStack {
+            if displayedMode.isGrid || hasPendingGrid {
                 ScheduleGridContent(
-                    model: model, style: gridStyle(gridMode), contentLanguage: contentLanguage,
-                    todayTaps: todayTaps, alignRequests: alignRequests, onAligned: finishAligned,
-                    openDay: openDay
+                    model: model, zoom: zoom, contentLanguage: contentLanguage, todayTaps: todayTaps,
+                    alignRequests: alignRequests, onAligned: finishAligned, zoomRequest: zoomRequest,
+                    onZoomed: zoomed, openDay: openDay
                 )
                 .opacity(displayedMode.isGrid ? 1 : 0)
                 .allowsHitTesting(displayedMode.isGrid)
@@ -148,46 +155,57 @@ struct ScheduleScreen: View {
             if displayedMode == .list {
                 ScheduleListContent(
                     model: model, contentLanguage: contentLanguage, open: open,
-                    expansion: expansion.map(gridStyle)
+                    expansion: isExpanding ? zoom : nil
                 )
                 .transition(.opacity)
             }
         }
     }
 
-    /// A grid mode's cells: at accessibility text sizes Stacked and Details
-    /// fall back to Compact's dots, since titles and bars no longer fit.
-    private func gridStyle(_ mode: ScheduleMode) -> ScheduleMode {
-        dynamicTypeSize.isAccessibilitySize ? .compact : mode
+    /// Keeps the level a pinch or a VoiceOver action settled on, and checks
+    /// its named mode in the menu.
+    private func zoomed(to level: ScheduleGridLevel) {
+        savedLevel = level.rawValue
+        mode = level.mode
     }
 
     /// Moves the screen from the mode on it to `new`; see
     /// ``ScheduleModeSwitch``.
     private func switchMode(from old: ScheduleMode, to new: ScheduleMode) {
-        let isRunning = expansion != nil || pendingGrid != nil || waitingSwitch != nil
+        let isRunning = isExpanding || hasPendingGrid || waitingSwitch != nil
         let change = ScheduleModeSwitch.between(
             shownMode ?? old, new, reducesMotion: reducesMotion, isInstant: switchesInstantly || isRunning)
         switchesInstantly = false
+        // A named level the grid is not on yet: the grid settles on it, or,
+        // off screen, starts on it.
+        let level = new.isGrid && zoom.level.mode != new ? ScheduleGridLevel(mode: new) : nil
+        if let level {
+            savedLevel = level.rawValue
+        }
         switch change {
         case .instant:
+            if let level { zoom.rest(on: level) }
             settle(on: new)
         case .crossFade:
+            if let level { zoom.rest(on: level) }
             withAnimation(ScheduleModeSwitch.crossFadeAnimation) { settle(on: new) }
         case .restyle:
-            withAnimation(ScheduleModeSwitch.morphAnimation) {
-                shownMode = new
+            shownMode = new
+            if let level {
+                zoomRequest = zoomRequest?.next(level) ?? ScheduleZoomRequest(level: level, serial: 0)
             }
         case .expand(let grid):
+            if let level { zoom.rest(on: level) }
             withAnimation(ScheduleModeSwitch.morphAnimation, completionCriteria: .logicallyComplete) {
-                expansion = grid
+                isExpanding = true
             } completion: {
                 guard mode == grid else { return }
                 settle(on: grid)
             }
             Task {
                 await Task.yield()
-                guard mode == grid, expansion == grid else { return }
-                pendingGrid = grid
+                guard mode == grid, isExpanding else { return }
+                hasPendingGrid = true
             }
         case .collapse(let grid):
             waitForAlignment(from: grid, to: .list)
@@ -213,20 +231,20 @@ struct ScheduleScreen: View {
     private func finishAligned() {
         alignTask?.cancel()
         alignTask = nil
-        guard let (grid, target) = waitingSwitch else { return }
+        guard let (_, target) = waitingSwitch else { return }
         waitingSwitch = nil
         guard mode == target else { return }
         var swap = Transaction()
         swap.disablesAnimations = true
         withTransaction(swap) {
-            expansion = grid
-            pendingGrid = nil
+            isExpanding = true
+            hasPendingGrid = false
             shownMode = .list
         }
         Task {
             await Task.yield()
             guard mode == target else { return }
-            withAnimation(ScheduleModeSwitch.morphAnimation) { expansion = nil }
+            withAnimation(ScheduleModeSwitch.morphAnimation) { isExpanding = false }
         }
     }
 
@@ -234,8 +252,8 @@ struct ScheduleScreen: View {
         alignTask?.cancel()
         alignTask = nil
         shownMode = mode
-        expansion = nil
-        pendingGrid = nil
+        isExpanding = false
+        hasPendingGrid = false
         waitingSwitch = nil
     }
 

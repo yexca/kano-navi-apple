@@ -17,12 +17,20 @@
   Gameplay, in the stream color, instead of an unknown type.
 - On Mac and on iPad in a full-width window, Schedule looks like Calendar
   there: a Month view whose weeks scroll freely with each day's entries and
-  Japan times, sales open for several days drawn as bars, and the selected
-  day's entries in an inspector beside it; a List view with a small month
-  beside the month's entries; a Month/List switch and ‹ Today › in the
+  Japan times, a sale's opening and closing marked on their days, and a
+  day's entries past what fits in a popover from its +n; a List view with a small
+  month beside the month's entries; a Month/List switch and ‹ Today › in the
   toolbar; entry details in a popover with a tooltip and context menu; and
   View menu commands (⌘1, ⌘2, ⌘T, ⌘←, ⌘→). iPhone and Split View iPad keep
   the iPhone layout.
+- On iPhone, Schedule's Compact, Stacked, and Details views are one month
+  grid: pinching vertically stretches the weeks with your fingers and settles
+  on the nearest of six sizes, from dots through bars and titles to taller
+  weeks, keeping the week between your fingers in place. The view menu still
+  offers Compact, Stacked, and Details and checks the one you land on, and
+  VoiceOver offers Zoom In and Zoom Out on each day.
+- On Mac, scrolling Schedule's Month view stays smooth as it moves into
+  another month.
 
 </details>
 

@@ -2,36 +2,40 @@ import KanoNaviComponents
 import KanoNaviCore
 import SwiftUI
 
-/// One day of a month in every mode, as in Calendar: a hairline above, its
-/// number (gray on weekends, in the tint for today) and its entries.
+/// One day of a month in List and in the grid, as in Calendar: a hairline
+/// above, its number (gray on weekends, in the tint for today) and its
+/// entries.
 ///
 /// - List: a larger number, a filled circle when selected (the tint for
 ///   today, else the primary color), and a capsule split into the tag colors
 ///   of its entries.
-/// - Compact, Stacked and Details: a smaller number in a fixed-height cell,
-///   and its entries as dots, bars or one-line titles, with "+n" past what
-///   fits.
+/// - Grid: a smaller number filling the row's height, and its entries as
+///   dots, bars or one-line titles (see ``ScheduleGridMarks``), with "+n"
+///   past what fits.
 ///
-/// The same cell serves every mode, so switching modes resizes its number
-/// and height in place while only the active mode's marks cross-fade. It
-/// takes plain values and compares equal without its action, so it is redrawn
-/// only when what it shows changes.
+/// The same cell serves List and every grid level, so switching modes
+/// resizes its number in place while its marks cross-fade. Its height comes
+/// from its week row (see ``ScheduleWeekHeight``), so a pinch never redraws
+/// it. It takes plain values and compares equal without its actions, so it
+/// is redrawn only when what it shows changes.
 struct ScheduleDayCell: View, Equatable {
     let date: JapanDate
     let isToday: Bool
     let isSelected: Bool
     let marks: [ScheduleDayMark]
-    let style: ScheduleMode
-    /// Content width of the cell in `.compact`, used to drop dots before "+n"
-    /// truncates; `nil` in other modes so width changes do not redraw them.
+    let style: ScheduleCellStyle
+    /// Content width of the cell when it draws dots, used to drop dots
+    /// before "+n" truncates; `nil` otherwise so width changes do not
+    /// redraw it.
     var dotWidth: CGFloat? = nil
     let action: () -> Void
+    /// Zooms the grid in (`1`) or out (`-1`) a level, for VoiceOver; `nil`
+    /// in List, so it changes only with the style.
+    var zoom: ((Int) -> Void)? = nil
 
     @Environment(\.locale) private var locale
     @ScaledMetric(relativeTo: .body) private var listCircleSize = 30.0
     @ScaledMetric(relativeTo: .subheadline) private var gridCircleSize = 28.0
-    @ScaledMetric(relativeTo: .subheadline) private var compactHeight = 62.0
-    @ScaledMetric(relativeTo: .subheadline) private var tallHeight = 92.0
     @ScaledMetric(relativeTo: .caption2) private var barHeight = 6.0
 
     nonisolated static func == (lhs: Self, rhs: Self) -> Bool {
@@ -42,7 +46,7 @@ struct ScheduleDayCell: View, Equatable {
     /// The grids' number size against List's: subheadline to title 3.
     private static let gridNumberScale = 0.75
 
-    private var isList: Bool { style == .list }
+    private var isList: Bool { style.isList }
     private var showsSelection: Bool { isList && isSelected }
 
     var body: some View {
@@ -66,7 +70,7 @@ struct ScheduleDayCell: View, Equatable {
                     }
                 marksView
             }
-            .frame(maxWidth: .infinity, minHeight: fixedHeight, maxHeight: fixedHeight, alignment: .top)
+            .frame(maxWidth: .infinity, maxHeight: isList ? nil : .infinity, alignment: .top)
             .padding(.horizontal, 3)
             .padding(.top, 4)
             .padding(.bottom, isList ? 3 : 4)
@@ -79,13 +83,13 @@ struct ScheduleDayCell: View, Equatable {
         .accessibilityLabel(accessibilityLabel)
         .accessibilityValue(marks.isEmpty ? Text(verbatim: "") : Text(.Schedule.dayEntryCount(marks.count)))
         .accessibilityAddTraits(showsSelection ? .isSelected : [])
-    }
-
-    private var fixedHeight: CGFloat? {
-        switch style {
-        case .list: nil
-        case .compact: compactHeight
-        case .stacked, .details: tallHeight
+        // Every level a pinch reaches, for VoiceOver; built inside the
+        // actions so List and the grid keep one cell.
+        .accessibilityActions {
+            if let zoom {
+                Button(.Schedule.zoomIn) { zoom(1) }
+                Button(.Schedule.zoomOut) { zoom(-1) }
+            }
         }
     }
 
@@ -101,8 +105,8 @@ struct ScheduleDayCell: View, Equatable {
         }
     }
 
-    /// Draws only the current mode's marks, cross-fading when modes switch,
-    /// instead of keeping all four modes' view trees alive in every cell.
+    /// Draws only the current style's marks, cross-fading when it changes,
+    /// instead of keeping every style's view tree alive in every cell.
     @ViewBuilder
     private var marksView: some View {
         ZStack(alignment: .top) {
@@ -110,16 +114,16 @@ struct ScheduleDayCell: View, Equatable {
             case .list:
                 ScheduleDayCapsule(segments: marks.isEmpty ? [] : ScheduleDaySegments.segments(of: marks))
                     .transition(.opacity)
-            case .compact:
+            case .grid(.dots):
                 if marks.isEmpty == false {
                     ScheduleDayDots(
-                        marks: marks, capacity: ScheduleMode.compact.markCapacity, availableWidth: dotWidth
+                        marks: marks, capacity: ScheduleGridMarks.markCapacity, availableWidth: dotWidth
                     )
                     .transition(.opacity)
                 }
-            case .stacked:
+            case .grid(.bars):
                 if marks.isEmpty == false {
-                    let shape = ScheduleMode.stacked.marks(forEntryCount: marks.count)
+                    let shape = ScheduleGridMarks.bars.marks(forEntryCount: marks.count)
                     VStack(spacing: 3) {
                         ForEach(marks.prefix(shape.shown)) { mark in
                             Capsule()
@@ -130,9 +134,9 @@ struct ScheduleDayCell: View, Equatable {
                     }
                     .transition(.opacity)
                 }
-            case .details:
+            case .grid(let titles):
                 if marks.isEmpty == false {
-                    let shape = ScheduleMode.details.marks(forEntryCount: marks.count)
+                    let shape = titles.marks(forEntryCount: marks.count)
                     VStack(alignment: .leading, spacing: 2) {
                         ForEach(marks.prefix(shape.shown)) { mark in
                             ScheduleGridEntryTitle(mark: mark)

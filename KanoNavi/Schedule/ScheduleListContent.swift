@@ -14,10 +14,10 @@ struct ScheduleListContent: View {
     let model: ScheduleModel
     let contentLanguage: ContentLanguage
     let open: (ScheduleEvent) -> Void
-    /// The grid mode this List is turning into or out of. Its month is then
-    /// drawn as that mode's month, in place, with the next months below it,
-    /// and the day's entries slide away.
-    var expansion: ScheduleMode?
+    /// The grid's zoom while this List turns into or out of the grid. Its
+    /// month is then drawn as the grid's month, in place, with the next
+    /// months below it, and the day's entries slide away.
+    var expansion: ScheduleGridZoom?
 
     /// The month a drag would land on, against the month on screen, for the
     /// header.
@@ -55,12 +55,12 @@ struct ScheduleListContent: View {
 
     /// The months after the one on screen, drawn where a grid mode shows
     /// them while List turns into or out of it.
-    private func nextMonths(_ style: ScheduleMode) -> some View {
+    private func nextMonths(_ zoom: ScheduleGridZoom) -> some View {
         ForEach(1...2, id: \.self) { offset in
             let month = model.displayedMonth.addingMonths(offset)
             ScheduleMonthView(
                 month: month, today: model.today, days: model.monthDays[month],
-                notice: model.notice(for: month), style: style, showsLabel: true, selectedDate: nil,
+                notice: model.notice(for: month), zoom: zoom, showsLabel: true, selectedDate: nil,
                 contentLanguage: contentLanguage, action: { _ in }, page: nil, retry: {}
             )
             .equatable()

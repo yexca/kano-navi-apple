@@ -43,18 +43,19 @@ nonisolated struct ScheduleWideWeek: Identifiable, Equatable, Sendable {
     /// The month with the most days in `weeks`, the rows in view. Ties go
     /// to the earlier month.
     static func dominantMonth(of weeks: [Self]) -> JapanDate? {
-        var counts: [JapanDate: Int] = [:]
-        for day in weeks.flatMap(\.days).compactMap(\.self) {
-            counts[day.firstOfMonth, default: 0] += 1
+        // Counted by month index, so no date is made per day.
+        var counts: [Int: Int] = [:]
+        for week in weeks {
+            for case let day? in week.days {
+                counts[day.year * 12 + day.month - 1, default: 0] += 1
+            }
         }
-        return counts.max { lhs, rhs in
-            lhs.value == rhs.value ? lhs.key > rhs.key : lhs.value < rhs.value
-        }?.key
-    }
-
-    /// The row holding `date`, for scrolling to it.
-    static func row(containing date: JapanDate, in rows: [Self]) -> Self? {
-        rows.first { $0.contains(date) }
+        guard
+            let month = counts.max(by: { lhs, rhs in
+                lhs.value == rhs.value ? lhs.key > rhs.key : lhs.value < rhs.value
+            })?.key
+        else { return nil }
+        return JapanDate(year: month / 12, month: month % 12 + 1, day: 1)
     }
 }
 

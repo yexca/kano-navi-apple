@@ -121,9 +121,11 @@ The phone layout follows iPhone Calendar:
   calendar subscription menus (trailing; `webcal://` to `/api/calendar.ics` in
   the interface language, plus HTTPS share).
 - **Modes:** Menu lists **Compact**, **Stacked**, **Details**, divider, and
-  **List** (default), persisted in `AppSettings.scheduleModeKey`. Months draw
-  edge-to-edge with only their own days, hairline top rules per week segment,
-  gray weekend numerals, and tinted today numerals.
+  **List** (default), persisted in `AppSettings.scheduleModeKey`. The first
+  three are named levels of one zoomable grid; the level the grid rests on is
+  kept in `AppSettings.scheduleGridLevelKey`. Months draw edge-to-edge with
+  only their own days, hairline top rules per week segment, gray weekend
+  numerals, and tinted today numerals.
   - **List:** Pins the active month, weekday row, and up to three tag-color
     segments per day capsule (dimmed when all entries are done or cancelled)
     above a pull-to-refresh day list. Vertical dragging translates the active
@@ -134,17 +136,44 @@ The phone layout follows iPhone Calendar:
     rows omit repeated `JST` suffixes in favor of one "Times in JST" caption
     when timed entries exist; untimed entries sort first, then by start time in
     server order.
-  - **Compact / Stacked / Details:** Vertically scrolling months under the
-    pinned month title and weekday row, reading the visible month plus two
-    months on each side. Cells render dots (Compact), bars (Stacked), or
-    tinted single-line titles (Details) with `+n` overflow without truncating
-    `+n`. Tapping a day opens it in **List**. Accessibility text sizes fold
-    Stacked and Details into dots.
+  - **Grid:** Vertically scrolling months under the pinned month title and
+    weekday row, reading the visible month plus two months on each side. The
+    month in view is the first whose weeks reach below the top third of the
+    grid (`ScheduleGridGeometry`), so it holds at every row height. Tapping a
+    day opens it in **List**.
+- **Grid zoom:** The week row's height is the grid's one variable
+  (`ScheduleGridZoom`), resting on six levels (`ScheduleGridLevel`, at the
+  default text size and scaled with it): Compact 70 pt, Stacked 96 pt, Details
+  120 pt, then 164, 232, and 320 pt. What a day draws follows the height
+  (`ScheduleGridMarks`): dots below 84 pt, bars below 108 pt, then one tinted
+  title line per entry, as many as fit in 17 pt each, with `+n` taking the
+  last line and never truncating. Accessibility text sizes fold every level
+  to dots.
+  - **Pinch:** A vertical `MagnifyGesture` over the grid stretches the rows
+    with the fingers, resisting a little past the first and last levels, and
+    keeps the week under the pinch's centre at the same point
+    (`ScheduleZoomAnchor`, scrolling the week to a unit point worked out from
+    its height). On release the rows settle with a spring on the level nearest
+    by ratio, a quick flick carrying on to the next level (at once under Reduce
+    Motion); the menu then checks Compact, Stacked, or Details for levels with
+    titles. The pinch takes priority over the days' buttons and stops the
+    grid scrolling while it runs.
+  - **Menu and VoiceOver:** Choosing Compact, Stacked, or Details settles on
+    that level the same way around the week at the top. Each grid day offers
+    VoiceOver **Zoom In** and **Zoom Out** actions that step through all six
+    levels.
+  - **Drawing:** Week rows alone read the height (`ScheduleWeekHeight`), and
+    days read only what to draw, which changes at the thresholds with a
+    0.15 s cross-fade, so resizing redraws no day between thresholds and no
+    month is indexed again; every grid mark carries its title from the start.
 - **Mode transitions and drawing:** List and grid share one underlying day cell
   layout so numerals resize and move in place over a 0.4 s spring (cross-fade
-  under Reduce Motion; instant for deep links). `ScheduleMonthDays` indexes
-  entries off the main actor; value equality excluding action closures limits
-  redraws to changed days or loaded months.
+  under Reduce Motion; instant for deep links); List's month turns into the
+  grid at the level it rests on. `ScheduleMonthDays` indexes entries off the
+  main actor; value equality excluding action closures limits redraws to
+  changed days or loaded months, and the month name, the selection, and the
+  month being read are each read by the small views that show them, so a
+  change of month redraws neither the grid nor the screen around it.
 - **Colors and entries:** Colors derive from `view.typeCode` in `ScheduleTag`
   (`KanoNaviComponents`), falling back to `eventType` when the service omits
   the type code because an activity label (`view.activityCode`) stands in for a
@@ -162,8 +191,8 @@ regular-width iPad:
 
 - **Toolbar:** A segmented **Month** / **List** control (in the middle of a
   Mac window's toolbar; at the leading end on iPad, where the tab bar takes
-  the middle), the calendar subscription menu, ‹ **Today** ›, and in **Month**
-  the inspector toggle. The mode persists in `AppSettings.scheduleWideModeKey`
+  the middle), the calendar subscription menu, and ‹ **Today** ›. The mode
+  persists in `AppSettings.scheduleWideModeKey`
   (`ScheduleWideMode`, **Month** by default), separate from the phone
   layout's mode. The month name stands as a fixed header above either mode.
 - **Month:** Weeks scroll freely below the short weekday row, each a fifth of
@@ -177,38 +206,43 @@ regular-width iPad:
   (`ScheduleModel.browse(to:)`), so the months around it load as it changes;
   scrolling keeps the selection. The 1st of a month is named with its month
   (`Dec 1`, localized; the number alone where it does not fit), and today sits
-  in a Berry capsule. Each day lists its entries from its month's
+  in a Berry capsule, the only day marked. Each day lists its entries from its month's
   `ScheduleMonthDays`: a timed entry as a tag-color dot, title, and JST start;
-  an untimed one as its title on its tag's tint. A cell narrower than the time
-  column drops the times, and entries past the lines that fit (measured from a
-  sample line at the current text size) fold into `+n`, which never
-  truncates. Weeks compare as values, so scrolling or loading a month redraws
-  only the weeks whose days change.
-- **Sale bars:** A sale period whose opening and closing calendar entries
-  fall on different days (`ScheduleSalePeriod`) is drawn as one bar on its
-  tag's tint from the opening day to the closing day, in place of those two
-  entries, split at the ends of weeks and squared off where it runs on.
-  Bars take the lowest free lane under the day numbers, earlier openings
-  first; a week leaves at least one line under its lanes, and bars past that
-  count in their days' `+n`. A deadline or a sale opening and closing on one
-  day stays an entry.
-- **Inspector:** An `inspector` beside **Month** lists the selected day's
-  entries as **List** rows (`ScheduleWideDayInspector`). The toolbar toggle
-  shows or hides it, kept in `AppSettings.scheduleInspectorKey` (shown by
-  default).
+  an untimed one as its title on its tag's tint (`ScheduleWideEntryLine`). A
+  sale's opening and closing calendar entries are two such lines, each on its
+  own day with its sale mark (**Opens**, **Closes**) before the title; the
+  days between show nothing of the sale. Where a cell leaves the title too
+  little room beside the mark, the line drops the mark. A cell narrower than
+  the time column drops the times, and entries past the lines that fit
+  (measured from a sample line at the current text size) fold into `+n`,
+  which never truncates.
+- **Month drawing:** The weeks of the months the grid can show are built once,
+  with the row holding each day (`ScheduleWideWeekRows`), when those months
+  change. Each week reads the month in view itself
+  (`ScheduleWideWeekHost`) and draws the grid lines and the dimming over its
+  days, so a change of month redraws the weeks on screen but neither the grid,
+  the screen around it, nor any day; weeks and days compare as values, so
+  scrolling or loading a month redraws only the weeks whose days change.
+- **Day popover:** Clicking a day's `+n` opens a popover anchored to the day
+  (`ScheduleWideDayPopover`), as Calendar's "more" popover: the day's date,
+  a "Times in JST" caption when it has timed entries, and every entry of the
+  day as a **List** row. Clicking one shows `ScheduleEventDetailView` in the same popover, with the
+  day's date to go back.
 - **List:** The phone layout's List month sits in a leading column with the
   selected day circled, beside the month's entries day by day under date
   headers, using the full width for titles. Selecting a day scrolls the
   entries to it or to the next day with entries.
-- **Entries:** Clicking an entry or a sale bar opens `ScheduleEventDetailView`
-  in a popover anchored to it. The pointer highlights it, a tooltip (`help`)
-  gives its full title and time (a bar's opening and closing days), and its
+- **Entries:** Clicking an entry opens `ScheduleEventDetailView` in a popover
+  anchored to it, which shows a sale's whole window. The pointer highlights
+  it, a tooltip (`help`) gives its sale mark, full title, and time, and its
   context menu offers **Show Details**, its platform links, **Original
   Announcement**, and **Copy Link** (the announcement).
-- **Selection and links:** Clicking a day in **Month** selects it, which fills
-  the inspector, without moving the grid; in **List** it also shows the day's
-  month. Deep links keep the mode on screen, select the target date (scrolling
-  **Month** to its week), and open an entry in the sheet.
+- **Selection and links:** **Month** marks no selected day; clicking a day's
+  empty space does nothing beyond opening its popover where its entries are
+  dots. The model's selected day drives **List**: clicking a day in its month
+  selects it and shows the day's month. ‹ **Today** › and the commands keep
+  it, and deep links keep the mode on screen, select the target date
+  (scrolling **Month** to its week), and open an entry in the sheet.
 - **Commands:** View ▸ **Month** (`⌘1`) and **List** (`⌘2`), **Go to Today**
   (`⌘T`), **Previous Month** (`⌘←`), and **Next Month** (`⌘→`)
   (`ScheduleCommands`, also listed for an iPad hardware keyboard). They act only
@@ -218,9 +252,10 @@ regular-width iPad:
   of today (selecting it) or of the 1st of the month before or after to the
   top (`ScheduleWideScrollRequest`); in **List** they page the month.
 - **Accessibility:** Each day reads its full date, today, and its entry count,
-  with Previous/Next Month actions; each entry reads its title and time, and
-  each bar its title and days. At accessibility text sizes entries and sales
-  fold into dots, and clicking a day opens the inspector. Switching modes
+  with Previous/Next Month actions and, when it has entries, a **Show
+  Entries** action that opens its popover; each entry reads its sale mark,
+  title, and time. At accessibility text sizes entries fold into dots, and
+  clicking a day with entries opens its popover. Switching modes
   cross-fades, and scrolling by command or control jumps without animation
   under Reduce Motion.
 

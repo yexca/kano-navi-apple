@@ -226,8 +226,14 @@ final class ScheduleModel {
             }.value
             months[month] = result
             monthDays[month] = days
-            staleMonths.remove(month)
-            failures[month] = nil
+            // Written only when they change, so views reading them are not
+            // redrawn by every load.
+            if staleMonths.contains(month) {
+                staleMonths.remove(month)
+            }
+            if failures[month] != nil {
+                failures[month] = nil
+            }
         } catch is CancellationError {
             return
         } catch APIError.cancelled {

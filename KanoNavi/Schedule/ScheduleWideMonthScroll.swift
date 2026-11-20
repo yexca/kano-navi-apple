@@ -16,12 +16,13 @@ struct ScheduleWideMonthScroll: View {
     let model: ScheduleModel
     let contentLanguage: ContentLanguage
     let scrollRequest: ScheduleWideScrollRequest?
-    let select: (JapanDate) -> Void
     /// Moves a month back or on, for VoiceOver.
     let page: (Int) -> Void
 
-    @State private var weeks: [ScheduleWideWeek]
-    @State private var position: ScrollPosition
+    /// The rows of the months the grid can show, built when those months
+    /// change rather than on every update.
+    @State private var weeks = ScheduleWideWeekRows.empty
+    @State private var position = ScrollPosition(idType: JapanDate.self)
     @State private var viewportHeight: CGFloat = 0
     @State private var cellWidth: CGFloat = 0
     /// The month this view last named from the weeks in view, so a change
@@ -32,30 +33,35 @@ struct ScheduleWideMonthScroll: View {
     @State private var landingWeek: JapanDate?
     /// The first week in view, kept at the top when the weeks change height.
     @State private var topWeek: JapanDate?
+    /// The scrolls made so far to bring the landing week into view.
+    @State private var landingAttempts = 0
+    /// The week height the grid last kept its top week for.
+    @State private var settledRowHeight: CGFloat = 0
+    /// The most scrolls made to bring a landing week into view.
+    private static let maximumLandingAttempts = 4
     @State private var metrics = ScheduleWideCellMetrics()
     @ScaledMetric(relativeTo: .caption) private var minimumTimedWidth = 104.0
     @Environment(\.accessibilityReduceMotion) private var reducesMotion
-    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     private let scrolling = CalendarMonthScrolling.platform
     /// The weeks that fill the space.
     static let visibleWeeks: CGFloat = 5
+    /// Where a scroll to a week puts it: at the top, its leading edge on the
+    /// grid's. A Mac window's scroll view reaches under the sidebar, wider
+    /// than the weeks; a centred anchor would line the week up with that
+    /// wider frame, which the drawing ignores but clicks follow, so every
+    /// click would land half the sidebar's width to the right of what is
+    /// drawn.
+    static let weekAnchor = UnitPoint.topLeading
 
     init(
         model: ScheduleModel, contentLanguage: ContentLanguage, scrollRequest: ScheduleWideScrollRequest?,
-        select: @escaping (JapanDate) -> Void, page: @escaping (Int) -> Void
+        page: @escaping (Int) -> Void
     ) {
         self.model = model
         self.contentLanguage = contentLanguage
         self.scrollRequest = scrollRequest
-        self.select = select
         self.page = page
-        let weeks = Self.weeks(for: model.browsableMonths)
-        _weeks = State(initialValue: weeks)
-        let start = ScheduleWideWeek.row(containing: model.displayedMonth, in: weeks)
-        _position = State(initialValue: ScrollPosition(id: start?.id ?? model.displayedMonth, anchor: .top))
-        _landingWeek = State(initialValue: start?.id)
-        _browsedMonth = State(initialValue: model.displayedMonth)
     }
 
     var body: some View {
@@ -64,12 +70,12 @@ struct ScheduleWideMonthScroll: View {
             ScheduleWeekdayRow(isWide: true)
                 .dynamicTypeSize(...DynamicTypeSize.accessibility1)
                 .padding(.bottom, 4)
-            // The weeks appear once the space and the cells are measured, so
-            // they are laid out at their final height from the start and the
-            // grid opens on the right week.
+            // The weeks appear once they are built and the space and the
+            // cells are measured, so they are laid out at their final height
+            // from the start and the grid opens on the right week.
             Color.clear
                 .overlay {
-                    if isMeasured {
+                    if isMeasured, weeks.rows.isEmpty == false {
                         grid(rowHeight: rowHeight)
                     }
                 }
@@ -80,25 +86,29 @@ struct ScheduleWideMonthScroll: View {
                     samples
                 }
         }
-        .onChange(of: rowHeight) {
-            // A resized window keeps the week at the top in place.
+        .onChange(of: rowHeight, initial: true) { _, height in
+            // A resized window or text size keeps the week at the top in
+            // place. The lazy stack still sizes the weeks it has not drawn
+            // at the old height, so the first scroll can land far off; the
+            // grid scrolls again until the week is in view.
+            settledRowHeight = height
             guard let topWeek else { return }
-            position.scrollTo(id: topWeek, anchor: .top)
+            land(on: topWeek)
         }
-        .onChange(of: model.browsableMonths) { _, months in
-            weeks = Self.weeks(for: months)
+        .onChange(of: model.browsableMonths, initial: true) { _, months in
+            weeks = ScheduleWideWeekRows(months: months, runsAcrossMonths: scrolling.runsWeeksAcrossMonths)
+            placeOnFirstAppearance()
         }
         .onChange(of: scrollRequest) { _, request in
             guard let request else { return }
             scroll(to: request.date, animated: true)
         }
-        .onChange(of: model.displayedMonth) { _, month in
-            // A link or the List mode moved to another month.
-            guard month != browsedMonth else { return }
-            browsedMonth = month
-            let date = model.selectedDate.isInSameMonth(as: month) ? model.selectedDate : month
-            scroll(to: date, animated: true)
-        }
+        // A link or the List mode moved to another month.
+        .modifier(
+            ScheduleWideMonthFollower(model: model, browsedMonth: $browsedMonth) { date in
+                scroll(to: date, animated: true)
+            }
+        )
         .onChange(of: minimumTimedWidth, initial: true) { _, width in
             metrics.minimumTimedWidth = width
         }
@@ -107,15 +117,15 @@ struct ScheduleWideMonthScroll: View {
     private func grid(rowHeight: CGFloat) -> some View {
         ScrollView(.vertical) {
             LazyVStack(spacing: 0) {
-                let context = rowContext(rowHeight: rowHeight)
-                ForEach(weeks) { week in
-                    row(week, context: context)
+                let cellMetrics = cellMetrics(rowHeight: rowHeight)
+                ForEach(weeks.rows) { week in
+                    row(week, metrics: cellMetrics)
                         .frame(height: rowHeight)
                 }
             }
             .scrollTargetLayout()
         }
-        .scrollPosition($position, anchor: .top)
+        .scrollPosition($position, anchor: Self.weekAnchor)
         .scrollTargetBehavior(ScheduleWeekSnapping(rowHeight: rowHeight, isEnabled: scrolling.snapsToWeeks))
         .scrollIndicators(.hidden)
         // A week counts as in view once half of it shows.
@@ -140,68 +150,73 @@ struct ScheduleWideMonthScroll: View {
         return max((viewportHeight / Self.visibleWeeks).rounded(.down), minimum)
     }
 
-    /// What every row reads, gathered once per update.
-    private struct RowContext {
-        let periods: [ScheduleSalePeriod]
-        let drawsBars: Bool
-        let metrics: ScheduleWideCellMetrics
-    }
-
-    private func rowContext(rowHeight: CGFloat) -> RowContext {
+    /// Every cell's sizes, worked out once per update.
+    private func cellMetrics(rowHeight: CGFloat) -> ScheduleWideCellMetrics {
         var cellMetrics = metrics
         cellMetrics.cellSize = CGSize(width: cellWidth, height: rowHeight)
-        let drawsBars = dynamicTypeSize.isAccessibilitySize == false
-        let periods = drawsBars ? ScheduleSalePeriod.merged(model.monthDays.values.map(\.salePeriods)) : []
-        return RowContext(periods: periods, drawsBars: drawsBars, metrics: cellMetrics)
+        return cellMetrics
     }
 
-    private func row(_ week: ScheduleWideWeek, context: RowContext) -> some View {
-        let bars = context.drawsBars ? ScheduleWideBar.bars(of: context.periods, in: week.days) : []
-        let barEntries = Set(bars.flatMap(\.period.entryIDs))
-        let month = model.displayedMonth
-        let today = model.today
-        let selected = model.selectedDate
-        return ScheduleWideWeekRow(
-            week: week,
-            entries: week.days.map { day in
-                guard let day else { return [] }
-                return model.entries(on: day).filter { barEntries.contains($0.id) == false }
-            },
-            bars: bars, today: week.contains(today) ? today : nil,
-            selectedDate: week.contains(selected) ? selected : nil,
-            isInMonth: week.days.map { day in
-                scrolling.runsWeeksAcrossMonths == false || day?.isInSameMonth(as: month) ?? true
-            },
-            metrics: context.metrics, contentLanguage: contentLanguage, select: select, page: page
-        )
-        .equatable()
+    private func row(_ week: ScheduleWideWeek, metrics: ScheduleWideCellMetrics) -> some View {
+        ScheduleWideWeekHost(
+            model: model, week: week,
+            entries: week.days.map { day in day.map(model.entries(on:)) ?? [] },
+            runsWeeksAcrossMonths: scrolling.runsWeeksAcrossMonths, metrics: metrics,
+            contentLanguage: contentLanguage, page: page)
+    }
+
+    /// Opens the grid on the week of the model's month. Done here rather
+    /// than in the initializer, which runs on every update of the screen
+    /// above, so that screen never depends on the month.
+    private func placeOnFirstAppearance() {
+        guard browsedMonth == nil, let start = weeks.row(containing: model.displayedMonth)?.id else { return }
+        position = ScrollPosition(id: start, anchor: Self.weekAnchor)
+        landingWeek = start
+        browsedMonth = model.displayedMonth
     }
 
     /// Names the month filling most of the weeks in view as the model's
     /// month as the grid scrolls. Until the grid has landed on the week it
     /// opened on, the weeks it passes on the way do not count.
     private func browse(visible ids: [JapanDate]) {
+        // Weeks seen while the rows change height are where the old layout
+        // put them, not the week at the top.
+        guard rowHeight == settledRowHeight else { return }
         if let landing = landingWeek {
-            guard ids.contains(landing) else { return }
+            guard ids.contains(landing) else {
+                // Off target, as when weeks not yet drawn were sized at an
+                // old height: scroll again, a few times at most.
+                if landingAttempts < Self.maximumLandingAttempts {
+                    landingAttempts += 1
+                    position.scrollTo(id: landing, anchor: Self.weekAnchor)
+                }
+                return
+            }
             landingWeek = nil
         }
         topWeek = ids.min()
-        let visible = Set(ids)
-        guard let month = ScheduleWideWeek.dominantMonth(of: weeks.filter { visible.contains($0.id) })
-        else { return }
+        guard let month = ScheduleWideWeek.dominantMonth(of: weeks.rows(withIDs: ids)) else { return }
         guard month != browsedMonth else { return }
         browsedMonth = month
         model.browse(to: month)
     }
 
+    /// Scrolls `week` to the top, without animation, as the week the grid
+    /// lands on.
+    private func land(on week: JapanDate) {
+        landingWeek = week
+        landingAttempts = 0
+        position.scrollTo(id: week, anchor: Self.weekAnchor)
+    }
+
     private func scroll(to date: JapanDate, animated: Bool) {
-        guard let week = ScheduleWideWeek.row(containing: date, in: weeks) else { return }
+        guard let week = weeks.row(containing: date) else { return }
         // Before the grid has landed, the week scrolled to is where it lands.
         if landingWeek != nil {
             landingWeek = week.id
         }
         withAnimation(animated && reducesMotion == false ? .smooth(duration: 0.35) : nil) {
-            position.scrollTo(id: week.id, anchor: .top)
+            position.scrollTo(id: week.id, anchor: Self.weekAnchor)
         }
     }
 
@@ -210,7 +225,7 @@ struct ScheduleWideMonthScroll: View {
     /// the grid's width over seven.
     private var samples: some View {
         VStack(alignment: .leading, spacing: 0) {
-            ScheduleWideDayNumber(date: model.today, isToday: false, isSelected: false)
+            ScheduleWideDayNumber(date: model.today, isToday: false)
                 .onGeometryChange(for: CGFloat.self, of: \.size.height) { height in
                     metrics.headerHeight = height
                 }
@@ -226,13 +241,6 @@ struct ScheduleWideMonthScroll: View {
             cellWidth = width / 7
         }
         .accessibilityHidden(true)
-    }
-
-    private static func weeks(for months: [JapanDate]) -> [ScheduleWideWeek] {
-        guard let first = months.first, let last = months.last else { return [] }
-        return ScheduleWideWeek.rows(
-            from: first, through: last,
-            runsAcrossMonths: CalendarMonthScrolling.platform.runsWeeksAcrossMonths)
     }
 }
 

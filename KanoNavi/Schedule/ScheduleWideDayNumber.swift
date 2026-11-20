@@ -2,13 +2,11 @@ import KanoNaviCore
 import SwiftUI
 
 /// The top of a day in the wide month grid: its number, gray on weekends,
-/// in a Berry capsule for today, and on a quiet gray capsule
-/// when selected. The 1st of a month is named with its month, such as "Dec 1",
-/// as in Calendar.
+/// and in a Berry capsule for today, the only day marked. The 1st of a month
+/// is named with its month, such as "Dec 1", as in Calendar.
 struct ScheduleWideDayNumber: View {
     let date: JapanDate
     let isToday: Bool
-    let isSelected: Bool
 
     @Environment(\.locale) private var locale
     @ScaledMetric(relativeTo: .callout) private var circleSize = 24.0
@@ -28,21 +26,16 @@ struct ScheduleWideDayNumber: View {
         text
             .font(.callout)
             .monospacedDigit()
-            .fontWeight(isMarked || date.day == 1 ? .semibold : .regular)
+            .fontWeight(isToday || date.day == 1 ? .semibold : .regular)
             .foregroundStyle(numberStyle)
             .lineLimit(1)
             .padding(.horizontal, date.day == 1 ? 6 : 0)
             .frame(minWidth: circleSize, minHeight: circleSize)
             .background {
-                if isMarked {
-                    Capsule()
-                        .fill(isToday ? AnyShapeStyle(.berry) : AnyShapeStyle(.quaternary))
-                }
+                Capsule()
+                    .fill(.berry)
+                    .opacity(isToday ? 1 : 0)
             }
-    }
-
-    private var isMarked: Bool {
-        isToday || isSelected
     }
 
     private var numberStyle: AnyShapeStyle {
@@ -50,7 +43,7 @@ struct ScheduleWideDayNumber: View {
             // White on light Berry, dark on the lighter dark Berry, so the
             // number keeps its contrast.
             AnyShapeStyle(.background)
-        } else if date.isWeekend, isSelected == false {
+        } else if date.isWeekend {
             AnyShapeStyle(.secondary)
         } else {
             AnyShapeStyle(.primary)
