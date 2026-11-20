@@ -457,6 +457,30 @@
         }
       }
     },
+    "markedEntryTitle": {
+      "comment": "A sale's opening or closing entry in a tooltip and VoiceOver: %1$@ is its mark, such as Opens or Closes, %2$@ its title.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@: %2$@"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@：%2$@"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@：%2$@"
+          }
+        }
+      }
+    },
     "modeCompact": {
       "comment": "Calendar mode: months scrolling vertically, a colored dot per entry.",
       "extractionState": "manual",
@@ -813,30 +837,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "%1$@ 至 %2$@ JST"
-          }
-        }
-      }
-    },
-    "saleRange": {
-      "comment": "The days a sale runs, in a tooltip and VoiceOver: %1$@ is its opening day, %2$@ its closing day, such as Nov 3.",
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%1$@ – %2$@"
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%1$@〜%2$@"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%1$@ – %2$@"
           }
         }
       }

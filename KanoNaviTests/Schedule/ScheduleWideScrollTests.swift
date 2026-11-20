@@ -4,20 +4,11 @@ import Testing
 
 @testable import KanoNavi
 
-/// The wide month grid's rows, the month named as it scrolls, where the
-/// commands scroll to, and the sale bars across its days.
+/// The wide month grid's rows, the month named as it scrolls, and where the
+/// commands scroll to.
 struct ScheduleWideScrollTests {
     private func day(_ month: Int, _ day: Int, year: Int = 2026) -> JapanDate {
         JapanDate(year: year, month: month, day: day)
-    }
-
-    private func sale(_ id: String, opens: String, closes: String) throws -> ScheduleEvent {
-        try ScheduleFixtures.event(
-            id: id, startsOn: opens, typeCode: "sale",
-            calendarEntries: [
-                ["saleMark": "opens", "startsOn": opens, "timePrecision": "date"],
-                ["saleMark": "closes", "startsOn": closes, "timePrecision": "date"],
-            ])
     }
 
     // MARK: Rows
@@ -126,76 +117,5 @@ struct ScheduleWideScrollTests {
 
         #expect(row?.days.first == day(11, 30))
         #expect(row?.contains(day(12, 1)) == true)
-    }
-
-    // MARK: Sale bars
-
-    @Test func salePeriodRunsFromItsOpeningToItsClosingEntry() throws {
-        let period = try #require(
-            ScheduleSalePeriod(event: try sale("s", opens: "2026-11-03", closes: "2026-11-24")))
-
-        #expect(period.start == day(11, 3))
-        #expect(period.end == day(11, 24))
-        #expect(period.entryIDs == ["s#0", "s#1"])
-    }
-
-    @Test func deadlineAndOrdinaryEntriesAreNoPeriod() throws {
-        let deadline = try ScheduleFixtures.event(
-            id: "d", startsOn: "2026-11-10", typeCode: "sale",
-            calendarEntries: [["saleMark": "closes", "startsOn": "2026-11-10", "timePrecision": "date"]])
-        let stream = try ScheduleFixtures.event(id: "e", startsOn: "2026-11-10")
-
-        #expect(ScheduleSalePeriod(event: deadline) == nil)
-        #expect(ScheduleSalePeriod(event: stream) == nil)
-        #expect(ScheduleSalePeriod(event: try sale("same", opens: "2026-11-10", closes: "2026-11-10")) == nil)
-    }
-
-    @Test func barSpansTheColumnsOfItsDaysInEachWeek() throws {
-        let period = try #require(
-            ScheduleSalePeriod(event: try sale("s", opens: "2026-11-03", closes: "2026-11-24")))
-        let rows = ScheduleWideWeek.rows(from: day(11, 1), through: day(11, 1), runsAcrossMonths: true)
-        let bars = rows.map { ScheduleWideBar.bars(of: [period], in: $0.days).first }
-
-        // Weeks of Oct 26, Nov 2, 9, 16, 23 and 30.
-        #expect(bars[0] == nil)
-        #expect(bars[1]?.columns == 1...6)
-        #expect(bars[1]?.continuesBefore == false)
-        #expect(bars[1]?.continuesAfter == true)
-        #expect(bars[2]?.columns == 0...6)
-        #expect(bars[4]?.columns == 0...1)
-        #expect(bars[4]?.continuesBefore == true)
-        #expect(bars[4]?.continuesAfter == false)
-        #expect(bars[5] == nil)
-    }
-
-    @Test func overlappingBarsTakeTheLowestFreeLane() throws {
-        let long = try #require(
-            ScheduleSalePeriod(event: try sale("long", opens: "2026-11-03", closes: "2026-11-24")))
-        let short = try #require(
-            ScheduleSalePeriod(event: try sale("short", opens: "2026-11-11", closes: "2026-11-15")))
-        let later = try #require(
-            ScheduleSalePeriod(event: try sale("later", opens: "2026-11-09", closes: "2026-11-10")))
-        let week = (9...15).map { Optional(day(11, $0)) }
-
-        let bars = ScheduleWideBar.bars(of: ScheduleSalePeriod.merged([[short, later, long]]), in: week)
-
-        #expect(bars.map(\.id) == ["long", "later", "short"])
-        #expect(bars.map(\.lane) == [0, 1, 1])
-        #expect(bars.first { $0.id == "short" }?.columns == 2...6)
-    }
-
-    @Test func monthsListingTheSamePeriodDrawItOnce() throws {
-        let period = try #require(
-            ScheduleSalePeriod(event: try sale("s", opens: "2026-10-20", closes: "2026-11-05")))
-
-        #expect(ScheduleSalePeriod.merged([[period], [period]]).count == 1)
-    }
-
-    @Test func barsLeaveALineForEntriesOrMore() {
-        #expect(ScheduleWideWeekRow.shownLanes(of: [], lineCapacity: 4) == 0)
-        #expect(ScheduleWideCellMetrics.lines(entryCount: 3, hiddenBars: 0, capacity: 2) == (1, 2))
-        #expect(ScheduleWideCellMetrics.lines(entryCount: 1, hiddenBars: 1, capacity: 3) == (1, 1))
-        #expect(ScheduleWideCellMetrics.lines(entryCount: 2, hiddenBars: 0, capacity: 2) == (2, 0))
-        #expect(ScheduleWideCellMetrics.lines(entryCount: 0, hiddenBars: 2, capacity: 1) == (0, 2))
     }
 }

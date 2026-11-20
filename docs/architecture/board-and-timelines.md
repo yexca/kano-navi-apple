@@ -208,10 +208,14 @@ regular-width iPad:
   (`Dec 1`, localized; the number alone where it does not fit), and today sits
   in a Berry capsule, the only day marked. Each day lists its entries from its month's
   `ScheduleMonthDays`: a timed entry as a tag-color dot, title, and JST start;
-  an untimed one as its title on its tag's tint. A cell narrower than the time
-  column drops the times, and entries past the lines that fit (measured from a
-  sample line at the current text size) fold into `+n`, which never
-  truncates.
+  an untimed one as its title on its tag's tint (`ScheduleWideEntryLine`). A
+  sale's opening and closing calendar entries are two such lines, each on its
+  own day with its sale mark (**Opens**, **Closes**) before the title; the
+  days between show nothing of the sale. Where a cell leaves the title too
+  little room beside the mark, the line drops the mark. A cell narrower than
+  the time column drops the times, and entries past the lines that fit
+  (measured from a sample line at the current text size) fold into `+n`,
+  which never truncates.
 - **Month drawing:** The weeks of the months the grid can show are built once,
   with the row holding each day (`ScheduleWideWeekRows`), when those months
   change. Each week reads the month in view itself
@@ -219,28 +223,18 @@ regular-width iPad:
   days, so a change of month redraws the weeks on screen but neither the grid,
   the screen around it, nor any day; weeks and days compare as values, so
   scrolling or loading a month redraws only the weeks whose days change.
-- **Sale bars:** A sale period whose opening and closing calendar entries
-  fall on different days (`ScheduleSalePeriod`) is drawn as one bar on its
-  tag's tint from the opening day to the closing day, in place of those two
-  entries, split at the ends of weeks and squared off where it runs on.
-  Bars take the lowest free lane under the day numbers, earlier openings
-  first; a week leaves at least one line under its lanes, and bars past that
-  count in their days' `+n`. A deadline or a sale opening and closing on one
-  day stays an entry.
 - **Day popover:** Clicking a day's `+n` opens a popover anchored to the day
   (`ScheduleWideDayPopover`), as Calendar's "more" popover: the day's date,
-  a "Times in JST" caption when it has timed entries, every entry of the day
-  as a **List** row (those drawn as sale bars included), and the sales
-  running through it with the days they run (`ScheduleWideSaleRow`).
-  Clicking one shows `ScheduleEventDetailView` in the same popover, with the
+  a "Times in JST" caption when it has timed entries, and every entry of the
+  day as a **List** row. Clicking one shows `ScheduleEventDetailView` in the same popover, with the
   day's date to go back.
 - **List:** The phone layout's List month sits in a leading column with the
   selected day circled, beside the month's entries day by day under date
   headers, using the full width for titles. Selecting a day scrolls the
   entries to it or to the next day with entries.
-- **Entries:** Clicking an entry or a sale bar opens `ScheduleEventDetailView`
-  in a popover anchored to it. The pointer highlights it, a tooltip (`help`)
-  gives its full title and time (a bar's opening and closing days), and its
+- **Entries:** Clicking an entry opens `ScheduleEventDetailView` in a popover
+  anchored to it, which shows a sale's whole window. The pointer highlights
+  it, a tooltip (`help`) gives its sale mark, full title, and time, and its
   context menu offers **Show Details**, its platform links, **Original
   Announcement**, and **Copy Link** (the announcement).
 - **Selection and links:** **Month** marks no selected day; clicking a day's
@@ -259,10 +253,9 @@ regular-width iPad:
   top (`ScheduleWideScrollRequest`); in **List** they page the month.
 - **Accessibility:** Each day reads its full date, today, and its entry count,
   with Previous/Next Month actions and, when it has entries, a **Show
-  Entries** action that opens its popover; each entry reads its title and
-  time, and each bar its title and days. At accessibility text sizes entries
-  and sales fold into dots, and clicking a day with entries opens its
-  popover. Switching modes
+  Entries** action that opens its popover; each entry reads its sale mark,
+  title, and time. At accessibility text sizes entries fold into dots, and
+  clicking a day with entries opens its popover. Switching modes
   cross-fades, and scrolling by command or control jumps without animation
   under Reduce Motion.
 

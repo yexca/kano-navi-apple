@@ -17,8 +17,8 @@
   Gameplay, in the stream color, instead of an unknown type.
 - On Mac and on iPad in a full-width window, Schedule looks like Calendar
   there: a Month view whose weeks scroll freely with each day's entries and
-  Japan times, sales open for several days drawn as bars, and a day's
-  entries past what fits in a popover from its +n; a List view with a small
+  Japan times, a sale's opening and closing marked on their days, and a
+  day's entries past what fits in a popover from its +n; a List view with a small
   month beside the month's entries; a Month/List switch and ‹ Today › in the
   toolbar; entry details in a popover with a tooltip and context menu; and
   View menu commands (⌘1, ⌘2, ⌘T, ⌘←, ⌘→). iPhone and Split View iPad keep

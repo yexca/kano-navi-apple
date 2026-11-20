@@ -42,7 +42,6 @@ struct ScheduleWideMonthScroll: View {
     @State private var metrics = ScheduleWideCellMetrics()
     @ScaledMetric(relativeTo: .caption) private var minimumTimedWidth = 104.0
     @Environment(\.accessibilityReduceMotion) private var reducesMotion
-    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     private let scrolling = CalendarMonthScrolling.platform
     /// The weeks that fill the space.
@@ -118,9 +117,9 @@ struct ScheduleWideMonthScroll: View {
     private func grid(rowHeight: CGFloat) -> some View {
         ScrollView(.vertical) {
             LazyVStack(spacing: 0) {
-                let context = rowContext(rowHeight: rowHeight)
+                let cellMetrics = cellMetrics(rowHeight: rowHeight)
                 ForEach(weeks.rows) { week in
-                    row(week, context: context)
+                    row(week, metrics: cellMetrics)
                         .frame(height: rowHeight)
                 }
             }
@@ -151,30 +150,18 @@ struct ScheduleWideMonthScroll: View {
         return max((viewportHeight / Self.visibleWeeks).rounded(.down), minimum)
     }
 
-    /// What every row reads, gathered once per update.
-    private struct RowContext {
-        let periods: [ScheduleSalePeriod]
-        let drawsBars: Bool
-        let metrics: ScheduleWideCellMetrics
-    }
-
-    private func rowContext(rowHeight: CGFloat) -> RowContext {
+    /// Every cell's sizes, worked out once per update.
+    private func cellMetrics(rowHeight: CGFloat) -> ScheduleWideCellMetrics {
         var cellMetrics = metrics
         cellMetrics.cellSize = CGSize(width: cellWidth, height: rowHeight)
-        let drawsBars = dynamicTypeSize.isAccessibilitySize == false
-        let periods = drawsBars ? ScheduleSalePeriod.merged(model.monthDays.values.map(\.salePeriods)) : []
-        return RowContext(periods: periods, drawsBars: drawsBars, metrics: cellMetrics)
+        return cellMetrics
     }
 
-    private func row(_ week: ScheduleWideWeek, context: RowContext) -> some View {
-        let bars = context.drawsBars ? ScheduleWideBar.bars(of: context.periods, in: week.days) : []
-        let barEntries = Set(bars.flatMap(\.period.entryIDs))
-        let dayEntries = week.days.map { day in day.map(model.entries(on:)) ?? [] }
-        return ScheduleWideWeekHost(
+    private func row(_ week: ScheduleWideWeek, metrics: ScheduleWideCellMetrics) -> some View {
+        ScheduleWideWeekHost(
             model: model, week: week,
-            entries: dayEntries.map { entries in entries.filter { barEntries.contains($0.id) == false } },
-            dayEntries: dayEntries, bars: bars, runsWeeksAcrossMonths: scrolling.runsWeeksAcrossMonths,
-            metrics: context.metrics,
+            entries: week.days.map { day in day.map(model.entries(on:)) ?? [] },
+            runsWeeksAcrossMonths: scrolling.runsWeeksAcrossMonths, metrics: metrics,
             contentLanguage: contentLanguage, page: page)
     }
 

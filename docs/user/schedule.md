@@ -37,17 +37,18 @@ subscription menu, and ‹ **Today** › to move between months.
   from one month into the next, with the days outside the month in view
   dimmed; on iPad, each month starts on its own row. Each day lists its
   entries with a colored dot, title, and Japan time (titles alone in narrow
-  windows), and **+n** for the ones that don't fit. A sale open for several
-  days runs as one bar from its opening to its close. Today is marked in
-  Berry. Click **+n** to see all of a day's entries in a popover, and click
+  windows), and **+n** for the ones that don't fit. A sale shows on the day
+  it opens and the day it closes, marked **Opens** or **Closes**. Today is
+  marked in Berry. Click **+n** to see all of a day's entries in a popover, and click
   one there for its details. At accessibility text sizes the entries show as
   dots, and clicking a day with entries opens that popover.
 - **List:** A small month on the side, with the month's entries day by day
   beside it. Clicking a day jumps to its entries.
 
-Only today is highlighted in Month. Click an entry or a sale bar to see its
-details in a popover; hover over it for its full title and time, or right-click it to
-open its links or copy the link to its announcement. The View menu, or a
+Only today is highlighted in Month. Click an entry to see its details in a
+popover, including a sale's whole window; hover over it for its full title
+and time, or right-click it to open its links or copy the link to its
+announcement. The View menu, or a
 keyboard, switches **Month** (⌘1) and **List** (⌘2), goes to **Today** (⌘T),
 and moves to the **Previous Month** (⌘←) or **Next Month** (⌘→).
 

@@ -11,9 +11,6 @@ struct ScheduleWideWeekHost: View {
     let model: ScheduleModel
     let week: ScheduleWideWeek
     let entries: [[ScheduleDayEntry]]
-    /// Each place's entries, those drawn as bars included, for its popover.
-    let dayEntries: [[ScheduleDayEntry]]
-    let bars: [ScheduleWideBar]
     let runsWeeksAcrossMonths: Bool
     let metrics: ScheduleWideCellMetrics
     let contentLanguage: ContentLanguage
@@ -22,7 +19,7 @@ struct ScheduleWideWeekHost: View {
     var body: some View {
         let today = model.today
         ScheduleWideWeekRow(
-            week: week, entries: entries, dayEntries: dayEntries, bars: bars,
+            week: week, entries: entries,
             today: week.contains(today) ? today : nil,
             isInMonth: isInMonth, metrics: metrics, contentLanguage: contentLanguage, page: page
         )

@@ -31,13 +31,12 @@ nonisolated struct ScheduleWideCellMetrics: Equatable {
     }
 
     /// The entries a cell draws as lines and the count it folds into "+n",
-    /// when `capacity` lines are left under the row's bars and `hiddenBars`
-    /// bars on the day have no lane. "+n" takes the last line.
-    static func lines(entryCount: Int, hiddenBars: Int, capacity: Int) -> (shown: Int, more: Int) {
+    /// when `capacity` lines fit under the day number. "+n" takes the last
+    /// line.
+    static func lines(entryCount: Int, capacity: Int) -> (shown: Int, more: Int) {
         let room = max(capacity, 1)
-        let total = entryCount + hiddenBars
-        let shown = total > room ? min(room - 1, entryCount) : entryCount
-        return (shown, total - shown)
+        let shown = entryCount > room ? room - 1 : entryCount
+        return (shown, entryCount - shown)
     }
 
     static func lineCapacity(cellHeight: CGFloat, headerHeight: CGFloat, lineHeight: CGFloat) -> Int {

@@ -4,16 +4,13 @@ import SwiftUI
 
 /// All of a day of the wide month grid, in a popover anchored to the day,
 /// as Calendar's "more" popover: the day's date (in Berry for today), a
-/// quiet caption saying the times are in JST, the day's entries as the List
-/// mode draws them, and the sales running through it with the days they
-/// run. Clicking one shows its details in the same popover, with a way back
-/// to the day.
+/// quiet caption saying the times are in JST, and the day's entries as the
+/// List mode draws them. Clicking one shows its details in the same popover,
+/// with a way back to the day.
 struct ScheduleWideDayPopover: View {
     let date: JapanDate
     let isToday: Bool
     let entries: [ScheduleDayEntry]
-    /// The sales running through the day without opening or closing on it.
-    let sales: [ScheduleSalePeriod]
     let contentLanguage: ContentLanguage
 
     @Environment(\.locale) private var locale
@@ -57,15 +54,7 @@ struct ScheduleWideDayPopover: View {
                             .contentShape(.rect)
                     }
                     .buttonStyle(.plain)
-                    .help(ScheduleWideEntryLine.summary(of: row))
-                }
-                ForEach(sales) { sale in
-                    Button {
-                        opened = sale.event
-                    } label: {
-                        ScheduleWideSaleRow(period: sale, contentLanguage: contentLanguage)
-                    }
-                    .buttonStyle(.plain)
+                    .help(Text(verbatim: ScheduleWideEntryLine.summary(of: row, locale: locale)))
                 }
             } header: {
                 VStack(alignment: .leading, spacing: 2) {
