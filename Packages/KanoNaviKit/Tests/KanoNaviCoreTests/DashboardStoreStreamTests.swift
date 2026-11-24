@@ -53,6 +53,13 @@ struct DashboardStoreStreamTests {
         #expect(stream.connectCount >= expected)
     }
 
+    /// Waits until a store task sleeps until `deadline`, so that advancing
+    /// the clock past it wakes that task instead of moving its deadline.
+    private func waitForSleeper(_ clock: ManualRefreshClock, until deadline: Date) async {
+        await Eventually.wait { clock.hasSleeper(until: deadline) }
+        #expect(clock.hasSleeper(until: deadline))
+    }
+
     private func waitForRequests(_ transport: SequenceTransport, count: Int) async {
         await Eventually.wait { await transport.requestCount() >= count }
         #expect(await transport.requestCount() >= count)
@@ -90,6 +97,7 @@ struct DashboardStoreStreamTests {
         for _ in 0..<20 { await pause() }
         #expect(await transport.requestCount() == 1)
 
+        await waitForSleeper(clock, until: clock.now.addingTimeInterval(2))
         clock.advance(by: 2)
         await waitForRequests(transport, count: 2)
         await waitForRevision(store, 2)
@@ -97,20 +105,15 @@ struct DashboardStoreStreamTests {
     }
 
     @Test func threeConsecutiveStreamFailuresFallBackToPollingThenRecover() async throws {
-        let clock = ManualRefreshClock(
-            now: try #require(KanoNaviDateCoding.date(from: "2026-11-10T00:00:00Z"))
+        let start = try #require(KanoNaviDateCoding.date(from: "2026-11-10T00:00:00Z"))
+        let clock = ManualRefreshClock(now: start)
+        let server = RevisionServer(
+            dashboards: [
+                1: try dashboardData(revision: 1),
+                2: try dashboardData(revision: 2),
+                3: try dashboardData(revision: 3),
+            ]
         )
-        let transport = SequenceTransport([
-            .success(TransportResponse(data: try dashboardData(revision: 1), statusCode: 200)),
-            .success(TransportResponse(data: Data("{\"revision\":2}".utf8), statusCode: 200)),
-            .success(TransportResponse(data: try dashboardData(revision: 2), statusCode: 200)),
-            .success(TransportResponse(data: try dashboardData(revision: 2), statusCode: 200)),
-            .success(TransportResponse(data: try dashboardData(revision: 2), statusCode: 200)),
-            .success(TransportResponse(data: try dashboardData(revision: 2), statusCode: 200)),
-            .success(TransportResponse(data: try dashboardData(revision: 2), statusCode: 200)),
-            .success(TransportResponse(data: try dashboardData(revision: 2), statusCode: 200)),
-            .success(TransportResponse(data: try dashboardData(revision: 3), statusCode: 200)),
-        ])
         let stream = ControlledRevisionStream(steps: [
             .fail(RevisionStreamError.disconnected),
             .fail(RevisionStreamError.disconnected),
@@ -118,7 +121,7 @@ struct DashboardStoreStreamTests {
             .open,
         ])
         let store = DashboardStore(
-            client: try api(transport: transport),
+            client: try api(transport: server),
             clock: clock,
             stream: stream,
             pushJitter: { 0 }
@@ -126,27 +129,33 @@ struct DashboardStoreStreamTests {
 
         store.start()
         try await waitForSnapshot(store)
-        await waitForConnectCount(stream, atLeast: 1)
 
-        // Advance through the two 5s retry delays so the 3rd failure enters fallback.
+        // The first two failures each wait out the 5-second retry delay.
+        await waitForSleeper(clock, until: start.addingTimeInterval(5))
         clock.advance(by: 5)
-        await waitForConnectCount(stream, atLeast: 2)
+        await waitForSleeper(clock, until: start.addingTimeInterval(10))
         clock.advance(by: 5)
-        await waitForConnectCount(stream, atLeast: 3)
-        for _ in 0..<20 { await pause() }
 
-        // Thirty seconds after entering fallback, revision polling reloads revision 2.
+        // The third failure enters fallback: a revision poll in 30 seconds,
+        // and no stream for 300 seconds.
+        let fallbackStart = start.addingTimeInterval(10)
+        await waitForSleeper(clock, until: fallbackStart.addingTimeInterval(30))
+        await waitForSleeper(clock, until: fallbackStart.addingTimeInterval(300))
+        #expect(stream.connectCount == 3)
+
+        await server.publish(revision: 2)
         clock.advance(by: 30)
         await waitForRevision(store, 2)
 
-        // Advance past the remaining 300s fallback cooldown so the stream reconnects.
-        for _ in 0..<5 {
-            clock.advance(by: 60)
-            for _ in 0..<10 { await pause() }
-        }
+        // After the cooldown the stream reconnects, and a pushed revision
+        // reloads the snapshot while the clock stands still.
+        await waitForSleeper(clock, until: start.addingTimeInterval(60))
+        clock.advance(to: fallbackStart.addingTimeInterval(300))
         await waitForConnectCount(stream, atLeast: 4)
         await waitForActiveStream(stream)
+        await waitForSleeper(clock, until: fallbackStart.addingTimeInterval(330))
 
+        await server.publish(revision: 3)
         stream.send(.revision(3))
         await waitForRevision(store, 3)
         store.stop()
@@ -175,7 +184,7 @@ struct DashboardStoreStreamTests {
         store.start()
         try await waitForSnapshot(store)
         await waitForConnectCount(stream, atLeast: 1)
-        for _ in 0..<20 { await pause() }
+        await waitForSleeper(clock, until: clock.now.addingTimeInterval(30))
 
         #expect(stream.connectCount == 1)
         clock.advance(by: 30)
@@ -183,5 +192,27 @@ struct DashboardStoreStreamTests {
 
         store.stop()
         #expect(store.phase == .idle)
+    }
+}
+
+/// Answers dashboard and revision reads with the revision it last published,
+/// so a read sees the server's current state whichever store task sends it.
+private actor RevisionServer: APITransport {
+    private let dashboards: [Int: Data]
+    private var revision = 1
+
+    init(dashboards: [Int: Data]) {
+        self.dashboards = dashboards
+    }
+
+    func publish(revision: Int) {
+        self.revision = revision
+    }
+
+    func send(_ request: URLRequest) async throws -> TransportResponse {
+        if request.url?.path == "/api/dashboard/revision" {
+            return TransportResponse(data: Data("{\"revision\":\(revision)}".utf8), statusCode: 200)
+        }
+        return TransportResponse(data: dashboards[revision] ?? Data(), statusCode: 200)
     }
 }

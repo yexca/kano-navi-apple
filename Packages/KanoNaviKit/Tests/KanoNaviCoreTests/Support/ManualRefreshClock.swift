@@ -25,6 +25,16 @@ final class ManualRefreshClock: RefreshClock, Sendable {
         state.withLock { $0.now }
     }
 
+    /// Says whether a sleeper waits for `deadline`. A sleeper computes its
+    /// deadline from `now` when it starts sleeping, so a test advances the
+    /// clock only once the sleeper it means to wake is waiting; advancing
+    /// earlier moves that deadline along with the clock.
+    func hasSleeper(until deadline: Date) -> Bool {
+        state.withLock { state in
+            state.waiters.contains { abs($0.deadline.timeIntervalSince(deadline)) < 0.001 }
+        }
+    }
+
     func advance(by interval: TimeInterval) {
         advance(to: now.addingTimeInterval(interval))
     }
