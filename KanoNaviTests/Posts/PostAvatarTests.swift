@@ -120,7 +120,7 @@ struct PostAvatarTests {
             "x:kano_example": "https://example.com/a.png", "x:hidden_example": NSNull(),
         ]
 
-        let avatars = try #require(try fixture.dashboard().accountAvatars)
+        let avatars = try fixture.dashboard().accountAvatars
 
         #expect(avatars["x:kano_example"] == .some(URL(string: "https://example.com/a.png")))
         #expect(avatars["x:hidden_example"] == .some(nil))

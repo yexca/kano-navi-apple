@@ -270,7 +270,7 @@ final class NotificationController {
         do {
             let dashboard = try await client.dashboard(days: 7)
             logger.info(
-                "Background check fetched dashboard revision \(dashboard.meta.revision ?? -1, privacy: .public)"
+                "Background check fetched dashboard revision \(dashboard.meta.revision, privacy: .public)"
             )
             guard !Task.isCancelled else { return }
             latestDashboard = dashboard

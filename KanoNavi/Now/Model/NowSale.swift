@@ -20,8 +20,8 @@ struct NowSale: Equatable, Identifiable {
         id = event.id
         title = NowContentText(
             event.title, sourceLanguage: event.sourceLanguage, translations: event.translations)
-        state = event.view?.state ?? .unknown("")
-        let entries = event.view?.calendarEntries ?? []
+        state = event.view.state
+        let entries = event.view.calendarEntries
         if let open = entries.first(where: { $0.saleMark == .opens }) {
             opens = Moment(date: open.startsOn, time: open.startsAt)
         } else if let window = event.saleWindow {
@@ -36,7 +36,7 @@ struct NowSale: Equatable, Identifiable {
 
     /// The projection's sale IDs joined to the snapshot's events, in API order.
     static func sales(in dashboard: Dashboard) -> [NowSale] {
-        (dashboard.projection?.sales ?? []).compactMap { id in
+        dashboard.projection.sales.compactMap { id in
             dashboard.event(id: id).map(NowSale.init(event:))
         }
     }

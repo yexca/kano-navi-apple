@@ -7,8 +7,8 @@ import KanoNaviCore
 ///
 /// - Upcoming entries come from the calendar range of today and the 13 days
 ///   after it (Japan dates), one per calendar entry, so a sale is listed at
-///   its opening and at its close. An entry is coming up when it is live,
-///   on a later day, date-only today, or today and not yet started. An entry
+///   its opening and at its close. An entry is coming up when it is live or
+///   in progress, on a later day, date-only today, or today and not yet started. An entry
 ///   of today that has started stays for ``endedGrace`` after it ends (its
 ///   start when it has no end time), so a stream that just finished is still
 ///   there, dimmed. Entries the screen shows elsewhere are left out: the
@@ -87,13 +87,13 @@ struct NowComingUp: Equatable {
     /// Whether an entry that is coming up is listed: not a sale's, which On
     /// Sale lists, and not the spotlight's event.
     static func isListed(_ entry: NowEntry, shownAbove: ShownAbove) -> Bool {
-        guard entry.calendarEntry.saleMark == nil, entry.event.view?.typeCode != "sale" else { return false }
+        guard entry.calendarEntry.saleMark == nil, entry.event.view.typeCode != "sale" else { return false }
         return shownAbove.contains(entry.event) == false
     }
 
     /// Whether an entry belongs in Coming Up at `now`.
     static func isComingUp(_ entry: NowEntry, today: JapanDate, now: Date) -> Bool {
-        if entry.state == .live, entry.calendarEntry.saleMark == nil {
+        if entry.state == .live || entry.state == .ongoing, entry.calendarEntry.saleMark == nil {
             return true
         }
         guard entry.date >= today, entry.date < today.addingDays(dayCount) else { return false }

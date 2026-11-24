@@ -4,15 +4,14 @@ import KanoNaviCore
 /// Presentation facts the components read from an event. They translate the
 /// server's codes; none re-derives a decision the server makes.
 nonisolated extension ScheduleEvent {
-    /// The state the server decided for this entry. A record without a
-    /// `view` (an incompatible response) reads as an unknown state.
+    /// The state the server decided for this entry.
     public var displayState: EventState {
-        view?.state ?? .unknown("")
+        view.state
     }
 
     /// Whether the entry is for channel members only.
     public var isMembersOnly: Bool {
-        view?.typeCode == "member"
+        view.typeCode == "member"
     }
 
     /// Whether the board's maintainer confirmed the entry. Other entries were
@@ -27,11 +26,11 @@ nonisolated extension ScheduleEvent {
     }
 
     /// The days this entry occupies in the calendar, as the server lists them.
-    /// A sale has one entry for its opening and one for its close. A record
-    /// without a `view` falls back to its own start.
+    /// A sale has one entry for its opening and one for its close. An empty
+    /// list falls back to the event's own start, so a row always has an entry.
     public var displayCalendarEntries: [CalendarEntryView] {
-        if let entries = view?.calendarEntries, entries.isEmpty == false {
-            return entries
+        if view.calendarEntries.isEmpty == false {
+            return view.calendarEntries
         }
         return [CalendarEntryView(startsOn: startsOn, startsAt: startsAt, timePrecision: timePrecision)]
     }

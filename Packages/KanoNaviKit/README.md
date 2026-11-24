@@ -6,9 +6,10 @@ revalidates cached responses with ETags, and maps failures to `APIError`.
 
 The model types mirror the public API: `Dashboard`, `ScheduleEvent`, `Video`,
 `Post`, `CalendarPage`, archive pages/month indexes, `HealthResponse`,
-`RevisionResponse`, and `WorksUploadsResponse`. `DashboardProjection` and the
-record `view` values are required for a current dashboard response; an absent
-projection or a version other than 1 is incompatible.
+`RevisionResponse`, and `WorksUploadsResponse`. They follow the current
+service: the fields it always sends, such as `DashboardProjection` and the
+record `view` values, are required, and a projection version other than 1 is
+incompatible.
 
 The archive reads have their own requests and responses: `JourneyRequest` →
 `JourneyResponse`, `WorksRequest` → `WorksResponse`, `WorksUploadListRequest` →

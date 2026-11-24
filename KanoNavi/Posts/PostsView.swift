@@ -20,7 +20,7 @@ struct PostsView: View {
                 let avatars = PostAvatarFallback(
                     accountAvatars: snapshot?.accountAvatars, profileAvatarURL: snapshot?.profile.avatarURL)
                 PostTimelineScreen(
-                    client: services.client, meta: snapshot?.meta, revision: snapshot?.meta.revision,
+                    client: services.client, revision: snapshot?.meta.revision,
                     avatarFallback: avatars)
             }
         }

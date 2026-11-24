@@ -24,7 +24,6 @@ struct EventPresentationTests {
     @Test func stateComesFromTheView() throws {
         #expect(try SyntheticEvent.make(state: "cancelled").isCancelled)
         #expect(try SyntheticEvent.make(state: "cancellation_review").displayState == .cancellationReview)
-        #expect(try SyntheticEvent.make(includesView: false).displayState == .unknown(""))
     }
 
     @Test func saleKeepsBothCalendarEntriesInServerOrder() throws {
@@ -45,8 +44,8 @@ struct EventPresentationTests {
         #expect(event.displayCalendarEntries.map(\.startsOn.rawValue) == ["2026-11-10", "2026-11-12"])
     }
 
-    @Test func recordWithoutAViewFallsBackToItsStart() throws {
-        let event = try SyntheticEvent.make(startsOn: "2026-11-12", includesView: false)
+    @Test func emptyCalendarEntriesFallBackToTheEventsStart() throws {
+        let event = try SyntheticEvent.make(startsOn: "2026-11-12", calendarEntries: [])
 
         #expect(event.displayCalendarEntries.map(\.startsOn.rawValue) == ["2026-11-12"])
     }

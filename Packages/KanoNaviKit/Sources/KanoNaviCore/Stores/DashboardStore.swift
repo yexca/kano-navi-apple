@@ -129,8 +129,8 @@ public final class DashboardStore {
             }
             fetchedAt = clock.now
             setIfChanged(\.source, .network)
-            lastRevision = value.meta.revision ?? lastRevision
-            transitionReloadAt = value.projection?.nextTransitionAt.flatMap { transition in
+            lastRevision = value.meta.revision
+            transitionReloadAt = value.projection.nextTransitionAt.flatMap { transition in
                 transition > clock.now ? transition : nil
             }
             setIfChanged(\.phase, .idle)
@@ -188,7 +188,7 @@ public final class DashboardStore {
         fetchedAt = cached.fetchedAt
         source = .cache
         lastRevision = cached.value.meta.revision
-        transitionReloadAt = cached.value.projection?.nextTransitionAt.flatMap { transition in
+        transitionReloadAt = cached.value.projection.nextTransitionAt.flatMap { transition in
             transition > clock.now ? transition : nil
         }
     }

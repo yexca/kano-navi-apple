@@ -29,7 +29,7 @@ nonisolated enum PostTimelineSource {
         return ArchivePage(
             items: result.value.items.map { PostTimelineEntry(post: $0, accountAvatars: avatars) },
             page: result.value.page, hasNext: result.value.hasNext, total: result.value.total,
-            counts: result.value.accountCounts ?? [:], isFromCache: result.isFromCache,
+            counts: result.value.accountCounts, isFromCache: result.isFromCache,
             fetchedAt: result.fetchedAt, revision: result.value.revision)
     }
 

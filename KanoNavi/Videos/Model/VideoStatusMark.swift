@@ -9,16 +9,13 @@ enum VideoStatusMark: Equatable {
     case cancelled
 
     /// The mark for a video's `view.phase`; a past or unknown phase has none.
-    /// A video without a `view` is marked cancelled only when its record says
-    /// so.
     init?(video: Video) {
-        switch video.view?.phase {
+        switch video.view.phase {
         case .live: self = .live
         case .upcoming: self = .upcoming
         case .started: self = .started
         case .cancelled: self = .cancelled
-        case nil where video.isCancelled == true: self = .cancelled
-        case .past, .unknown, nil: return nil
+        case .past, .unknown: return nil
         }
     }
 }

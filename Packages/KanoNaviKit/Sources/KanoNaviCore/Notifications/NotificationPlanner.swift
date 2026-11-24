@@ -91,7 +91,7 @@ public enum NotificationPlanner {
         var reminders: [ScheduledReminder] = []
 
         for event in events {
-            let state = event.view?.state ?? .unknown("")
+            let state = event.view.state
             if state == .cancelled || state == .cancellationReview || state == .done {
                 continue
             }
@@ -154,9 +154,7 @@ public enum NotificationPlanner {
         now: Date
     ) -> NotificationBaseline {
         var next = existing ?? NotificationBaseline(establishedAt: now)
-        if let revision = dashboard.meta.revision {
-            next.lastRevision = revision
-        }
+        next.lastRevision = dashboard.meta.revision
         if let liveNow = dashboard.liveNow {
             next.lastLiveNowKey = liveNowKey(liveNow)
         }
@@ -164,11 +162,11 @@ public enum NotificationPlanner {
             next.recordPost(post.id)
         }
         for video in dashboard.videos.reversed() {
-            next.recordVideo(video.id, shelfGroup: video.view?.shelfGroup ?? "")
+            next.recordVideo(video.id, shelfGroup: video.view.shelfGroup)
         }
         for event in events {
             let snapshot = RecordedEventSnapshot(
-                state: event.view?.state ?? .unknown(""),
+                state: event.view.state,
                 startsOn: event.startsOn,
                 startsAt: event.startsAt
             )
@@ -205,7 +203,7 @@ public enum NotificationPlanner {
         let recentDayFloor = JapanDate.date(from: now.addingTimeInterval(-backfillWindowSeconds))
 
         for event in events {
-            let state = event.view?.state ?? .unknown("")
+            let state = event.view.state
             let recorded = previous.seenEvents[event.id]
             let membersAllowed = passesMembersFilter(event: event, preferences: preferences)
 
@@ -302,9 +300,9 @@ public enum NotificationPlanner {
             if !isWatchable(video: video, preferences: preferences) {
                 continue
             }
-            let group = video.view?.shelfGroup ?? ""
-            let isShort = group == "short" || video.view?.formCode == .short || video.isShort == true
-            let isArchive = group == "archive" || video.view?.formCode == .archive
+            let group = video.view.shelfGroup
+            let isShort = group == "short" || video.view.formCode == .short || video.isShort == true
+            let isArchive = group == "archive" || video.view.formCode == .archive
 
             if let previousGroup = previous.seenVideoShelfGroups[video.id] {
                 if previousGroup != "archive", isArchive, preferences.videos.archives {
@@ -331,7 +329,7 @@ public enum NotificationPlanner {
                 if sharesIdentity(video: video, with: eventIdentities) {
                     continue
                 }
-                guard video.view?.formCode == .premiere, preferences.videos.works else {
+                guard video.view.formCode == .premiere, preferences.videos.works else {
                     continue
                 }
                 notifications.append(
@@ -365,7 +363,7 @@ public enum NotificationPlanner {
                         kind: .newVideo(video, isArchive: true, isShort: false)
                     )
                 )
-            } else if group == "work" || video.view?.formCode == .video || video.view?.formCode == .premiere {
+            } else if group == "work" || video.view.formCode == .video || video.view.formCode == .premiere {
                 guard preferences.videos.works else { continue }
                 notifications.append(
                     PlannedNotification(
@@ -498,7 +496,7 @@ public enum NotificationPlanner {
         now: Date
     ) -> [ScheduledReminder] {
         var result: [ScheduledReminder] = []
-        let entries = event.view?.calendarEntries ?? []
+        let entries = event.view.calendarEntries
 
         if preferences.notifySaleOpens, let open = saleOpenMoment(event: event, entries: entries) {
             let clockKnown = hasClockTime(startsAt: open.time, precision: open.precision)
@@ -616,7 +614,7 @@ public enum NotificationPlanner {
         if isSale(event) {
             return .sale
         }
-        switch event.view?.typeCode {
+        switch event.view.typeCode {
         case "stream", "member":
             return .stream
         case "event":
@@ -626,7 +624,7 @@ public enum NotificationPlanner {
         case "sale":
             return .sale
         default:
-            if event.view?.isWork == true {
+            if event.view.isWork == true {
                 return .release
             }
             if event.eventType == "event" {
@@ -637,10 +635,10 @@ public enum NotificationPlanner {
     }
 
     private static func isSale(_ event: ScheduleEvent) -> Bool {
-        if event.view?.typeCode == "sale" || event.eventType == "sale" || event.saleWindow != nil {
+        if event.view.typeCode == "sale" || event.eventType == "sale" || event.saleWindow != nil {
             return true
         }
-        return (event.view?.calendarEntries ?? []).contains { $0.saleMark != nil }
+        return event.view.calendarEntries.contains { $0.saleMark != nil }
     }
 
     private static func isConfirmed(_ event: ScheduleEvent) -> Bool {
@@ -651,7 +649,7 @@ public enum NotificationPlanner {
         event: ScheduleEvent,
         preferences: NotificationPreferences
     ) -> Bool {
-        if event.view?.typeCode == "member" || event.eventType == "member" {
+        if event.view.typeCode == "member" || event.eventType == "member" {
             return preferences.includeMembersOnly
         }
         return true
@@ -670,7 +668,7 @@ public enum NotificationPlanner {
     }
 
     private static func isWatchable(video: Video, preferences: NotificationPreferences) -> Bool {
-        if video.isCancelled == true || video.view?.phase == .cancelled {
+        if video.isCancelled == true || video.view.phase == .cancelled {
             return false
         }
         switch video.availability {

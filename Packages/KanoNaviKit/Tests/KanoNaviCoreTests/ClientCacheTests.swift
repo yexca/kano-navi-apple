@@ -30,7 +30,7 @@ struct ClientCacheTests {
             )
         )
         let dashboard = try await client(transport: transport).dashboard()
-        #expect(dashboard.projection?.version == 1)
+        #expect(dashboard.projection.version == 1)
         #expect(dashboard.profile.avatarURL?.absoluteString == "https://api.example.com/media/avatar")
         #expect(
             dashboard.videos.first?.thumbnailURL?.absoluteString == "https://api.example.com/media/thumb")
@@ -71,18 +71,13 @@ struct ClientCacheTests {
         #expect(snapshot.meta.revision == 1)
     }
 
-    @Test(arguments: [false, true])
-    func incompatibleDashboardKeepsNoValue(_ removeProjection: Bool) async throws {
+    @Test func incompatibleDashboardKeepsNoValue() async throws {
         var object = try #require(
             JSONSerialization.jsonObject(with: dashboardFixture()) as? [String: Any]
         )
-        if removeProjection {
-            object.removeValue(forKey: "projection")
-        } else {
-            var projection = try #require(object["projection"] as? [String: Any])
-            projection["version"] = 2
-            object["projection"] = projection
-        }
+        var projection = try #require(object["projection"] as? [String: Any])
+        projection["version"] = 2
+        object["projection"] = projection
         let body = try JSONSerialization.data(withJSONObject: object)
         let api = try client(
             transport: FixtureTransport(response: TransportResponse(data: body, statusCode: 200))

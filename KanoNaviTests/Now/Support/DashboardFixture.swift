@@ -14,29 +14,32 @@ struct DashboardFixture {
     var nextEvent: [String: Any]?
     var lastSync: [String: Any]?
     var sourceFetchedAt: [String: Any]?
-    /// The summary's `counts`; left out when `nil`.
-    var counts: [String: Any]?
+    /// The summary's `counts`.
+    var counts: [String: Any] = ["upcomingEvents": 0, "posts": 0, "videos": 0]
     var postWindowDays = 7
     /// The projection's shelf; an empty shelf when `nil`.
     var shelf: [String: Any]?
     var posts: [[String: Any]] = []
     var xAccounts = ["synthetic"]
-    var bilibiliAccounts: [String]?
+    var bilibiliAccounts: [String] = []
+    var revision = 1
     /// The link directory, as `["id": 1, "title": "…", "url": "…"]` records.
     var resources: [[String: Any]] = []
     /// Fields that replace the synthetic profile's.
     var profile: [String: Any] = [:]
-    /// The `accountAvatars` map, with `NSNull()` for a hidden avatar; left
-    /// out when `nil`.
-    var accountAvatars: [String: Any]?
+    /// The `accountAvatars` map, with `NSNull()` for a hidden avatar.
+    var accountAvatars: [String: Any] = [:]
 
     func dashboard() throws -> Dashboard {
         var summary: [String: Any] = [:]
         summary["latestVideo"] = latestVideo
         summary["nextEvent"] = nextEvent
         summary["counts"] = counts
-        var meta: [String: Any] = ["postWindowDays": postWindowDays, "xAccounts": xAccounts]
-        meta["bilibiliAccounts"] = bilibiliAccounts
+        var meta: [String: Any] = [
+            "postWindowDays": postWindowDays, "xAccounts": xAccounts, "bilibiliAccounts": bilibiliAccounts,
+            "eventWindow": ["from": "2026-11-03", "to": "2026-11-17", "paginated": false],
+            "revision": revision,
+        ]
         meta["lastSync"] = lastSync
         meta["sourceFetchedAt"] = sourceFetchedAt
         var body: [String: Any] = [
@@ -65,9 +68,9 @@ struct DashboardFixture {
             "assets": [],
             "scheduleImages": [],
             "meta": meta,
+            "accountAvatars": accountAvatars,
         ]
         body["liveNow"] = liveNow
-        body["accountAvatars"] = accountAvatars
         let data = try JSONSerialization.data(withJSONObject: body)
         return try JSONDecoder.kanoNavi().decode(Dashboard.self, from: data)
     }

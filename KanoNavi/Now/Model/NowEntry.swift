@@ -41,8 +41,7 @@ extension NowEntry {
     static func entries(in events: [ScheduleEvent]) -> [NowEntry] {
         var result: [(order: Int, entry: NowEntry)] = []
         for event in events {
-            guard let view = event.view else { continue }
-            for (index, calendarEntry) in view.calendarEntries.enumerated() {
+            for (index, calendarEntry) in event.view.calendarEntries.enumerated() {
                 let entry = NowEntry(
                     id: event.id + "#" + String(index), event: event, calendarEntry: calendarEntry)
                 result.append((result.count, entry))

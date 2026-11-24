@@ -94,6 +94,7 @@ struct ScheduleDayRowModelTests {
         ("cancelled", .some(.state(.cancelled))),
         ("pending", .some(.state(.pending))),
         ("cancellation_review", .some(.state(.cancellationReview))),
+        ("ongoing", .some(.state(.ongoing))),
         ("upcoming", nil),
         ("done", nil),
     ])

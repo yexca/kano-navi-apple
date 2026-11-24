@@ -48,7 +48,7 @@ struct PostTimelineSourceTests {
         #expect(loaded.revision == 7)
         #expect(loaded.counts == ["kano_example": 1])
         #expect(
-            entry.accountAvatars?["x:kano_example"]??.absoluteString
+            entry.accountAvatars["x:kano_example"]??.absoluteString
                 == "https://api.example.com/media/account-avatar/x/kano_example?v=2")
     }
 }

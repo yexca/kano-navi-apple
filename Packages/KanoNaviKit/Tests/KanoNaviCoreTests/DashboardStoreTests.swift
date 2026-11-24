@@ -78,17 +78,12 @@ struct DashboardStoreTests {
         #expect(store.phase == .failed(.offline))
     }
 
-    @Test(arguments: [false, true])
-    func incompatibleRefreshKeepsLastGoodSnapshot(_ removeProjection: Bool) async throws {
+    @Test func incompatibleRefreshKeepsLastGoodSnapshot() async throws {
         let valid = try fixture()
         var object = try #require(JSONSerialization.jsonObject(with: valid) as? [String: Any])
-        if removeProjection {
-            object.removeValue(forKey: "projection")
-        } else {
-            var projection = try #require(object["projection"] as? [String: Any])
-            projection["version"] = 2
-            object["projection"] = projection
-        }
+        var projection = try #require(object["projection"] as? [String: Any])
+        projection["version"] = 2
+        object["projection"] = projection
         let incompatible = try JSONSerialization.data(withJSONObject: object)
         let transport = SequenceTransport([
             .success(TransportResponse(data: valid, statusCode: 200)),

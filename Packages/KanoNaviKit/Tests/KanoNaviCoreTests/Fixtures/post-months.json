@@ -1,1 +1,1 @@
-{"months":[{"month":"2026-11","total":0,"counts":{}}],"revision":1}
+{"months":[{"month":"2026-11","total":3,"accountCounts":{"kano_example":2,"archive_example":1}}],"revision":1,"accounts":{"x":["kano_example","archive_example"],"bilibili":["10001"]},"accountAvatars":{"x:kano_example":"/media/avatars/x-kano.jpg"}}

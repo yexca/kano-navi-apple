@@ -2,7 +2,7 @@ import KanoNaviComponents
 import KanoNaviCore
 import SwiftUI
 
-/// The Lock Screen's time line: when a live entry ends, or the next entry's
+/// The Lock Screen's time line: when a live entry or one in progress ends, or the next entry's
 /// day and Japan time.
 struct RectangularTimeLine: View {
     let item: WidgetItem
@@ -12,7 +12,7 @@ struct RectangularTimeLine: View {
     @Environment(\.locale) private var locale
 
     var body: some View {
-        if item.isLive(at: now) {
+        if item.isLive(at: now) || item.isOngoing(at: now) {
             if let endsAt = item.endsAt {
                 Text(.widgetEndsAt(JSTTimeFormat.time(endsAt, locale: locale)))
             }

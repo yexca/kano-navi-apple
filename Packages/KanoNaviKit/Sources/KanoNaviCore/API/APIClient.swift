@@ -176,7 +176,7 @@ public struct APIClient: Sendable {
         try await send(request)
     }
 
-    public func postMonths() async throws -> ArchiveMonthsResponse {
+    public func postMonths() async throws -> PostMonthsResponse {
         try await send(PostsMonthsRequest())
     }
 

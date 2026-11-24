@@ -30,11 +30,11 @@ public struct EventChips: View {
             if let saleMark {
                 SaleChip(mark: saleMark)
             }
-            if event.isMembersOnly == false, let typeCode = event.view?.typeCode {
+            if event.isMembersOnly == false, let typeCode = event.view.typeCode {
                 ComponentChip(
                     title: DisplayCodeLabels.eventType(typeCode), systemImage: nil, tint: .secondary)
             }
-            if let activityCode = event.view?.activityCode {
+            if let activityCode = event.view.activityCode {
                 ComponentChip(title: DisplayCodeLabels.tag(activityCode), systemImage: nil, tint: .secondary)
             }
         }

@@ -27,7 +27,7 @@ nonisolated struct WidgetSchedule: Equatable, Sendable {
     /// content language.
     init(result: WidgetCalendarResult, language: ContentLanguage, interfaceLocale: Locale) {
         let items = result.events.flatMap { event -> [WidgetItem] in
-            guard let view = event.view else { return [] }
+            let view = event.view
             let title = ContentLanguageResolver.resolve(
                 original: event.title, sourceLanguage: event.sourceLanguage,
                 translations: event.translations, preference: language,

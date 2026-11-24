@@ -11,8 +11,9 @@ import SwiftUI
 ///   the end is not known.
 /// - The title follows the content language, with a ``TranslationMark``
 ///   when it is a translation.
-/// - The marks name the platform, the entry's type and tag, a pending or
-///   suspected cancellation, and the members and sale chips.
+/// - The marks name the platform, the entry's type and tag, an entry in
+///   progress, a pending or suspected cancellation, and the members and sale
+///   chips.
 /// - An entry that is done is dimmed. A cancelled entry is struck through
 ///   and says "Cancelled" in place of the relative phrase.
 ///
@@ -172,7 +173,7 @@ public struct EventTicketRow: View {
             if let kind {
                 Text(kind)
             }
-            if event.displayState == .pending || event.displayState == .cancellationReview {
+            if [.ongoing, .pending, .cancellationReview].contains(event.displayState) {
                 EventStateBadge(state: event.displayState)
             }
             if event.isMembersOnly {
@@ -199,10 +200,10 @@ public struct EventTicketRow: View {
     /// tag that reads the same as the type is shown once.
     private var kind: String? {
         var labels: [String] = []
-        if event.isMembersOnly == false, entry.saleMark == nil, let typeCode = event.view?.typeCode {
+        if event.isMembersOnly == false, entry.saleMark == nil, let typeCode = event.view.typeCode {
             labels.append(string(DisplayCodeLabels.eventType(typeCode)))
         }
-        if let activityCode = event.view?.activityCode {
+        if let activityCode = event.view.activityCode {
             let tag = string(DisplayCodeLabels.tag(activityCode))
             if labels.contains(tag) == false {
                 labels.append(tag)

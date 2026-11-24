@@ -31,8 +31,8 @@ struct VideoCard: Equatable, Identifiable {
         thumbnailURL = video.thumbnailURL
         time = video.scheduledAt ?? video.publishedAt
         status = VideoStatusMark(video: video)
-        isShort = video.view?.formCode == .short || video.isShort == true
-        formCode = isShort ? .short : video.view?.formCode
+        isShort = video.view.formCode == .short || video.isShort == true
+        formCode = isShort ? .short : video.view.formCode
         tag = video.tag
         availability = VideoAvailabilityMark(video.availability)
         let own = NowLink.page(

@@ -35,6 +35,23 @@ struct WidgetScheduleTests {
         #expect(schedule.next(at: CalendarFixture.date("2026-11-10T02:00:00Z"))?.id == "later#0")
     }
 
+    @Test func entryInProgressStaysCurrentUntilItsEnd() throws {
+        let records = [
+            CalendarFixture.event(
+                id: "ongoing", day: "2026-11-09", startsAt: "2026-11-09T01:00:00Z",
+                endsAt: "2026-11-11T09:00:00Z", state: "ongoing", typeCode: "event")
+        ]
+        let schedule = CalendarFixture.schedule(records)
+        let ongoing = try #require(schedule.items.first)
+
+        #expect(ongoing.isOngoing(at: now))
+        #expect(ongoing.isLive(at: now) == false)
+        #expect(schedule.next(at: now)?.id == "ongoing#0")
+        let afterItsEnd = CalendarFixture.date("2026-11-11T09:00:00Z")
+        #expect(ongoing.isOngoing(at: afterItsEnd) == false)
+        #expect(schedule.current(at: afterItsEnd).isEmpty)
+    }
+
     @Test func nextSkipsCancelledEntries() {
         let afterTonight = CalendarFixture.date("2026-11-11T10:00:00Z")
         #expect(schedule.current(at: afterTonight).first?.id == "cancelled#0")

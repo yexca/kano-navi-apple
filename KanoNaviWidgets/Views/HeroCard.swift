@@ -12,7 +12,7 @@ struct HeroCard: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 4) {
             HStack(spacing: 6) {
-                StatusCapsule(isLive: item.isLive(at: now))
+                StatusCapsule(isLive: item.isLive(at: now), isOngoing: item.isOngoing(at: now))
                 if item.isLive(at: now) == false {
                     EntryWhen(item: item, now: now, today: today)
                 }

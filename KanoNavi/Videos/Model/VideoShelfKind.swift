@@ -14,17 +14,17 @@ enum VideoShelfKind: String, CaseIterable, Identifiable {
     /// The kind a video's form gives. A reservation's form is `upcoming`, so
     /// its stored kind or tag context says whether it is a stream.
     init(video: Video) {
-        if video.view?.formCode == .short || video.isShort == true {
+        if video.view.formCode == .short || video.isShort == true {
             self = .shorts
             return
         }
-        switch video.view?.formCode {
+        switch video.view.formCode {
         case .stream, .archive:
             self = .streams
         case .premiere, .video:
             self = .videos
         case .short, .upcoming, .unknown, nil:
-            self = video.kind == "stream" || video.view?.tagContext == "stream" ? .streams : .videos
+            self = video.kind == "stream" || video.view.tagContext == "stream" ? .streams : .videos
         }
     }
 

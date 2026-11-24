@@ -1,6 +1,7 @@
 {
   "profile": {"displayName":"Kano","romanizedName":"Kano","bio":"Bio","avatarUrl":"/media/avatar","bannerUrl":null,"xUrl":"https://example.com/x","youtubeUrl":"https://example.com/youtube"},
   "liveNow": null,
+  "accountAvatars": {},
   "projection": {"version":1,"nextTransitionAt":"2026-11-10T01:00:00Z","focus":{"eventIds":["event-1"],"videoIds":["video-1"]},"spotlight":{"mode":"next","eventId":"event-1","videoId":"video-1","liveNow":false,"isLive":false,"membersChip":false,"companionVideoId":null},"sales":[],"shelf":{"leadId":"video-1","leadIsFeatured":false,"reservations":[],"works":["video-1"],"archives":[],"shorts":[]}},
   "summary":{"nextEvent":null,"nextStream":null,"latestVideo":null,"latestPost":null,"counts":{"posts":1,"upcomingEvents":1,"videos":1}},
   "posts":[{"id":"post-1","source":"x","accountHandle":"synthetic","accountUrl":"https://example.com/account","publishedAt":"2026-11-09T15:00:00Z","text":"Hello","url":"https://example.com/post","media":[],"mediaUrl":null,"mediaStatus":"none","translations":{"ja":{"text":"こんにちは","origin":"manual"}},"sourceLanguage":"en"}],

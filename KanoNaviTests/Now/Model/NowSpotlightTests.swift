@@ -85,6 +85,31 @@ struct NowSpotlightTests {
         #expect(spotlight.showsMembersChip == false)
     }
 
+    @Test(arguments: [false, true])
+    func entryInProgressIsOngoingUnlessOnAir(isLive: Bool) throws {
+        var fixture = DashboardFixture()
+        fixture.events = [
+            DashboardFixture.event(
+                id: "E1", startsOn: "2026-11-10", startsAt: "2026-11-10T01:00:00Z",
+                endsAt: "2026-11-10T09:00:00Z", type: "event", state: "ongoing")
+        ]
+        fixture.spotlight = DashboardFixture.spotlight(eventID: "E1", isLive: isLive)
+
+        let spotlight = try #require(NowSpotlight(dashboard: try fixture.dashboard()))
+
+        #expect(spotlight.isOngoing == !isLive)
+    }
+
+    @Test func upcomingEntryIsNotOngoing() throws {
+        var fixture = DashboardFixture()
+        fixture.events = [DashboardFixture.event(id: "E1", startsOn: "2026-11-12")]
+        fixture.spotlight = DashboardFixture.spotlight(eventID: "E1")
+
+        let spotlight = try #require(NowSpotlight(dashboard: try fixture.dashboard()))
+
+        #expect(spotlight.isOngoing == false)
+    }
+
     @Test func entryTicketLinksItsPlatformsThenItsAnnouncement() throws {
         var fixture = DashboardFixture()
         fixture.events = [

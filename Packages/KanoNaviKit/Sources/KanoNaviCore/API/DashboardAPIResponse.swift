@@ -2,9 +2,7 @@ import Foundation
 
 extension Dashboard: APIResponse {
     public func validated() throws {
-        guard projection?.version == 1 else { throw APIError.incompatible }
-        guard events.allSatisfy({ $0.view != nil }) else { throw APIError.incompatible }
-        guard videos.allSatisfy({ $0.view != nil }) else { throw APIError.incompatible }
+        guard projection.version == 1 else { throw APIError.incompatible }
     }
 
     public func resolvingMedia(against baseURL: URL) -> Dashboard {

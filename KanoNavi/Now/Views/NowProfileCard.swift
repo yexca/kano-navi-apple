@@ -89,9 +89,7 @@ struct NowProfileCard: View {
             }
             catchphrase
             links
-            if let counts = profile.counts {
-                countsRow(counts)
-            }
+            countsRow(profile.counts)
         }
         .padding(.horizontal, 16)
         .padding(.bottom, 16)
@@ -115,9 +113,7 @@ struct NowProfileCard: View {
             }
             catchphrase
             links
-            if let counts = profile.counts {
-                countsRow(counts)
-            }
+            countsRow(profile.counts)
         }
         .padding(.top, Self.compactTopPadding)
         .padding(.horizontal, 16)

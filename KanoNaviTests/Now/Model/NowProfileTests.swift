@@ -102,12 +102,6 @@ struct NowProfileTests {
                 == NowProfile.Counts(upcomingEvents: 12, posts: 34, postWindowDays: 3, videos: 5))
     }
 
-    @Test func noCountsWithoutSummaryCounts() throws {
-        let profile = NowProfile(dashboard: try DashboardFixture().dashboard())
-
-        #expect(profile.counts == nil)
-    }
-
     @Test func videosCountTheAPIsSevenDayWindow() {
         #expect(NowProfile.Counts.videoWindowDays == 7)
     }

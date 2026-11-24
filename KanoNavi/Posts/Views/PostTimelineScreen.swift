@@ -18,9 +18,6 @@ struct PostTimelineScreen: View {
     @State private var gallery: PostGallery?
     /// The image the viewer opens on; `nil` while it is closed.
     @State private var openedImage: PostImage?
-    /// The board's accounts, from the dashboard's metadata when there is a
-    /// snapshot.
-    let meta: DashboardMeta?
     /// The dashboard's revision, which changes when the service's data does.
     let revision: Int?
     let avatarFallback: PostAvatarFallback
@@ -28,7 +25,7 @@ struct PostTimelineScreen: View {
     @Environment(\.locale) private var locale
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
-    init(client: APIClient, meta: DashboardMeta?, revision: Int?, avatarFallback: PostAvatarFallback) {
+    init(client: APIClient, revision: Int?, avatarFallback: PostAvatarFallback) {
         // Reads the cached newest page at once, so the timeline is on the
         // first frame. `PostsView` builds this screen once per services.
         let model = PostTimelineModel(
@@ -36,7 +33,6 @@ struct PostTimelineScreen: View {
             cachedFirstPage: PostTimelineSource.cachedFirstPage(client: client))
         model.avatarFallback = avatarFallback
         _model = State(initialValue: model)
-        self.meta = meta
         self.revision = revision
         self.avatarFallback = avatarFallback
     }
@@ -136,7 +132,7 @@ struct PostTimelineScreen: View {
 
     /// The accounts the filter offers.
     private var accounts: [PostFilterAccount] {
-        PostAccountFilter.accounts(meta: meta, counts: model.counts)
+        PostAccountFilter.accounts(model.index?.postAccounts)
     }
 
     private var filterOptions: [ArchiveFilterOption] {

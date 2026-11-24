@@ -31,6 +31,9 @@
   VoiceOver offers Zoom In and Zoom Out on each day.
 - On Mac, scrolling Schedule's Month view stays smooth as it moves into
   another month.
+- An entry under way without a broadcast, such as an offline event, reads
+  In progress in Schedule and Coming Up, stays in Coming Up until it ends,
+  and heads the Now spotlight as Happening Now without a countdown.
 
 </details>
 
@@ -47,6 +50,8 @@
   X, where they play.
 - The month picker in Posts and Videos opens and closes without a stutter;
   a chosen month replaces the timeline once the picker has closed.
+- The Posts account filter lists the accounts the service archives, including
+  X accounts whose posts appear only in the archive.
 
 </details>
 
@@ -57,6 +62,8 @@
   Mainland China Server.
 - Switching servers in the app starts notifications over from the new
   server's data instead of alerting about the difference between servers.
+- The Upcoming widgets keep an entry under way, such as an offline event,
+  until it ends, marked In progress with its end time.
 
 </details>
 

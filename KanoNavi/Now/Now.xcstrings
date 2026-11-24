@@ -1420,6 +1420,30 @@
         }
       }
     },
+    "spotlightOngoing": {
+      "comment": "Heading of the ticket for an entry under way without a broadcast on air, such as an offline event.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Happening Now"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "開催中"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "进行中"
+          }
+        }
+      }
+    },
     "startedAt": {
       "comment": "When a live stream started. %@ is a time in Japan, such as Nov 10, 21:00 JST.",
       "extractionState": "manual",

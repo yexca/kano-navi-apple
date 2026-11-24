@@ -30,7 +30,7 @@ public struct ScheduleEvent: Codable, Equatable, Sendable {
     public var links: [EventLink]?
     public var translations: Translations?
     public var sourceLanguage: String?
-    public var view: EventView?
+    public var view: EventView
     enum CodingKeys: String, CodingKey {
         case id, source, platform, title, detail, startsOn, startsAt, endsAt, endsOn, timezone,
             timePrecision, status, eventType, saleMark, saleWindow, tag, url, provenance, manualLocked,
@@ -70,6 +70,6 @@ public struct ScheduleEvent: Codable, Equatable, Sendable {
         links = try c.decodeIfPresent([EventLink].self, forKey: .links)
         translations = try c.decodeIfPresent(Translations.self, forKey: .translations)
         sourceLanguage = try c.decodeIfPresent(String.self, forKey: .sourceLanguage)
-        view = try c.decodeIfPresent(EventView.self, forKey: .view)
+        view = try c.decode(EventView.self, forKey: .view)
     }
 }

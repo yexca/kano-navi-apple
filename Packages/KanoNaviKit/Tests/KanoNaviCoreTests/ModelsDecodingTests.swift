@@ -27,7 +27,7 @@ struct ModelsDecodingTests {
         _ = try decoder.decode(CalendarPage.self, from: fixture("calendar-page-2"))
         _ = try decoder.decode(PostArchivePage.self, from: fixture("posts-page"))
         _ = try decoder.decode(VideoArchivePage.self, from: fixture("videos-page"))
-        _ = try decoder.decode(ArchiveMonthsResponse.self, from: fixture("post-months"))
+        _ = try decoder.decode(PostMonthsResponse.self, from: fixture("post-months"))
         _ = try decoder.decode(ArchiveMonthsResponse.self, from: fixture("video-months"))
         _ = try decoder.decode(WorksUploadsResponse.self, from: fixture("works-uploads"))
         _ = try decoder.decode(HealthResponse.self, from: fixture("health"))
@@ -42,6 +42,25 @@ struct ModelsDecodingTests {
         #expect(status == .unknown("future"))
         #expect(platform == .unknown("new-platform"))
         #expect(eventState == .unknown("new-state"))
+    }
+
+    @Test func eventStateDecodesOngoing() throws {
+        let state = try JSONDecoder.kanoNavi().decode(EventState.self, from: Data("\"ongoing\"".utf8))
+
+        #expect(state == .ongoing)
+        #expect(state.rawValue == "ongoing")
+    }
+
+    @Test func postMonthsNameTheArchiveAccounts() throws {
+        let decoder = JSONDecoder.kanoNavi()
+        let response = try decoder.decode(PostMonthsResponse.self, from: fixture("post-months"))
+
+        #expect(
+            response.accounts
+                == PostArchiveAccounts(x: ["kano_example", "archive_example"], bilibili: ["10001"]))
+        #expect(throws: DecodingError.self) {
+            try decoder.decode(PostMonthsResponse.self, from: Data(#"{"months":[],"revision":1}"#.utf8))
+        }
     }
 
     @Test func mediaKindDecodesKnownAndNewCodesAndMayBeMissing() throws {

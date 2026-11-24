@@ -25,7 +25,8 @@ bilibili. Promoted posts from related accounts carry an **Agency Post** chip.
 ## Filtering and Jumping
 
 - **Account filter:** The leading menu filters the timeline to **All** or a
-  specific X or bilibili account, showing post counts for each option.
+  specific X or bilibili account, including accounts whose posts appear only
+  in the archive, showing post counts for each option.
 - **Month picker:** The trailing calendar button opens a grid of years and
   months with post counts so you can jump directly to any month or back to the
   newest posts.

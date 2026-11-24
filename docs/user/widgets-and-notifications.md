@@ -7,7 +7,8 @@ Kano Navi includes **Upcoming** widgets for the Home Screen and desktop
 (Rectangular and Inline on iPhone and iPad).
 
 - Small and Medium highlight the live or next entry with its countdown and
-  Japan time; Medium adds up to three upcoming entries.
+  Japan time, or an entry under way, such as an offline event, marked **In
+  progress** with its end time; Medium adds up to three upcoming entries.
 - Large and Extra Large add a seven-day Japan week strip with tag-colored dots
   and the week's schedule entries.
 - Each widget lets you configure its **Content Language** and its **Server**

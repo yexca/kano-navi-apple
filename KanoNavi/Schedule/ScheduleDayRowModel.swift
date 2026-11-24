@@ -41,8 +41,8 @@ nonisolated struct ScheduleDayRowModel: Equatable {
         let entry = item.entry
         title = event.resolvedTitle(preference: contentLanguage, interfaceLocale: locale).text
         tag = ScheduleTag(event: event)
-        typeCode = event.view?.typeCode
-        activityCode = event.view?.activityCode
+        typeCode = event.view.typeCode
+        activityCode = event.view.activityCode
         isFaded = event.isFadedInSchedule
         isCancelled = event.isCancelled
         time = Self.time(of: item, locale: locale)
@@ -51,7 +51,8 @@ nonisolated struct ScheduleDayRowModel: Equatable {
         } else {
             switch event.displayState {
             case .live: status = .live
-            case .open, .pending, .cancelled, .cancellationReview: status = .state(event.displayState)
+            case .ongoing, .open, .pending, .cancelled, .cancellationReview:
+                status = .state(event.displayState)
             default: status = nil
             }
         }

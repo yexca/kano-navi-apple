@@ -69,14 +69,17 @@ Top-to-bottom layout (below any failure banner):
   **Avatar**, which VoiceOver also reads for each; VoiceOver reads the
   display name once as a heading.
 - **Spotlight ticket and Bilibili live:** Shows `projection.spotlight` (live,
-  next with countdown and links, or latest video); its cover opens the image
+  next with countdown and links, or latest video); a next entry whose event
+  `view.state` is `ongoing` and that is not on air is headed **Happening
+  Now** without a countdown. Its cover opens the image
   viewer captioned with its title. Bilibili `liveNow` renders its own card
   when not in the spotlight.
 - **Coming Up:** Lists up to five entries across today and the next 13 Japan
   days via `CalendarReader`, omitting the spotlight's event (matched by
   `eventId` or shared stream/video URLs) and all sale entries (shown in **On
   Sale**). Entries are grouped under **Today**, **Tomorrow**, or weekday +
-  date; empty days are omitted. Today's started entries remain for three hours
+  date; empty days are omitted. Live and `ongoing` entries stay whatever their
+  start date; today's other started entries remain for three hours
   after `endsAt` (or `startsAt` when `endsAt` is absent). Ends with **See Full
   Schedule**; when nothing is scheduled in two weeks, shows "Nothing scheduled
   in the next two weeks", a calendar subscription control, and up to two
@@ -85,8 +88,8 @@ Top-to-bottom layout (below any failure banner):
 - **EventTicketRow:** Shared ticket row showing the large JST time ("About …"
   or "Time TBA"), relative phrase (clock phrase on today's date or within 12
   hours, otherwise Japan days), title in the content language, and one metadata
-  line (platform, type, tag, members, sale marks). Live rows turn red with
-  `● Live` and end time; done rows dim; cancelled rows strike through and show
+  line (platform, type, tag, in progress, pending or suspected cancellation,
+  members, sale marks). Live rows turn red with `● Live` and end time; done rows dim; cancelled rows strike through and show
   their state. Tapping opens the entry in **Schedule**.
 - **On Sale:** Projection sales with opening and closing JST times.
 - **Freshness footer:** One line showing the status summary (warnings,
@@ -281,9 +284,10 @@ naming the topmost visible month:
   always opens the viewer, which reaches the images it hides. An unknown
   `kind` shows as a photo. VoiceOver reads `alt` (after "Video" or "GIF" for
   a still) or the kind, with a hint saying what the tile does.
-- **Controls:** Leading **Filter** menu (**All**, dashboard `xAccounts`,
-  `bilibiliAccounts` with `accountCounts` totals; unknown/unfollowed accounts
-  fall back to **All**) and trailing **Month** picker over `/api/posts/months`.
+- **Controls:** Leading **Filter** menu (**All**, then the month index's
+  `accounts.x` and `accounts.bilibili`, which include archive-only X accounts,
+  with `accountCounts` totals; only **All** until the index loads;
+  unknown/unfollowed accounts fall back to **All**) and trailing **Month** picker over `/api/posts/months`.
 - **Consistency:** Appending pages deduplicates offset shifts; revision changes
   or mismatched page revisions reload loaded pages atomically while anchoring
   the topmost visible post (or inserting above at the very top).

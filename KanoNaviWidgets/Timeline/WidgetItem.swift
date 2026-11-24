@@ -38,10 +38,19 @@ nonisolated struct WidgetItem: Equatable, Identifiable, Sendable {
         return endsAt.map { $0 > now } ?? true
     }
 
+    /// Whether the server marks the event in progress, such as an offline
+    /// event between its start and its end, and it has not reached its end.
+    func isOngoing(at now: Date) -> Bool {
+        guard saleMark == nil, state == .ongoing, let endsAt else { return false }
+        return endsAt > now
+    }
+
     /// Whether the entry's time has passed. A date-only entry stays current
-    /// for its whole Japan day.
+    /// for its whole Japan day, and an entry in progress until its end.
     func isPast(at now: Date) -> Bool {
-        if let startsAt {
+        if isOngoing(at: now) {
+            false
+        } else if let startsAt {
             startsAt <= now
         } else {
             day < JapanDate.date(from: now)

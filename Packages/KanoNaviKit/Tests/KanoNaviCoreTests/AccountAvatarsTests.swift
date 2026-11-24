@@ -31,16 +31,18 @@ struct AccountAvatarsTests {
         return try JSONSerialization.data(withJSONObject: object)
     }
 
-    @Test func dashboardWithoutTheFieldHasNoMap() throws {
-        let dashboard = try JSONDecoder.kanoNavi().decode(Dashboard.self, from: dashboardBody(avatars: nil))
+    @Test func dashboardWithoutTheFieldIsRejected() throws {
+        let body = try dashboardBody(avatars: nil)
 
-        #expect(dashboard.accountAvatars == nil)
+        #expect(throws: DecodingError.self) {
+            try JSONDecoder.kanoNavi().decode(Dashboard.self, from: body)
+        }
     }
 
     @Test func entryHiddenNullAndMissingKeyStayDistinct() throws {
         let dashboard = try JSONDecoder.kanoNavi().decode(
             Dashboard.self, from: dashboardBody(avatars: avatars))
-        let map = try #require(dashboard.accountAvatars)
+        let map = dashboard.accountAvatars
 
         #expect(map["x:kano_example"] == .some(URL(string: "/media/account-avatar/x/kano_example?v=2")))
         #expect(map["x:hidden_example"] == .some(nil))
@@ -54,14 +56,14 @@ struct AccountAvatarsTests {
         let again = try JSONDecoder.kanoNavi().decode(Dashboard.self, from: data)
 
         #expect(again == decoded)
-        #expect(again.accountAvatars?["x:hidden_example"] == .some(nil))
+        #expect(again.accountAvatars["x:hidden_example"] == .some(nil))
     }
 
     @Test func dashboardAvatarsResolveAgainstTheBaseURL() async throws {
         let body = try dashboardBody(avatars: avatars)
         let api = try client(SequenceTransport([.success(TransportResponse(data: body, statusCode: 200))]))
 
-        let map = try #require(try await api.dashboard().accountAvatars)
+        let map = try await api.dashboard().accountAvatars
 
         #expect(
             map["x:kano_example"]??.absoluteString
@@ -82,21 +84,21 @@ struct AccountAvatarsTests {
 
         let cached = try #require(await offline.cached(DashboardRequest()))
 
-        #expect(cached.accountAvatars?["x:hidden_example"] == .some(nil))
+        #expect(cached.accountAvatars["x:hidden_example"] == .some(nil))
         #expect(
-            cached.accountAvatars?["x:kano_example"]??.absoluteString
+            cached.accountAvatars["x:kano_example"]??.absoluteString
                 == "https://api.example.com/media/account-avatar/x/kano_example?v=2")
     }
 
     @Test func postsPageAvatarsResolveAgainstTheBaseURL() async throws {
         let page: [String: Any] = [
             "items": [], "adjacent": ["previous": NSNull(), "next": NSNull()], "total": 0, "page": 1,
-            "hasNext": false, "revision": 1, "accountAvatars": avatars,
+            "hasNext": false, "revision": 1, "accountCounts": [:], "accountAvatars": avatars,
         ]
         let body = try JSONSerialization.data(withJSONObject: page)
         let api = try client(SequenceTransport([.success(TransportResponse(data: body, statusCode: 200))]))
 
-        let map = try #require(try await api.posts(PostsRequest()).accountAvatars)
+        let map = try await api.posts(PostsRequest()).accountAvatars
 
         #expect(
             map["x:kano_example"]??.absoluteString

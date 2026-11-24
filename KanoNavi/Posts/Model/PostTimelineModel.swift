@@ -256,7 +256,7 @@ final class PostTimelineModel {
     private func cards(of entries: [PostTimelineEntry]) -> [PostCard] {
         entries.map { entry in
             // The page's avatars win over the dashboard's for its accounts.
-            let avatars = (avatarFallback.accountAvatars ?? [:]).merging(entry.accountAvatars ?? [:]) { $1 }
+            let avatars = (avatarFallback.accountAvatars ?? [:]).merging(entry.accountAvatars) { $1 }
             return PostCard(
                 post: entry.post, accountAvatars: avatars, profileAvatarURL: avatarFallback.profileAvatarURL)
         }

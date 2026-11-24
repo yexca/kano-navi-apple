@@ -86,7 +86,7 @@ public struct CalendarReader: Sendable {
         let read = try await readResult(from: today, to: today.addingDays(13))
         return WidgetCalendarResult(
             events: read.page.events,
-            calendarEntries: read.page.events.flatMap { $0.view?.calendarEntries ?? [] },
+            calendarEntries: read.page.events.flatMap { $0.view.calendarEntries },
             nextTransitionAt: nextTransition(in: read.page, after: now), fetchedAt: read.fetchedAt,
             isStale: read.isFromCache)
     }
@@ -111,7 +111,7 @@ public struct CalendarReader: Sendable {
 
     private func nextTransition(in page: CalendarPage, after now: Date) -> Date? {
         page.events.flatMap { event -> [Date] in
-            let entryDates = (event.view?.calendarEntries ?? []).flatMap { entry -> [Date] in
+            let entryDates = event.view.calendarEntries.flatMap { entry -> [Date] in
                 guard entry.startsAt == nil else {
                     return [entry.startsAt].compactMap { $0 }
                 }

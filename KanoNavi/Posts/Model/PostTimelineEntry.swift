@@ -5,6 +5,6 @@ import KanoNaviCore
 /// avatar resolves from.
 nonisolated struct PostTimelineEntry: Equatable, Sendable {
     var post: Post
-    /// The page's `accountAvatars`, `nil` when the response leaves it out.
-    var accountAvatars: [String: URL?]?
+    /// The page's `accountAvatars`.
+    var accountAvatars: [String: URL?]
 }

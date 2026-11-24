@@ -83,7 +83,7 @@ public enum DisplayCodeLabels {
 
     private static let eventStates = Family(
         prefix: "event.state.",
-        codes: ["upcoming", "live", "open", "done", "pending", "cancelled", "cancellation_review"])
+        codes: ["upcoming", "live", "ongoing", "open", "done", "pending", "cancelled", "cancellation_review"])
     private static let eventTypes = Family(
         prefix: "event.type.", codes: ["stream", "member", "event", "release", "video", "sale"])
     private static let activities = Family(

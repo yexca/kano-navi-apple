@@ -21,7 +21,7 @@ public struct Video: Codable, Equatable, Sendable {
     public var translations: Translations?
     public var sourceLanguage: String?
     public var alternates: [VideoAlternate]?
-    public var view: VideoView?
+    public var view: VideoView
     enum CodingKeys: String, CodingKey {
         case id, source, title, publishedAt, scheduledAt, endsAt, url
         case thumbnailURL = "thumbnailUrl"

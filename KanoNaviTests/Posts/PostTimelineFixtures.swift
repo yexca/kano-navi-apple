@@ -16,7 +16,7 @@ enum PostTimelineFixtures {
     static func page(
         _ ids: [String], page: Int = 1, hasNext: Bool = false, revision: Int = 1,
         handle: String = "kano_example", counts: [String: Int] = ["kano_example": 3, "_sub": 2],
-        accountAvatars: [String: URL?]? = nil, isFromCache: Bool = false
+        accountAvatars: [String: URL?] = [:], isFromCache: Bool = false
     ) throws -> ArchivePage<PostTimelineEntry> {
         let entries = try ids.map { id in
             var json = PostFixtures.json(id: id, handle: handle)

@@ -20,7 +20,9 @@ shorter banner, the name beside the avatar, and no tagline.
 
 - **Spotlight ticket:** Displays the live stream when she is on air, otherwise
   the next scheduled entry with a countdown and platform links, or the latest
-  video when nothing is scheduled. Tapping its cover opens it in the image
+  video when nothing is scheduled. An entry already under way without a
+  broadcast, such as an offline event, reads **Happening Now** without a
+  countdown. Tapping its cover opens it in the image
   viewer.
 - **Bilibili live:** When she is live on bilibili outside the spotlight entry, a
   dedicated live card appears.
@@ -32,7 +34,8 @@ days (excluding the entry already in the spotlight and sale entries shown in
 **On Sale**), grouped under **Today**, **Tomorrow**, or the weekday and date.
 Each ticket shows the Japan time (or **About …** / **Time TBA**), a relative
 time phrase, the title, platform, type, tag, and members or sale marks. Live
-entries highlight in red with their end time; cancelled entries are struck
+entries highlight in red with their end time; an entry under way, such as an
+offline event, carries an **In progress** chip and stays listed until it ends; cancelled entries are struck
 through. Tapping any entry opens it on the **Schedule** tab.
 
 When nothing is scheduled in the next two weeks, the section offers a calendar

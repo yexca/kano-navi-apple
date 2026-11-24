@@ -1,8 +1,8 @@
 import KanoNaviCore
 import SwiftUI
 
-/// An entry's state in words, with a symbol and tint: upcoming, live, on
-/// sale, done, pending, cancelled or cancellation suspected.
+/// An entry's state in words, with a symbol and tint: upcoming, live, in
+/// progress, on sale, done, pending, cancelled or cancellation suspected.
 ///
 /// The live state shows a ``LiveIndicator``. Labels come from
 /// `DisplayCodeLabels.eventState(_:)`, so a state the app does not know yet
@@ -29,6 +29,7 @@ public struct EventStateBadge: View {
         switch state {
         case .upcoming: "clock"
         case .live: "dot.radiowaves.left.and.right"
+        case .ongoing: "hourglass"
         case .open: "cart"
         case .done: "checkmark"
         case .pending: "questionmark.circle"
@@ -41,7 +42,7 @@ public struct EventStateBadge: View {
     private var tint: Color {
         switch state {
         case .upcoming: .blue
-        case .live: .red
+        case .live, .ongoing: .red
         case .open: .green
         case .done, .unknown: .secondary
         case .pending, .cancellationReview: .orange
@@ -53,7 +54,7 @@ public struct EventStateBadge: View {
 #Preview {
     VStack(alignment: .leading) {
         ForEach(
-            [EventState.upcoming, .live, .open, .done, .pending, .cancelled, .cancellationReview],
+            [EventState.upcoming, .live, .ongoing, .open, .done, .pending, .cancelled, .cancellationReview],
             id: \.rawValue
         ) { state in
             EventStateBadge(state: state)

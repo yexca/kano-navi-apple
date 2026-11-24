@@ -16,10 +16,9 @@ enum SyntheticEvent {
         manualLocked: Bool = false,
         sourceLanguage: String? = "ja",
         translations: [String: Any] = [:],
-        calendarEntries: [[String: Any]]? = nil,
-        includesView: Bool = true
+        calendarEntries: [[String: Any]]? = nil
     ) throws -> ScheduleEvent {
-        var json: [String: Any] = [
+        let json: [String: Any] = [
             "id": id,
             "source": "youtube",
             "title": title,
@@ -34,9 +33,7 @@ enum SyntheticEvent {
             "platforms": ["youtube"],
             "sourceLanguage": sourceLanguage as Any,
             "translations": translations,
-        ]
-        if includesView {
-            json["view"] = [
+            "view": [
                 "state": state,
                 "typeCode": typeCode,
                 "activityCode": "game",
@@ -45,8 +42,8 @@ enum SyntheticEvent {
                 "calendarEntries": calendarEntries ?? [
                     ["startsOn": startsOn, "startsAt": startsAt as Any, "timePrecision": timePrecision]
                 ],
-            ]
-        }
+            ],
+        ]
         let data = try JSONSerialization.data(withJSONObject: json)
         return try JSONDecoder.kanoNavi().decode(ScheduleEvent.self, from: data)
     }

@@ -80,7 +80,7 @@ struct ReadResultTests {
             "text":"q","publishedAt":null,"url":"https://x.example.com/2","unavailable":false,
             "media":[{"id":"m","url":"/media/quote?v=1","status":"ready"}]}}],
             "adjacent":{"previous":null,"next":null},"total":1,"page":1,"pageSize":30,"totalPages":1,
-            "hasNext":false,"revision":1,"accountCounts":{"kano":1}}
+            "hasNext":false,"revision":1,"accountCounts":{"kano":1},"accountAvatars":{}}
             """#.utf8)
         let api = try client(
             SequenceTransport([.success(TransportResponse(data: body, statusCode: 200))]),

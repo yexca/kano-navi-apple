@@ -13,7 +13,7 @@ struct HeroStatusRow: View {
 
     var body: some View {
         HStack(spacing: 4) {
-            StatusCapsule(isLive: item.isLive(at: now))
+            StatusCapsule(isLive: item.isLive(at: now), isOngoing: item.isOngoing(at: now))
             Spacer(minLength: 2)
             if item.isLive(at: now) == false {
                 EntryWhen(item: item, now: now, today: today)

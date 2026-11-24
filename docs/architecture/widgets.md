@@ -6,10 +6,12 @@
 
 - **Upcoming** (`systemSmall`, `systemMedium`, `systemLarge`, and
   `systemExtraLarge` on iPadOS and macOS) leads with the active live entry, or
-  the next non-cancelled upcoming entry:
-  - **Small:** State capsule (`● Live` on red or `Next`), countdown for today
-    or Japan day for later entries, title (up to three lines), and large JST
-    time (or `Ends` and end time while live).
+  the next non-cancelled current entry. An entry whose `view.state` is
+  `ongoing` stays current until its `endsAt`:
+  - **Small:** State capsule (`● Live` on red, or `In progress` or `Next`),
+    countdown for today or Japan day for later entries, title (up to three
+    lines), and large JST time (or `Ends` and end time while live or in
+    progress).
   - **Medium:** Lead entry plus a divider and up to three following entries with
     day, time, and title.
   - **Large:** Header with avatar, "This Week", and JST date range; seven-day

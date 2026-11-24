@@ -15,6 +15,9 @@ struct NowSpotlight: Equatable {
 
     var mode: Mode
     var isLive: Bool
+    /// Whether the next entry is under way without a broadcast on air, such
+    /// as an offline event: its event's state is `ongoing`.
+    var isOngoing = false
     var showsMembersChip: Bool
     var title: NowContentText
     /// The start (or publish) time; `nil` for a date-only entry.
@@ -32,7 +35,7 @@ extension NowSpotlight {
     /// Joins `projection.spotlight` to the snapshot's records by ID. Returns
     /// `nil` when the projection names no ticket or its records are missing.
     init?(dashboard: Dashboard) {
-        guard let spotlight = dashboard.projection?.spotlight else { return nil }
+        guard let spotlight = dashboard.projection.spotlight else { return nil }
 
         if spotlight.liveNow, let live = dashboard.liveNow {
             self.init(
@@ -76,6 +79,7 @@ extension NowSpotlight {
             self.init(
                 mode: .next,
                 isLive: spotlight.isLive,
+                isOngoing: Self.isOngoing(event, isLive: spotlight.isLive),
                 showsMembersChip: spotlight.membersChip,
                 title: NowContentText(
                     video.title, sourceLanguage: video.sourceLanguage, translations: video.translations),
@@ -91,6 +95,7 @@ extension NowSpotlight {
             self.init(
                 mode: .next,
                 isLive: spotlight.isLive,
+                isOngoing: Self.isOngoing(event, isLive: spotlight.isLive),
                 showsMembersChip: spotlight.membersChip,
                 title: NowContentText(
                     event.title, sourceLanguage: event.sourceLanguage, translations: event.translations),
@@ -105,6 +110,11 @@ extension NowSpotlight {
         } else {
             return nil
         }
+    }
+
+    /// Whether a next ticket that is not on air shows an entry in progress.
+    private static func isOngoing(_ event: ScheduleEvent?, isLive: Bool) -> Bool {
+        isLive == false && event?.view.state == .ongoing
     }
 
     /// A video's own link and its alternates, then the entry's links on

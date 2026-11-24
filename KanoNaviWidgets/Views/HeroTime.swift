@@ -3,7 +3,7 @@ import KanoNaviCore
 import SwiftUI
 
 /// A lead entry's time, large and in its tag color: "Ends" and when a live entry
-/// ends, the next entry's Japan time, each with "JST", or "All day".
+/// or one in progress ends, the next entry's Japan time, each with "JST", or "All day".
 struct HeroTime: View {
     let item: WidgetItem
     let now: Date
@@ -12,7 +12,7 @@ struct HeroTime: View {
     @Environment(\.locale) private var locale
 
     var body: some View {
-        if item.isLive(at: now) {
+        if item.isLive(at: now) || item.isOngoing(at: now) {
             if let endsAt = item.endsAt {
                 block(
                     label: .widgetEnds, time: Text(JSTTimeFormat.clockTime(endsAt, locale: locale)),

@@ -36,8 +36,8 @@ struct NowProfile: Equatable {
     var youtubeURL: URL
     /// The first Bilibili page in the link directory, if any.
     var bilibiliURL: URL?
-    /// The dashboard summary's counts; `nil` when it has none.
-    var counts: Counts?
+    /// The dashboard summary's counts.
+    var counts: Counts
 
     init(dashboard: Dashboard) {
         let profile = dashboard.profile
@@ -60,11 +60,10 @@ struct NowProfile: Equatable {
 
         bilibiliURL = dashboard.resources.first { $0.url.absoluteString.contains("bilibili.com") }?.url
 
-        counts = dashboard.summary.counts.map { counts in
-            Counts(
-                upcomingEvents: counts.upcomingEvents, posts: counts.posts,
-                postWindowDays: dashboard.meta.postWindowDays, videos: counts.videos)
-        }
+        let summary = dashboard.summary.counts
+        counts = Counts(
+            upcomingEvents: summary.upcomingEvents, posts: summary.posts,
+            postWindowDays: dashboard.meta.postWindowDays, videos: summary.videos)
     }
 
     /// Whether `url` is an account's page on X: `https://x.com/<handle>` or

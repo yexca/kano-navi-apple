@@ -148,6 +148,18 @@ struct NowComingUpTests {
         #expect(result.days.flatMap(\.entries).map(\.eventID) == ["live"])
     }
 
+    @Test func entryInProgressStaysWhateverItsStart() throws {
+        // An offline event that opened at 10:00 JST yesterday and runs until
+        // 18:00 JST tomorrow.
+        let result = try comingUp([
+            DashboardFixture.event(
+                id: "ongoing", startsOn: "2026-11-09", startsAt: "2026-11-09T01:00:00Z",
+                endsAt: "2026-11-11T09:00:00Z", type: "event", state: "ongoing")
+        ])
+
+        #expect(result.days.flatMap(\.entries).map(\.eventID) == ["ongoing"])
+    }
+
     /// Today's entries that have started stay for three hours after they
     /// end, or after they start when they have no end time.
     @Test(

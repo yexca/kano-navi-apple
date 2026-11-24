@@ -41,7 +41,7 @@ enum NotificationFixtures {
                     "shorts": [],
                 ],
             ],
-            "summary": [:],
+            "summary": ["counts": ["posts": 0, "upcomingEvents": 0, "videos": 0]],
             "posts": posts,
             "events": [],
             "videos": [],
@@ -52,8 +52,11 @@ enum NotificationFixtures {
             "meta": [
                 "postWindowDays": 7,
                 "xAccounts": ["kano_synthetic"],
+                "bilibiliAccounts": [],
+                "eventWindow": ["from": "2026-11-03", "to": "2026-11-17", "paginated": false],
                 "revision": revision,
             ],
+            "accountAvatars": [:],
         ]
         return try JSONSerialization.data(withJSONObject: object)
     }

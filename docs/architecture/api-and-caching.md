@@ -7,10 +7,13 @@ owns the server contract, and `kano-navi`'s
 [`src/types.ts`](https://github.com/yexca/kano-navi/blob/main/src/types.ts)
 defines the exact JSON shapes and closed code sets.
 
-- The app requires dashboard `projection.version` `1` and the event and video
-  `view` objects. A dashboard without them, or with another version, is an
-  incompatible response: the app keeps its last good snapshot and displays
-  that the service needs an update, with no local fallback derivation.
+- The models follow the current service only: every field the service always
+  sends, such as the dashboard `projection`, the event and video `view`
+  objects, `summary.counts`, `accountAvatars`, and `meta.revision`, is
+  required, and a response without one fails to decode. A dashboard whose
+  `projection.version` is not `1` is an incompatible response: the app keeps
+  its last good snapshot and displays that the service needs an update, with
+  no local fallback derivation.
 - Closed code sets decode into Swift enums with an `unknown(String)` case so a
   new server code degrades to a neutral label instead of failing the response.
   Open strings (`typeCode`, milestone `kind`, store `platform`) stay strings with

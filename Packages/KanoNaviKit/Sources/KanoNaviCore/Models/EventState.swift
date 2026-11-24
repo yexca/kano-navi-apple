@@ -3,6 +3,9 @@ import Foundation
 public enum EventState: UnknownCode {
     case upcoming
     case live
+    /// A timed entry without a broadcast on air, such as an offline event,
+    /// between its start and its end.
+    case ongoing
     case open
     case done
     case pending
@@ -13,6 +16,7 @@ public enum EventState: UnknownCode {
     public static let knownValues: [String: EventState] = [
         "upcoming": .upcoming,
         "live": .live,
+        "ongoing": .ongoing,
         "open": .open,
         "done": .done,
         "pending": .pending,
@@ -28,6 +32,7 @@ public enum EventState: UnknownCode {
         switch self {
         case .upcoming: "upcoming"
         case .live: "live"
+        case .ongoing: "ongoing"
         case .open: "open"
         case .done: "done"
         case .pending: "pending"

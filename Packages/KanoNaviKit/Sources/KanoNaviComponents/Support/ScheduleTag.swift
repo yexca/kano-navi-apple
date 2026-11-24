@@ -38,13 +38,10 @@ nonisolated public enum ScheduleTag: String, Equatable, CaseIterable, Sendable {
             }
     }
 
-    /// The tag of an entry with a `view`; one without a view is `other`.
+    /// The tag of an entry: its `view.typeCode`, or its stored type when the
+    /// view names none.
     public init(event: ScheduleEvent) {
-        guard let view = event.view else {
-            self = .other
-            return
-        }
-        self.init(typeCode: view.typeCode ?? event.eventType)
+        self.init(typeCode: event.view.typeCode ?? event.eventType)
     }
 
     /// Whether an entry in `state` is over or called off, so its marks fade.

@@ -24,19 +24,16 @@ struct ScheduleTagTests {
         #expect(ScheduleTag(typeCode: code) == .other)
     }
 
-    @Test func eventWithoutAViewIsOther() throws {
+    @Test func eventTagComesFromItsViewTypeCode() throws {
         let event = try ScheduleFixtures.event(id: "x", startsOn: "2026-11-10", typeCode: "sale")
-        var bare = event
-        bare.view = nil
 
         #expect(ScheduleTag(event: event) == .sale)
-        #expect(ScheduleTag(event: bare) == .other)
     }
 
     @Test func labelledStreamKeepsTheStreamTag() throws {
         let event = try ScheduleFixtures.event(id: "game", startsOn: "2026-11-10", activityCode: "game")
 
-        #expect(event.view?.typeCode == nil)
+        #expect(event.view.typeCode == nil)
         #expect(ScheduleTag(event: event) == .stream)
     }
 

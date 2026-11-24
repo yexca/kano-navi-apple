@@ -27,9 +27,12 @@ struct RectangularUpcomingView: View {
                             LiveIndicator()
                                 .widgetAccentable()
                         } else {
-                            Text(.widgetNext)
-                                .fontWeight(.semibold)
-                                .widgetAccentable()
+                            Text(
+                                item.isOngoing(at: entry.date)
+                                    ? DisplayCodeLabels.eventState(.ongoing) : .widgetNext
+                            )
+                            .fontWeight(.semibold)
+                            .widgetAccentable()
                         }
                         Spacer(minLength: 2)
                         FreshnessLabel(schedule: schedule, iconOnly: true)

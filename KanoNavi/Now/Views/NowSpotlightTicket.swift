@@ -66,11 +66,19 @@ struct NowSpotlightTicket: View {
     }
 
     /// The ticket's heading. A live ticket's badge already says "Live", so
-    /// only an unannounced broadcast adds where it is live.
+    /// only an unannounced broadcast adds where it is live; an entry in
+    /// progress reads "Happening Now".
     private var kicker: LocalizedStringResource? {
         switch spotlight.mode {
         case .liveNow: .Now.spotlightLiveOn(String(localized: DisplayCodeLabels.platform(.bilibili)))
-        case .next: spotlight.isLive ? nil : .Now.spotlightNext
+        case .next:
+            if spotlight.isLive {
+                nil
+            } else if spotlight.isOngoing {
+                .Now.spotlightOngoing
+            } else {
+                .Now.spotlightNext
+            }
         case .latest: .Now.spotlightLatest
         }
     }

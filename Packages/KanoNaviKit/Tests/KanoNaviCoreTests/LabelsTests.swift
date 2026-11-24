@@ -73,6 +73,12 @@ struct LabelsTests {
         #expect(resolved(DisplayCodeLabels.syncStatus("none"), "ja") == "未同期")
     }
 
+    @Test func ongoingLabelsFollowTheBoard() {
+        #expect(resolved(DisplayCodeLabels.eventState(.ongoing), "en") == "In progress")
+        #expect(resolved(DisplayCodeLabels.eventState(.ongoing), "ja") == "開催中")
+        #expect(resolved(DisplayCodeLabels.eventState(.ongoing), "zh-Hans") == "进行中")
+    }
+
     @Test func chineseStreamLabelsAreChinese() {
         #expect(resolved(DisplayCodeLabels.eventType("stream"), "zh-Hans") == "直播")
         #expect(resolved(DisplayCodeLabels.tag("live"), "zh-Hans") == "直播")
