@@ -39,21 +39,31 @@ final class NotificationController {
     private let defaults: UserDefaults
 
     @ObservationIgnored private var delegateProxy: NotificationCenterDelegateProxy?
-    @ObservationIgnored private var latestDashboard: Dashboard?
-    @ObservationIgnored private var latestCalendarEvents: [ScheduleEvent] = []
+    @ObservationIgnored private var latestDashboard: DashboardRead?
+    @ObservationIgnored private var latestCalendar: ScheduleEventRead?
     @ObservationIgnored private var preferenceSyncTask: Task<Void, Never>?
     /// The 14-day calendar read now running, shared by every caller that asks
     /// for the same dashboard revision.
     @ObservationIgnored private var calendarRead: CalendarRead?
-    /// Drops the last server's diff baseline after a server switch; reads of
-    /// the baseline wait for it.
-    @ObservationIgnored private var baselineClear: Task<Void, Never>?
+    /// The last queued write of the diff baseline: a save, or the drop after
+    /// a server switch. Writes run in the order they were queued, so a save
+    /// that was running when the server changed cannot outlive the drop.
+    @ObservationIgnored private var baselineWrite: Task<Void, Never>?
+    /// Counts server switches, so work begun on one server can tell that
+    /// another has been selected.
+    @ObservationIgnored private var serviceGeneration = 0
     /// Counts foreground snapshots so a reminder plan built from an older
     /// snapshot's calendar read is dropped once a newer snapshot arrived.
     @ObservationIgnored private var snapshotGeneration = 0
     #if DEBUG
         @ObservationIgnored private var isDebugBackgroundCheckArmed = false
     #endif
+
+    private struct DashboardRead {
+        let dashboard: Dashboard
+        /// When the service sent `dashboard`; see `ScheduleEventRead.readAt`.
+        let readAt: Date
+    }
 
     private struct CalendarRead {
         let revision: Int?
@@ -139,19 +149,27 @@ final class NotificationController {
     /// fails. Snapshots of one revision share a read, and a snapshot whose read
     /// finishes after a newer snapshot arrived is dropped.
     func observeForegroundSnapshot(_ dashboard: Dashboard, interfaceLocale: Locale = .current) async {
-        latestDashboard = dashboard
+        let observedAt = Date()
+        latestDashboard = DashboardRead(dashboard: dashboard, readAt: observedAt)
         snapshotGeneration += 1
         let generation = snapshotGeneration
         // Start or join the read before the first suspension so concurrent
         // snapshots of one revision share it.
         let read = preferences.isEnabled ? calendarReadTask(revision: dashboard.meta.revision) : nil
 
-        if read == nil || latestCalendarEvents.isEmpty, let cached = await cachedCalendarEvents() {
-            latestCalendarEvents = cached
+        // A snapshot restored from the cache is as old as its saved copy.
+        let savedAt = await client.cachedFetchedAt(DashboardRequest(days: 7))
+        guard generation == snapshotGeneration else { return }
+        let current = DashboardRead(dashboard: dashboard, readAt: min(observedAt, savedAt ?? observedAt))
+        latestDashboard = current
+
+        if read == nil || isCalendarEmpty, let cached = await cachedCalendar() {
+            guard generation == snapshotGeneration else { return }
+            latestCalendar = cached
         }
         if let read, let fresh = await finishCalendarRead(read) {
             guard generation == snapshotGeneration else { return }
-            latestCalendarEvents = fresh
+            latestCalendar = fresh
         }
         guard generation == snapshotGeneration else { return }
 
@@ -162,13 +180,13 @@ final class NotificationController {
         guard generation == snapshotGeneration else { return }
         let evaluation = NotificationPlanner.evaluate(
             dashboard: dashboard,
-            calendarEvents: latestCalendarEvents,
+            events: knownEvents(current),
             baseline: existing,
             preferences: preferences,
             now: Date(),
             emitImmediate: false
         )
-        await stateStore.save(evaluation.baseline)
+        await saveBaseline(evaluation.baseline)
 
         authorizationState = await center.authorizationState()
         if preferences.isEnabled, authorizationState.canDeliverNotifications {
@@ -191,30 +209,27 @@ final class NotificationController {
         calendarRead?.task.cancel()
         calendarRead = nil
         latestDashboard = nil
-        latestCalendarEvents = []
+        latestCalendar = nil
         snapshotGeneration += 1
-        let previousClear = baselineClear
-        baselineClear = Task { [stateStore] in
-            await previousClear?.value
-            await stateStore.clear()
-        }
+        serviceGeneration += 1
+        queueBaselineWrite { await $0.clear() }
     }
 
     /// Waits until the baseline of a server switched away from is dropped.
     func finishServiceSwitch() async {
-        await baselineClear?.value
+        await baselineWrite?.value
     }
 
     /// Rebuilds timed reminders from a fresh read of the 14-day calendar, when
     /// the app returns to the foreground or enters the background. Does nothing
     /// before the first dashboard snapshot, which plans reminders itself.
     func refreshReminders(interfaceLocale: Locale = .current) async {
-        guard preferences.isEnabled, let dashboard = latestDashboard else { return }
+        guard preferences.isEnabled, let known = latestDashboard else { return }
         let generation = snapshotGeneration
-        let read = calendarReadTask(revision: dashboard.meta.revision)
+        let read = calendarReadTask(revision: known.dashboard.meta.revision)
         if let fresh = await finishCalendarRead(read) {
             guard generation == snapshotGeneration else { return }
-            latestCalendarEvents = fresh
+            latestCalendar = fresh
         }
         guard generation == snapshotGeneration else { return }
 
@@ -250,8 +265,13 @@ final class NotificationController {
     /// and 14-day calendar, diffs against the persisted baseline, posts matching
     /// local notifications, and updates scheduled reminders. Each step is logged
     /// under the "notifications" category for Console.
+    ///
+    /// A check that another server was selected during writes nothing more:
+    /// its dashboard, calendar, baseline, alerts and reminders belong to the
+    /// server it started on.
     func performBackgroundRefresh() async {
         let logger = Self.logger
+        let service = serviceGeneration
         authorizationState = await center.authorizationState()
         guard preferences.isEnabled, authorizationState.canDeliverNotifications else {
             logger.info("Background check skipped: notifications are off or not authorized")
@@ -265,18 +285,20 @@ final class NotificationController {
             backgroundScheduler.cancelRefresh()
         }
 
-        guard !Task.isCancelled else { return }
+        guard !Task.isCancelled, service == serviceGeneration else { return }
 
         do {
             let dashboard = try await client.dashboard(days: 7)
             logger.info(
                 "Background check fetched dashboard revision \(dashboard.meta.revision, privacy: .public)"
             )
-            guard !Task.isCancelled else { return }
-            latestDashboard = dashboard
+            guard !Task.isCancelled, service == serviceGeneration else { return }
+            let current = DashboardRead(dashboard: dashboard, readAt: Date())
+            latestDashboard = current
             do {
                 let range = try await calendar.widgetRange()
-                latestCalendarEvents = range.events
+                guard service == serviceGeneration else { return }
+                latestCalendar = Self.eventRead(range)
                 logger.info(
                     "Background check read \(range.events.count, privacy: .public) calendar events (cached: \(range.isStale, privacy: .public))"
                 )
@@ -285,19 +307,21 @@ final class NotificationController {
                     "Background check calendar read failed: \(String(describing: error), privacy: .public)"
                 )
             }
-            guard !Task.isCancelled else { return }
+            guard !Task.isCancelled, service == serviceGeneration else { return }
 
             await finishServiceSwitch()
             let baseline = await stateStore.load()
+            guard service == serviceGeneration else { return }
             let evaluation = NotificationPlanner.evaluate(
                 dashboard: dashboard,
-                calendarEvents: latestCalendarEvents,
+                events: knownEvents(current),
                 baseline: baseline,
                 preferences: preferences,
                 now: Date(),
                 emitImmediate: true
             )
-            await stateStore.save(evaluation.baseline)
+            await saveBaseline(evaluation.baseline)
+            guard service == serviceGeneration else { return }
             logger.info(
                 "Background check found \(evaluation.immediate.count, privacy: .public) immediate alerts (baseline existed: \(baseline != nil, privacy: .public))"
             )
@@ -317,6 +341,7 @@ final class NotificationController {
                         "Background check could not post \(payload.id, privacy: .public): \(String(describing: error), privacy: .public)"
                     )
                 }
+                guard service == serviceGeneration else { return }
             }
 
             await syncPendingReminders(
@@ -410,43 +435,81 @@ final class NotificationController {
         return task
     }
 
-    /// The events of a finished calendar read, or `nil` when the service and
+    /// The entries of a finished calendar read, or `nil` when the service and
     /// the cache both failed.
-    private func finishCalendarRead(_ task: Task<WidgetCalendarResult?, Never>) async -> [ScheduleEvent]? {
+    private func finishCalendarRead(_ task: Task<WidgetCalendarResult?, Never>) async -> ScheduleEventRead? {
         let result = await task.value
         if calendarRead?.task == task {
             calendarRead = nil
         }
-        return result?.events
+        return result.map(Self.eventRead)
     }
 
-    private func cachedCalendarEvents() async -> [ScheduleEvent]? {
+    private func cachedCalendar() async -> ScheduleEventRead? {
         let today = JapanDate.today
-        return await calendar.cachedResult(from: today, to: today.addingDays(13))?.page.events
+        guard let cached = await calendar.cachedResult(from: today, to: today.addingDays(13)) else {
+            return nil
+        }
+        return ScheduleEventRead(events: cached.page.events, readAt: cached.fetchedAt)
+    }
+
+    /// The entries of a calendar range. One served from the cache keeps the
+    /// time its pages were saved, so it does not pass for a newer read.
+    private static func eventRead(_ range: WidgetCalendarResult) -> ScheduleEventRead {
+        ScheduleEventRead(events: range.events, readAt: range.fetchedAt ?? .distantPast)
+    }
+
+    private var isCalendarEmpty: Bool {
+        latestCalendar?.events.isEmpty ?? true
+    }
+
+    /// The entries known from a dashboard and the latest calendar.
+    private func knownEvents(_ read: DashboardRead?) -> [ScheduleEvent] {
+        guard let read else { return latestCalendar?.events ?? [] }
+        return NotificationPlanner.mergeEvents(
+            dashboard: ScheduleEventRead(events: read.dashboard.events, readAt: read.readAt),
+            calendar: latestCalendar
+        )
+    }
+
+    /// Queues a write of the baseline after those already queued.
+    @discardableResult
+    private func queueBaselineWrite(
+        _ write: @escaping @Sendable (any NotificationStateStore) async -> Void
+    ) -> Task<Void, Never> {
+        let previous = baselineWrite
+        let task = Task { [stateStore] in
+            await previous?.value
+            await write(stateStore)
+        }
+        baselineWrite = task
+        return task
+    }
+
+    private func saveBaseline(_ baseline: NotificationBaseline) async {
+        await queueBaselineWrite { await $0.save(baseline) }.value
     }
 
     /// Plans reminders from the latest dashboard and calendar events.
     /// `readsMissingCalendar` reads the calendar first when none is known yet.
     private func syncFromKnownEvents(interfaceLocale: Locale, readsMissingCalendar: Bool = true) async {
-        var events = latestDashboard?.events ?? []
-        if readsMissingCalendar, latestCalendarEvents.isEmpty {
+        if readsMissingCalendar, isCalendarEmpty {
             let today = JapanDate.today
             if let range = try? await calendar.widgetRange(today: today) {
-                latestCalendarEvents = range.events
+                latestCalendar = Self.eventRead(range)
             }
         }
-        if events.isEmpty, let cachedDashboard = await client.cached(DashboardRequest(days: 7)) {
-            latestDashboard = cachedDashboard
-            events = cachedDashboard.events
-        }
-
-        var seenIDs = Set(events.map(\.id))
-        for item in latestCalendarEvents where seenIDs.insert(item.id).inserted {
-            events.append(item)
+        if latestDashboard?.dashboard.events.isEmpty ?? true {
+            // Read the time first: a copy saved in between only makes the
+            // dashboard count as older than it is.
+            let savedAt = await client.cachedFetchedAt(DashboardRequest(days: 7))
+            if let savedAt, let cached = await client.cached(DashboardRequest(days: 7)) {
+                latestDashboard = DashboardRead(dashboard: cached, readAt: savedAt)
+            }
         }
 
         let reminders = NotificationPlanner.planReminders(
-            events: events,
+            events: knownEvents(latestDashboard),
             preferences: preferences,
             now: Date()
         )
@@ -477,19 +540,23 @@ final class NotificationController {
         center.removePendingRequests(withIdentifiers: existing)
     }
 
+    /// Replaces the pending reminders with `reminders`, unless another server
+    /// is selected meanwhile: its first snapshot replans them.
     private func syncPendingReminders(
         _ reminders: [ScheduledReminder],
         contentLanguage: ContentLanguage,
         interfaceLocale: Locale
     ) async {
+        let service = serviceGeneration
         let existing = await center.pendingRequestIdentifiers()
             .filter { $0.hasPrefix(Self.reminderIDPrefix) }
+        guard service == serviceGeneration else { return }
         let desiredIDs = Set(reminders.map(\.id))
         let obsolete = existing.filter { !desiredIDs.contains($0) }
         center.removePendingRequests(withIdentifiers: obsolete)
 
         for reminder in reminders {
-            guard !Task.isCancelled else { return }
+            guard !Task.isCancelled, service == serviceGeneration else { return }
             let payload = NotificationCopyFormatter.format(
                 reminder,
                 contentLanguage: contentLanguage,

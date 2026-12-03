@@ -18,6 +18,16 @@ initial snapshot or re-enabling notifications seeds the baseline without
 posting banners. Subsequent checks ignore posts and non-reservation videos
 published more than 24 hours earlier so archive backfills never flood alerts.
 
+## Merging Schedule Entries
+
+Alerts, the baseline, and reminders use the entries of the dashboard and the
+14-day calendar together. `NotificationPlanner.mergeEvents` is the one rule:
+an entry in both takes the copy read from the service most recently
+(`ScheduleEventRead.readAt`), since either source can be ahead of the other.
+Cached data keeps the time it was saved, so a cached calendar range, or a
+dashboard restored from the cache at launch, does not count as newer for being
+loaded later.
+
 ## Immediate Alerts
 
 Evaluated during background refresh runs (reading `/api/dashboard?days=7` and
@@ -74,11 +84,14 @@ discarded.
 
 Selecting another [server](servers.md) points the controller at its client and
 calendar, forgets the last server's dashboard and calendar, and drops the
-diff baseline. Reads of the baseline wait for the drop, and a snapshot of the
-last server that is still being evaluated is discarded, so a background check
-before the new server's first snapshot builds a fresh baseline silently instead
-of alerting about the difference between two services. Pending reminders stay
-until the new server's first snapshot replans them.
+diff baseline. Baseline writes run in order, so a save already running ends
+before the drop, and reads of the baseline wait for both. A snapshot of the last
+server that is still being evaluated is discarded, and a background check that
+started on the last server stops at its next step: it keeps no dashboard or
+calendar, saves no baseline, and posts or schedules nothing more. A background
+check before the new server's first snapshot therefore builds a fresh baseline
+silently instead of alerting about the difference between two services. Pending
+reminders stay until the new server's first snapshot replans them.
 
 ## Debugging
 

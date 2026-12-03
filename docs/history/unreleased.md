@@ -68,6 +68,7 @@
   until it ends, marked In progress with its end time.
 - Without a connection, the Upcoming widgets keep listing the saved entries
   after midnight in Japan instead of going blank.
+- A reminder for a rescheduled entry fires at its new time.
 
 </details>
 

@@ -19,7 +19,9 @@ enum NotificationFixtures {
         return try JSONSerialization.data(withJSONObject: object)
     }
 
-    static func dashboardData(posts: [[String: Any]] = [], revision: Int) throws -> Data {
+    static func dashboardData(
+        posts: [[String: Any]] = [], events: [[String: Any]] = [], revision: Int
+    ) throws -> Data {
         let object: [String: Any] = [
             "profile": [
                 "displayName": "Synthetic",
@@ -43,7 +45,7 @@ enum NotificationFixtures {
             ],
             "summary": ["counts": ["posts": 0, "upcomingEvents": 0, "videos": 0]],
             "posts": posts,
-            "events": [],
+            "events": events,
             "videos": [],
             "timeline": [],
             "resources": [],
@@ -61,10 +63,12 @@ enum NotificationFixtures {
         return try JSONSerialization.data(withJSONObject: object)
     }
 
-    static func dashboard(posts: [[String: Any]] = [], revision: Int) throws -> Dashboard {
+    static func dashboard(
+        posts: [[String: Any]] = [], events: [[String: Any]] = [], revision: Int
+    ) throws -> Dashboard {
         try JSONDecoder.kanoNavi().decode(
             Dashboard.self,
-            from: dashboardData(posts: posts, revision: revision)
+            from: dashboardData(posts: posts, events: events, revision: revision)
         )
     }
 

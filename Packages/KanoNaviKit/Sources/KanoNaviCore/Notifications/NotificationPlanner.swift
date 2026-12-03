@@ -13,15 +13,17 @@ public enum NotificationPlanner {
     private static let maxUnbundledPerThread = 3
     private static let defaultDayReminderHour = 9
 
+    /// `events` are the schedule entries known from every source, merged by
+    /// `mergeEvents(dashboard:calendar:)`; without them, the dashboard's own.
     public static func evaluate(
         dashboard: Dashboard,
-        calendarEvents: [ScheduleEvent] = [],
+        events: [ScheduleEvent]? = nil,
         baseline: NotificationBaseline?,
         preferences: NotificationPreferences,
         now: Date = Date(),
         emitImmediate: Bool = true
     ) -> NotificationEvaluation {
-        let mergedEvents = mergeEvents(dashboardEvents: dashboard.events, calendarEvents: calendarEvents)
+        let mergedEvents = events ?? dashboard.events
         let updatedBaseline = buildBaseline(
             from: baseline,
             dashboard: dashboard,
@@ -120,32 +122,37 @@ public enum NotificationPlanner {
         return reminders
     }
 
-    // MARK: - Baseline Construction
-
-    private static func mergeEvents(
-        dashboardEvents: [ScheduleEvent],
-        calendarEvents: [ScheduleEvent]
+    /// Merges the entries of the dashboard and the calendar. An entry both
+    /// sources hold takes the copy read from the service more recently.
+    public static func mergeEvents(
+        dashboard: ScheduleEventRead,
+        calendar: ScheduleEventRead?
     ) -> [ScheduleEvent] {
-        var byID: [String: Int] = [:]
+        var indexByID: [String: Int] = [:]
         var merged: [ScheduleEvent] = []
-        for event in dashboardEvents {
-            if let index = byID[event.id] {
+        let calendarIsNewer = calendar.map { $0.readAt >= dashboard.readAt } ?? false
+        for event in dashboard.events {
+            if let index = indexByID[event.id] {
                 merged[index] = event
             } else {
-                byID[event.id] = merged.count
+                indexByID[event.id] = merged.count
                 merged.append(event)
             }
         }
-        for event in calendarEvents {
-            if let index = byID[event.id] {
+        let dashboardIDs = Set(indexByID.keys)
+        for event in calendar?.events ?? [] {
+            if let index = indexByID[event.id] {
+                guard calendarIsNewer || dashboardIDs.contains(event.id) == false else { continue }
                 merged[index] = event
             } else {
-                byID[event.id] = merged.count
+                indexByID[event.id] = merged.count
                 merged.append(event)
             }
         }
         return merged
     }
+
+    // MARK: - Baseline Construction
 
     private static func buildBaseline(
         from existing: NotificationBaseline?,

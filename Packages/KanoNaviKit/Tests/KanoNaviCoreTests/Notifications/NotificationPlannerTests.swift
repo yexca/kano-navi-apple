@@ -450,6 +450,67 @@ struct NotificationPlannerTests {
         )
     }
 
+    private func scheduleEvents(_ objects: [[String: Any]]) throws -> [ScheduleEvent] {
+        let data = try JSONSerialization.data(withJSONObject: objects)
+        return try JSONDecoder.kanoNavi().decode([ScheduleEvent].self, from: data)
+    }
+
+    /// The dashboard holds `shared` at noon and `dashboard-only`, read at
+    /// `now`; the calendar holds `shared` at two and `calendar-only`.
+    @Test(arguments: [
+        (calendarAge: -60.0, sharedStart: "2026-11-13T14:00:00Z"),
+        (calendarAge: 0.0, sharedStart: "2026-11-13T14:00:00Z"),
+        (calendarAge: 60.0, sharedStart: "2026-11-13T12:00:00Z"),
+    ])
+    func mergedEntryTakesTheMostRecentlyReadCopy(calendarAge: TimeInterval, sharedStart: String) throws {
+        let dashboard = ScheduleEventRead(
+            events: try scheduleEvents([
+                eventJSON(id: "shared", startsOn: "2026-11-13", startsAt: "2026-11-13T12:00:00Z"),
+                eventJSON(id: "dashboard-only"),
+            ]),
+            readAt: now
+        )
+        let calendar = ScheduleEventRead(
+            events: try scheduleEvents([
+                eventJSON(id: "calendar-only"),
+                eventJSON(id: "shared", startsOn: "2026-11-13", startsAt: "2026-11-13T14:00:00Z"),
+            ]),
+            readAt: now.addingTimeInterval(-calendarAge)
+        )
+
+        let merged = NotificationPlanner.mergeEvents(dashboard: dashboard, calendar: calendar)
+
+        #expect(merged.map(\.id) == ["shared", "dashboard-only", "calendar-only"])
+        #expect(merged.first?.startsAt == KanoNaviDateCoding.date(from: sharedStart))
+    }
+
+    @Test func mergeWithoutACalendarKeepsTheDashboardsEntries() throws {
+        let events = try scheduleEvents([eventJSON(id: "dashboard-only")])
+
+        let merged = NotificationPlanner.mergeEvents(
+            dashboard: ScheduleEventRead(events: events, readAt: now), calendar: nil)
+
+        #expect(merged == events)
+    }
+
+    @Test func evaluationPlansFromTheMergedEntries() throws {
+        var object = try baseDashboardObject()
+        object["events"] = [eventJSON(id: "moved", startsAt: "2026-11-11T12:00:00Z")]
+        let merged = try scheduleEvents([eventJSON(id: "moved", startsAt: "2026-11-11T14:00:00Z")])
+
+        let evaluation = NotificationPlanner.evaluate(
+            dashboard: try decodeDashboard(object),
+            events: merged,
+            baseline: nil,
+            preferences: NotificationPreferences(isEnabled: true),
+            now: now
+        )
+
+        let newStart = try #require(KanoNaviDateCoding.date(from: "2026-11-11T14:00:00Z"))
+        #expect(evaluation.reminders.map(\.triggerDate) == [newStart.addingTimeInterval(-10 * 60)])
+        #expect(evaluation.baseline.seenEvents["moved"]?.startsAt == newStart)
+    }
+
     @Test func fileStateStoreRoundTripsBaseline() async throws {
         let directory = FileManager.default.temporaryDirectory
             .appendingPathComponent(UUID().uuidString, isDirectory: true)
