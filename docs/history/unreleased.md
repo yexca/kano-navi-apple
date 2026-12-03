@@ -77,6 +77,9 @@
   follows once the cancellation is confirmed.
 - Timed reminders stay current from the background check even with every
   immediate alert off.
+- An Upcoming widget keeps an entry whose start passes before it next hears
+  from the service, marked Started, until the entry ends or for three hours;
+  it shows Live once the service confirms the broadcast.
 
 </details>
 
