@@ -3,7 +3,7 @@ import KanoNaviCore
 import SwiftUI
 
 /// The inline Lock Screen widget: one line with the next entry's time and
-/// title, or "Live" or "In progress" and that entry's title.
+/// title, or "Live", "In progress" or "Started" and that entry's title.
 struct InlineUpcomingView: View {
     let entry: UpcomingEntry
 
@@ -23,11 +23,9 @@ struct InlineUpcomingView: View {
     }
 
     private func lead(for item: WidgetItem) -> String {
-        if item.isLive(at: entry.date) {
-            return WidgetFormat.string(DisplayCodeLabels.eventState(.live), locale: locale)
-        }
-        if item.isOngoing(at: entry.date) {
-            return WidgetFormat.string(DisplayCodeLabels.eventState(.ongoing), locale: locale)
+        let status = item.status(at: entry.date)
+        if status != .next {
+            return WidgetFormat.string(status.label, locale: locale)
         }
         guard let startsAt = item.startsAt,
             JSTTimeFormat.showsTime(startsAt: startsAt, timePrecision: item.timePrecision)

@@ -3,7 +3,8 @@ import KanoNaviCore
 import SwiftUI
 import WidgetKit
 
-/// The rectangular Lock Screen widget: the live or next entry and its time.
+/// The rectangular Lock Screen widget: the live, started or next entry and
+/// its time.
 ///
 /// Its three fixed lines cannot grow, so text stops growing at the largest
 /// non-accessibility size, where the time still fits in full.
@@ -23,16 +24,14 @@ struct RectangularUpcomingView: View {
             if let item = schedule.next(at: entry.date) {
                 VStack(alignment: .leading, spacing: 0) {
                     HStack(spacing: 4) {
-                        if item.isLive(at: entry.date) {
+                        let status = item.status(at: entry.date)
+                        if status == .live {
                             LiveIndicator()
                                 .widgetAccentable()
                         } else {
-                            Text(
-                                item.isOngoing(at: entry.date)
-                                    ? DisplayCodeLabels.eventState(.ongoing) : .widgetNext
-                            )
-                            .fontWeight(.semibold)
-                            .widgetAccentable()
+                            Text(status.label)
+                                .fontWeight(.semibold)
+                                .widgetAccentable()
                         }
                         Spacer(minLength: 2)
                         FreshnessLabel(schedule: schedule, iconOnly: true)

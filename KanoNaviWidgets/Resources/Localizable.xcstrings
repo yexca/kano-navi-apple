@@ -529,6 +529,30 @@
         }
       }
     },
+    "widgetStarted": {
+      "comment": "Capsule marking an entry whose start has passed while the last read still listed it as upcoming; not confirmed live.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Started"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "開始済み"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已开始"
+          }
+        }
+      }
+    },
     "widgetThisWeek": {
       "comment": "Heading of the large widget, over the seven days from today.",
       "extractionState": "manual",

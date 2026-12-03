@@ -9,6 +9,10 @@ Kano Navi includes **Upcoming** widgets for the Home Screen and desktop
 - Small and Medium highlight the live or next entry with its countdown and
   Japan time, or an entry under way, such as an offline event, marked **In
   progress** with its end time; Medium adds up to three upcoming entries.
+- An entry whose start time passes before the widget next hears from the
+  service stays, marked **Started** with its start time, until it ends or,
+  without an end time, for three hours. It shows as **Live** once the service
+  confirms the broadcast.
 - Large and Extra Large add a seven-day Japan week strip with tag-colored dots
   and the week's schedule entries.
 - Each widget lets you configure its **Content Language** and its **Server**

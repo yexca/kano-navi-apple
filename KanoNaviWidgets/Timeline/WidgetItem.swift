@@ -25,6 +25,18 @@ nonisolated struct WidgetItem: Equatable, Identifiable, Sendable {
     /// The entry's color family, as in the app's calendar.
     var tag: ScheduleTag
 
+    /// The state a lead entry shows.
+    enum Status: Equatable, Sendable {
+        /// The server marks it live.
+        case live
+        /// The server marks it in progress.
+        case ongoing
+        /// Its start has passed since the server listed it as upcoming.
+        case started
+        /// It is still ahead.
+        case next
+    }
+
     var isMembers: Bool { tag == .member }
     var isCancelled: Bool { state == .cancelled }
     var isCancellationSuspected: Bool { state == .cancellationReview }
@@ -45,10 +57,44 @@ nonisolated struct WidgetItem: Equatable, Identifiable, Sendable {
         return endsAt > now
     }
 
+    /// Whether the event's start has passed while the read the timeline came
+    /// from still listed it as upcoming, and it has not reached its end, or
+    /// ``startedWithoutEnd`` after its start when it has none. Only the next
+    /// read says whether it went live, so until then it is neither live nor
+    /// past.
+    func isStarted(at now: Date) -> Bool {
+        guard let startsAt, let startedUntil else { return false }
+        return startsAt <= now && now < startedUntil
+    }
+
+    /// How long an entry stays started without an end: the service's grace
+    /// for a timed stream without one.
+    static let startedWithoutEnd: TimeInterval = 3 * 60 * 60
+
+    /// When an event the server listed as upcoming stops being started.
+    private var startedUntil: Date? {
+        guard saleMark == nil, state == .upcoming, let startsAt else { return nil }
+        return endsAt ?? startsAt.addingTimeInterval(Self.startedWithoutEnd)
+    }
+
+    /// How a lead entry's state reads at `now`.
+    func status(at now: Date) -> Status {
+        if isLive(at: now) {
+            .live
+        } else if isOngoing(at: now) {
+            .ongoing
+        } else if isStarted(at: now) {
+            .started
+        } else {
+            .next
+        }
+    }
+
     /// Whether the entry's time has passed. A date-only entry stays current
-    /// for its whole Japan day, and an entry in progress until its end.
+    /// for its whole Japan day, and an entry in progress or started until its
+    /// end.
     func isPast(at now: Date) -> Bool {
-        if isOngoing(at: now) {
+        if isOngoing(at: now) || isStarted(at: now) {
             false
         } else if let startsAt {
             startsAt <= now
@@ -60,7 +106,7 @@ nonisolated struct WidgetItem: Equatable, Identifiable, Sendable {
     /// The instants at which this entry changes how the widgets show it.
     var transitionDates: [Date] {
         if let startsAt {
-            return [startsAt, endsAt].compactMap(\.self)
+            return [startsAt, endsAt ?? startedUntil].compactMap(\.self)
         }
         return [JapanTime.startOfDay(day), JapanTime.startOfDay(day.addingDays(1)), endsAt]
             .compactMap(\.self)

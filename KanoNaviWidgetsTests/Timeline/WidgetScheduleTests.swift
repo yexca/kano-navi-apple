@@ -137,8 +137,10 @@ struct WidgetScheduleTests {
                 == [
                     "2026-11-10T02:00:00Z",  // live ends
                     "2026-11-10T12:00:00Z",  // later starts
+                    "2026-11-10T15:00:00Z",  // later, without an end, stops being started
                     "2026-11-11T11:00:00Z",  // cancelled
                     "2026-11-11T13:00:00Z",  // members starts
+                    "2026-11-11T16:00:00Z",  // members, without an end, stops being started
                     "2026-11-12T09:00:00Z",  // sale closes
                     "2026-11-12T15:00:00Z",  // release day begins in Japan
                     "2026-11-13T15:00:00Z",  // release day ends in Japan

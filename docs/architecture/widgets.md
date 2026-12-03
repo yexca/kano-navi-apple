@@ -7,11 +7,16 @@
 - **Upcoming** (`systemSmall`, `systemMedium`, `systemLarge`, and
   `systemExtraLarge` on iPadOS and macOS) leads with the active live entry, or
   the next non-cancelled current entry. An entry whose `view.state` is
-  `ongoing` stays current until its `endsAt`:
-  - **Small:** State capsule (`● Live` on red, or `In progress` or `Next`),
-    countdown for today or Japan day for later entries, title (up to three
-    lines), and large JST time (or `Ends` and end time while live or in
-    progress).
+  `ongoing` stays current until its `endsAt`. A timed, non-sale entry the
+  read lists as `upcoming` whose start passes within the timeline stays
+  current as **started** until its `endsAt` or, without one, three hours
+  after its start (the service's grace for a timed stream without an end);
+  only the next read says whether it is `live`, so the widget never labels it
+  live itself:
+  - **Small:** State capsule (`● Live` on red, or `In progress`, `Started`
+    or `Next`), countdown for today or Japan day for later entries, title (up
+    to three lines), and large JST time (or `Ends` and end time while live or
+    in progress).
   - **Medium:** Lead entry plus a divider and up to three following entries with
     day, time, and title.
   - **Large:** Header with avatar, "This Week", and JST date range; seven-day
@@ -25,8 +30,10 @@
     time and state rows cap scaling at large text sizes to preserve title
     space.
 - **Lock Screen** (`accessoryRectangular`, `accessoryInline`) on iOS and iPadOS
-  shows the next entry and its JST time; rectangular layout caps text scaling
-  at `xxxLarge` to keep three fixed lines readable.
+  shows the lead entry. Rectangular heads it `Live`, `In progress`, `Started`
+  or `Next` above its title and JST time, and caps text scaling at `xxxLarge`
+  to keep three fixed lines readable; inline puts its JST time, or `Live`,
+  `In progress` or `Started`, before its title.
 
 ## Visual Style and Shared Views
 
@@ -51,8 +58,9 @@
   widget extension's own cache directory, requiring no App Group. Failed reads
   fall back to cached pages marked stale (`isStale`): today's range, or what is
   left of an [earlier day's](api-and-caching.md#networking-caching-and-refresh).
-- Timeline entries regenerate at each entry start time and sale open/close
-  boundary, requesting reload at the next transition or within 30 minutes,
+- Timeline entries regenerate at each entry start and end, sale open/close
+  boundary, date-only day boundary, and the end of a started entry without an
+  `endsAt`, requesting reload at the next transition or within 30 minutes,
   whichever comes first.
 - `UpcomingConfigurationIntent` (`AppIntentConfiguration`) provides
   independent **Content Language** and **Server** parameters because widgets
