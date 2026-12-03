@@ -101,11 +101,12 @@ ETags alone.
     transitions without a revision bump;
   - revalidates every minute via ETag;
   - reloads on foreground entry and pull to refresh.
-- Streaming and polling stop when the scene leaves the foreground. When local
-  notifications are enabled, `BackgroundRefreshScheduler` queues a
-  `BGAppRefreshTask` (`<bundle-id>.refresh`) on iOS or an
-  `NSBackgroundActivityScheduler` activity on macOS; widgets refresh on their
-  own timeline.
+- Streaming and polling stop when the scene leaves the foreground. While
+  immediate alerts or timed reminders are on, `BackgroundRefreshScheduler`
+  queues a `BGAppRefreshTask` (`<bundle-id>.refresh`) on iOS or an
+  `NSBackgroundActivityScheduler` activity on macOS, as
+  [Notifications](notifications.md#background-refresh) describes; widgets
+  refresh on their own timeline.
 - `DashboardStore` exposes `snapshot`, `phase` (`idle`, `loading`,
   `refreshing`, `failed(error)`), `fetchedAt`, and `source` (`cache` until a
   refresh succeeds, then `network`). A refresh that returns an equal dashboard

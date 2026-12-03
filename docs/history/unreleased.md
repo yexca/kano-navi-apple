@@ -73,6 +73,10 @@
 - Without a connection, the Upcoming widgets keep listing the saved entries
   after midnight in Japan instead of going blank.
 - A reminder for a rescheduled entry fires at its new time.
+- A suspected cancellation raises no alert; the Schedule Updates alert
+  follows once the cancellation is confirmed.
+- Timed reminders stay current from the background check even with every
+  immediate alert off.
 
 </details>
 

@@ -41,16 +41,26 @@ browsing advances the baseline silently:
 - **Videos:** Individual toggles for Works (`work`), Shorts (`short`), and
   Stream Archives (`archive`, off by default). Reservations (`reservation`) are
   skipped because they map to schedule entries.
-- **Schedule Updates:** Newly added entries, cancellations, and time changes,
-  filtered by category (`stream`/`member`, `event`, `release`, `sale`) and an
-  optional **Confirmed Entries Only** toggle.
+- **Schedule Updates:** Newly added entries, confirmed cancellations
+  (`cancelled`), and time changes, filtered by category (`stream`/`member`,
+  `event`, `release`, `sale`) and an optional **Confirmed Entries Only**
+  toggle.
 - **Members-only:** Global toggle controlling members-only streams, videos, and
   reminders (on by default).
+
+An entry under `cancellation_review` carries cancellation evidence awaiting
+confirmation, so it raises no alert; the alert follows once the entry turns
+`cancelled`.
 
 Each thread (`live`, `posts`, `videos`, `schedule`) posts at most three banners
 per evaluation; four or more updates send the two newest plus a summary banner.
 
 ## Background Refresh
+
+The background check is queued while notifications are on and authorized and
+anything needs it: an immediate alert or a timed reminder. Each run diffs the
+alerts and replans the reminders from the latest schedule. Turning all of them
+off, or notifications as a whole, cancels it.
 
 - **iOS / iPadOS:** `BackgroundRefreshScheduler` registers and schedules a
   `BGAppRefreshTask` (`<bundle-id>.refresh`) at least 15 minutes ahead.
@@ -73,7 +83,8 @@ dashboard revision coalesce, and results older than the latest snapshot are
 discarded.
 
 - **Streams and events:** Off, at start, 10 minutes before, or 30 minutes
-  before (`startsAt` in JST, skipping cancelled or past entries).
+  before (`startsAt` in JST, skipping past entries and those `cancelled` or
+  under `cancellation_review`).
 - **Merchandise sales:** Sale opening (`sale_start`) and closing (`sale_end`:
   off, 1, 6, or 24 hours before). Date-only sale occurrences fire relative to
   `09:00 JST` on that Japan date.

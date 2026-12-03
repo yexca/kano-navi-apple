@@ -234,11 +234,9 @@ public enum NotificationPlanner {
 
             if let recorded {
                 guard preferences.schedule.cancellationsAndChanges else { continue }
-                let becameCancelled =
-                    (state == .cancelled || state == .cancellationReview)
-                    && recorded.state != .cancelled
-                    && recorded.state != .cancellationReview
-                if becameCancelled {
+                // `cancellationReview` is evidence awaiting confirmation, not a
+                // cancellation, so only the confirmed state alerts.
+                if state == .cancelled, recorded.state != .cancelled {
                     notifications.append(
                         PlannedNotification(
                             id: "kanonavi.event.cancelled.\(event.id)",

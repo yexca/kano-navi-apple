@@ -364,6 +364,38 @@ struct NotificationPlannerTests {
         #expect(ids.contains("kanonavi.live.event.ev-member") == false)
     }
 
+    /// `cancellation_review` is evidence awaiting confirmation, so only the
+    /// confirmed `cancelled` state alerts, once.
+    @Test func cancellationAlertsOnlyOnceConfirmed() throws {
+        var object = try baseDashboardObject()
+        let preferences = NotificationPreferences(isEnabled: true)
+        var baseline: NotificationBaseline?
+        var step = 0
+
+        func evaluate(_ state: String) throws -> NotificationEvaluation {
+            object["events"] = [eventJSON(id: "ev-review", state: state)]
+            step += 1
+            let evaluation = NotificationPlanner.evaluate(
+                dashboard: try decodeDashboard(object),
+                baseline: baseline,
+                preferences: preferences,
+                now: now.addingTimeInterval(Double(step) * 600)
+            )
+            baseline = evaluation.baseline
+            return evaluation
+        }
+
+        _ = try evaluate("upcoming")
+        let underReview = try evaluate("cancellation_review")
+        #expect(underReview.immediate.isEmpty)
+
+        let confirmed = try evaluate("cancelled")
+        #expect(confirmed.immediate.map(\.id) == ["kanonavi.event.cancelled.ev-review"])
+
+        let stillCancelled = try evaluate("cancelled")
+        #expect(stillCancelled.immediate.isEmpty)
+    }
+
     @Test func plansTimedAndDateOnlyMerchandiseSaleOpenAndCloseReminders() throws {
         var object = try baseDashboardObject()
         object["events"] = [

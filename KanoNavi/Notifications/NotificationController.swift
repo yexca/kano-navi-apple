@@ -246,14 +246,14 @@ final class NotificationController {
 
     /// Called when the scene enters the background: rebuilds timed reminders
     /// from the fresh calendar, then queues the next `BGAppRefreshTask`
-    /// whenever immediate update alerts are enabled.
+    /// while immediate alerts or timed reminders need the background check.
     func handleDidEnterBackground(interfaceLocale: Locale = .current) async {
         #if DEBUG
             startArmedDebugBackgroundCheck()
         #endif
         await withBackgroundExecution(named: "Rebuild reminders") {
             await refreshReminders(interfaceLocale: interfaceLocale)
-            guard preferences.hasImmediateAlertsEnabled, authorizationState.canDeliverNotifications else {
+            guard preferences.needsBackgroundCheck, authorizationState.canDeliverNotifications else {
                 backgroundScheduler.cancelRefresh()
                 return
             }
@@ -279,7 +279,7 @@ final class NotificationController {
             return
         }
 
-        if preferences.hasImmediateAlertsEnabled {
+        if preferences.needsBackgroundCheck {
             await backgroundScheduler.scheduleNextRefresh(after: Self.backgroundRefreshInterval)
         } else {
             backgroundScheduler.cancelRefresh()
@@ -412,7 +412,7 @@ final class NotificationController {
     }
 
     private func updateBackgroundRefreshRegistration() {
-        if preferences.hasImmediateAlertsEnabled, authorizationState.canDeliverNotifications {
+        if preferences.needsBackgroundCheck, authorizationState.canDeliverNotifications {
             Task { [backgroundScheduler] in
                 await backgroundScheduler.scheduleNextRefresh(after: Self.backgroundRefreshInterval)
             }

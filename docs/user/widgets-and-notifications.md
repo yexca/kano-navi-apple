@@ -25,10 +25,12 @@ under **Settings → Notifications**.
 - **Immediate alerts:** Enable alerts for **Live Now**, **Posts** (own X,
   bilibili, and agency posts), **Videos** (works, Shorts, and optionally stream
   archives), **Schedule Updates** (filtered by category and an optional
-  **Confirmed Entries Only** toggle), and **Members-only** content.
+  **Confirmed Entries Only** toggle), and **Members-only** content. A
+  cancellation alerts once it is confirmed, not while it is only suspected.
 - **Timed reminders:** Schedule reminders for streams and events (at start, 10
   minutes before, or 30 minutes before) and merchandise sales (opening and 1, 6,
-  or 24 hours before closing).
+  or 24 hours before closing). The app checks for schedule changes in the
+  background to keep them current, even with every immediate alert off.
 - Tapping a notification opens the related tab, entry, or settings screen
   directly.
 

@@ -67,4 +67,10 @@ public struct NotificationPreferences: Codable, Equatable, Sendable {
     public var hasTimedRemindersEnabled: Bool {
         isEnabled && (eventReminderLead != .off || notifySaleOpens || saleCloseLead != .off)
     }
+
+    /// Whether the background check has work: immediate alerts to diff, or
+    /// timed reminders to replan from the latest schedule.
+    public var needsBackgroundCheck: Bool {
+        hasImmediateAlertsEnabled || hasTimedRemindersEnabled
+    }
 }
