@@ -2,9 +2,10 @@ import Foundation
 
 /// Pure, deterministic planner for diff-based notifications and future local reminders.
 public enum NotificationPlanner {
-    /// Maximum pending reminders scheduled with the OS, leaving headroom below
-    /// Apple's 64-pending-notification ceiling.
-    public static let maxScheduledReminders = 60
+    /// Maximum pending reminders scheduled with the OS. The system keeps 64
+    /// pending requests; the reminders leave room for the alerts of one
+    /// check, at most `maxUnbundledPerThread` in each of the four threads.
+    public static let maxScheduledReminders = 48
 
     /// Maximum age for newly discovered posts or videos so historical archive
     /// backfills never trigger immediate notifications.

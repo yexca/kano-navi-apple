@@ -10,6 +10,8 @@ struct ServerAddressTests {
         ("HTTPS://kano.example.com", "https://kano.example.com"),
         ("kano.example.com:8443", "https://kano.example.com:8443"),
         ("https://example.org/kano/", "https://example.org/kano"),
+        ("kano.example.com:443", "https://kano.example.com"),
+        ("https://Example.org:443/kano/", "https://example.org/kano"),
     ])
     func readsAnHTTPSOrigin(input: String, expected: String) throws {
         let url = try ServerAddress.parse(input)

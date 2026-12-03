@@ -45,7 +45,8 @@ own tab and screen, and every window on screen stays up to date.
   adds another Kano Navi service by name and HTTPS address, such as one you run
   yourself, including one served under a path (`example.com/kano`); the app
   checks the address before adding it, and a server that redirects to another
-  address is not added. Links a server gives open only when they are web
+  address is not added. An address already in the list, with or without
+  `:443`, is not added again. Links a server gives open only when they are web
   pages. Each server keeps its own saved copy, and servers you added can be
   removed.
 - **Appearance:** Light and dark appearances follow your system setting.

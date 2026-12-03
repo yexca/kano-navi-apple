@@ -1,11 +1,11 @@
 import Foundation
 
-/// Holds a background check at one point of its run, so a test can act while
-/// the check waits there.
+/// Holds a check or sync at one point of its run, so a test can act while
+/// it waits there.
 nonisolated struct CheckpointPause: Sendable {
     enum Point: Sendable {
-        case authorization, dashboardRead, calendarRead, baselineLoad, baselineSave, alert, pendingReminders,
-            reminder
+        case authorization, dashboardRead, calendarRead, cachedDashboard, baselineLoad, baselineSave, alert,
+            pendingReminders, reminder
     }
 
     let point: Point

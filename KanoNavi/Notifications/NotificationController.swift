@@ -142,6 +142,7 @@ final class NotificationController {
     /// fails. Snapshots of one revision share a read, and a snapshot whose read
     /// finishes after a newer snapshot arrived is dropped.
     func observeForegroundSnapshot(_ dashboard: Dashboard, interfaceLocale: Locale = .current) async {
+        let service = serviceGeneration
         let observedAt = Date()
         latestDashboard = DashboardRead(dashboard: dashboard, readAt: observedAt)
         snapshotGeneration += 1
@@ -187,6 +188,7 @@ final class NotificationController {
             await syncPendingReminders(
                 evaluation.reminders,
                 plannedWith: planned,
+                startedOn: service,
                 contentLanguage: currentContentLanguage,
                 interfaceLocale: interfaceLocale
             )
@@ -220,6 +222,7 @@ final class NotificationController {
     /// before the first dashboard snapshot, which plans reminders itself.
     func refreshReminders(interfaceLocale: Locale = .current) async {
         guard preferences.isEnabled, let known = latestDashboard else { return }
+        let service = serviceGeneration
         let generation = snapshotGeneration
         let read = calendarReadTask(revision: known.dashboard.meta.revision)
         if let fresh = await finishCalendarRead(read) {
@@ -230,13 +233,14 @@ final class NotificationController {
 
         authorizationState = await center.authorizationState()
         guard preferences.isEnabled, authorizationState.canDeliverNotifications else { return }
-        await syncFromKnownEvents(interfaceLocale: interfaceLocale, readsMissingCalendar: false)
+        await syncFromKnownEvents(
+            startedOn: service, interfaceLocale: interfaceLocale, readsMissingCalendar: false)
     }
 
     /// Rebuilds scheduled local reminders when the content or interface language changes.
     func handleLanguageChange(interfaceLocale: Locale = .current) async {
         guard preferences.isEnabled else { return }
-        await syncFromKnownEvents(interfaceLocale: interfaceLocale)
+        await syncFromKnownEvents(startedOn: serviceGeneration, interfaceLocale: interfaceLocale)
     }
 
     /// Called when the scene enters the background: rebuilds timed reminders
@@ -345,6 +349,7 @@ final class NotificationController {
             await syncPendingReminders(
                 evaluation.reminders,
                 plannedWith: planned,
+                startedOn: service,
                 contentLanguage: language,
                 interfaceLocale: locale
             )
@@ -399,6 +404,7 @@ final class NotificationController {
     }
 
     private func applyPreferenceChanges() async {
+        let service = serviceGeneration
         authorizationState = await center.authorizationState()
         updateBackgroundRefreshRegistration()
 
@@ -407,7 +413,7 @@ final class NotificationController {
             return
         }
 
-        await syncFromKnownEvents(interfaceLocale: .current)
+        await syncFromKnownEvents(startedOn: service, interfaceLocale: .current)
     }
 
     private func updateBackgroundRefreshRegistration() {
@@ -491,10 +497,18 @@ final class NotificationController {
 
     /// Plans reminders from the latest dashboard and calendar events.
     /// `readsMissingCalendar` reads the calendar first when none is known yet.
-    private func syncFromKnownEvents(interfaceLocale: Locale, readsMissingCalendar: Bool = true) async {
+    ///
+    /// `service` is the server generation the caller started on. Once
+    /// another server is selected, the sync keeps nothing it read and
+    /// changes no reminder: the new server's first snapshot plans them.
+    private func syncFromKnownEvents(
+        startedOn service: Int, interfaceLocale: Locale, readsMissingCalendar: Bool = true
+    ) async {
+        guard service == serviceGeneration else { return }
         if readsMissingCalendar, isCalendarEmpty {
-            let today = JapanDate.today
-            if let range = try? await calendar.widgetRange(today: today) {
+            let range = try? await calendar.widgetRange(today: JapanDate.today)
+            guard service == serviceGeneration else { return }
+            if let range {
                 latestCalendar = Self.eventRead(range)
             }
         }
@@ -502,7 +516,9 @@ final class NotificationController {
             // Read the time first: a copy saved in between only makes the
             // dashboard count as older than it is.
             let savedAt = await client.cachedFetchedAt(DashboardRequest(days: 7))
+            guard service == serviceGeneration else { return }
             if let savedAt, let cached = await client.cached(DashboardRequest(days: 7)) {
+                guard service == serviceGeneration else { return }
                 latestDashboard = DashboardRead(dashboard: cached, readAt: savedAt)
             }
         }
@@ -516,6 +532,7 @@ final class NotificationController {
         await syncPendingReminders(
             reminders,
             plannedWith: planned,
+            startedOn: service,
             contentLanguage: currentContentLanguage,
             interfaceLocale: interfaceLocale
         )
@@ -545,21 +562,23 @@ final class NotificationController {
     }
 
     /// Replaces the pending reminders with `reminders`, planned with the
-    /// preferences `planned`, after the changes queued before.
+    /// preferences `planned` from what was read on the server generation
+    /// `service`, after the changes queued before.
     ///
     /// The change stops as soon as the preferences differ from `planned`,
     /// such as when notifications or a kind of reminder are turned off: the
     /// change of preferences queues its own sync or clear, which runs after
-    /// this one and so finds every request this one added. It also stops
-    /// when another server is selected, whose first snapshot replans the
-    /// reminders, and when the caller is cancelled.
+    /// this one and so finds every request this one added. It also stops,
+    /// or never starts, once another server than `service` is selected,
+    /// whose first snapshot replans the reminders, and when the caller is
+    /// cancelled.
     private func syncPendingReminders(
         _ reminders: [ScheduledReminder],
         plannedWith planned: NotificationPreferences,
+        startedOn service: Int,
         contentLanguage: ContentLanguage,
         interfaceLocale: Locale
     ) async {
-        let service = serviceGeneration
         await queueReminderWrite { [self] in
             guard isPlanCurrent(service: service, planned: planned) else { return }
             let existing = await center.pendingRequestIdentifiers()

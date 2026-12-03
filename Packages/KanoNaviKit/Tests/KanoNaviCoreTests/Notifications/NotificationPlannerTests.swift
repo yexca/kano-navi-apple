@@ -513,6 +513,69 @@ struct NotificationPlannerTests {
         return try JSONDecoder.kanoNavi().decode([ScheduleEvent].self, from: data)
     }
 
+    /// Upcoming streams a minute apart from `first`, listed latest first.
+    private func streams(_ count: Int, from first: Date, idPrefix: String = "s") -> [[String: Any]] {
+        let formatter = ISO8601DateFormatter()
+        return (0..<count).reversed().map { index in
+            eventJSON(
+                id: String(format: "\(idPrefix)%02d", index),
+                startsOn: "2026-11-10",
+                startsAt: formatter.string(from: first.addingTimeInterval(Double(index) * 60))
+            )
+        }
+    }
+
+    @Test func remindersAreTheFortyEightNearest() throws {
+        let events = try scheduleEvents(streams(70, from: now.addingTimeInterval(2 * 60 * 60)))
+
+        let reminders = NotificationPlanner.planReminders(
+            events: events,
+            preferences: NotificationPreferences(isEnabled: true),
+            now: now
+        )
+
+        #expect(
+            reminders.map(\.id)
+                == (0..<48).map { String(format: "kanonavi.reminder.event.s%02d.tenMinutes", $0) })
+    }
+
+    /// iOS keeps 64 pending requests. A check that finds the most alerts it
+    /// posts, four threads of three, still fits beside every reminder.
+    @Test func oneCheckAsksForNoMoreThanTheSystemKeeps() throws {
+        var object = try baseDashboardObject()
+        let start = now.addingTimeInterval(2 * 60 * 60)
+        let goingLive = streams(5, from: start, idPrefix: "live")
+        object["events"] = goingLive
+        let preferences = NotificationPreferences(isEnabled: true)
+        let seeded = NotificationPlanner.evaluate(
+            dashboard: try decodeDashboard(object),
+            baseline: nil,
+            preferences: preferences,
+            now: now
+        )
+
+        object["events"] =
+            goingLive.map { event in
+                var live = event
+                var view = live["view"] as? [String: Any] ?? [:]
+                view["state"] = "live"
+                live["view"] = view
+                live["liveStatus"] = "live"
+                return live
+            } + streams(70, from: start.addingTimeInterval(60 * 60))
+        object["posts"] = (1...5).map { postJSON(id: "post-\($0)", publishedAt: "2026-11-10T09:05:00Z") }
+        object["videos"] = (1...5).map { videoJSON(id: "work-\($0)", url: "https://example.com/watch/\($0)") }
+        let check = NotificationPlanner.evaluate(
+            dashboard: try decodeDashboard(object),
+            baseline: seeded.baseline,
+            preferences: preferences,
+            now: now.addingTimeInterval(600)
+        )
+
+        #expect(check.immediate.count == 12)
+        #expect(check.immediate.count + check.reminders.count <= 64)
+    }
+
     /// The dashboard holds `shared` at noon and `dashboard-only`, read at
     /// `now`; the calendar holds `shared` at two and `calendar-only`.
     @Test(arguments: [

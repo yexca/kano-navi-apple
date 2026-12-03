@@ -19,17 +19,27 @@ person added in the order they were added, and the selected server's ID.
   `serverMainlandChina`) and cannot remove them.
 - **Added servers** (`ServiceServer.custom`) carry the name the person typed
   (the address when left empty) and an ID of `custom-` and a UUID. An address
-  already listed is refused.
+  already listed, in any form `ServerAddress.parse` reads as the same address,
+  is refused (`ServerList.server(at:)`).
 - `ServerListStore` saves the added servers (JSON under `customServers`) and
   the selection (`selectedServer`) in `UserDefaults`. An unknown saved
   selection, or removing the selected server, selects the default.
+- `ServerList` reads each saved server at its address in the form
+  `ServerAddress.parse` gives; a name that was the old form of the address
+  follows it. A saved server whose address matches an earlier one, such as
+  `example.com:443` after `example.com` or a built-in server, merges into it:
+  it is dropped, and a selection of it selects the server it merged into. The
+  app therefore keeps reading the same service at launch, and the notification
+  baseline, which belongs to the selected service, stays valid. Responses and
+  media are cached under that one address.
 
 ## Adding a Server
 
 `ServerAddress.parse` reads a typed address: a bare host gets `https://`, the
-host is lowercased, and a trailing slash is dropped. Another scheme, user info,
-a query, or a fragment is refused, so every server is HTTPS and the app needs no
-App Transport Security exception. A path is kept, for a service behind a path
+host is lowercased, and the default port `443` and a trailing slash are
+dropped, so each service has one address. Another scheme, user info, a query,
+or a fragment is refused, so every server is HTTPS and the app needs no App
+Transport Security exception. A path is kept, for a service behind a path
 prefix: API requests and the service's root-relative media routes both resolve
 under it ([API and caching](api-and-caching.md)).
 

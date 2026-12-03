@@ -84,7 +84,7 @@ struct AddServerSheet: View {
             problem = AddServerProblem(error)
             return
         }
-        guard session.servers.all.contains(where: { $0.baseURL == baseURL }) == false else {
+        guard session.servers.server(at: baseURL) == nil else {
             problem = .duplicate
             return
         }

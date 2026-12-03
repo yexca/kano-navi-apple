@@ -61,6 +61,51 @@ struct ServerListTests {
         #expect(list.custom == [home])
     }
 
+    @Test func refusesTheDefaultPortFormOfAnAddressAlreadyListed() throws {
+        var list = ServerList(builtIn: [japan, mainland])
+        #expect(throws: ServerListError.duplicate(mainland.id)) {
+            try list.add(name: "Copy", baseURL: url("https://cn.example.com:443"))
+        }
+    }
+
+    @Test(arguments: ["https://jp.example.com:443", "https://jp.example.com", "https://JP.example.com/"])
+    func findsAListedServerInAnyFormOfItsAddress(address: String) throws {
+        let configured = ServiceServer(builtIn: .japan, baseURL: try url("https://jp.example.com/"))
+        let list = ServerList(builtIn: [configured, mainland])
+
+        #expect(list.server(at: try url(address)) == configured)
+        #expect(list.server(at: try url("https://jp.example.com:8443")) == nil)
+    }
+
+    /// Saved by a build that kept the default port, both forms of one
+    /// address load as the first, at the address without the port, and the
+    /// selection stays on it.
+    @Test func savedFormsOfOneAddressMergeIntoTheFirst() throws {
+        let withPort = ServiceServer(
+            id: "custom-a", name: "home.example.org:443", baseURL: try url("https://home.example.org:443"))
+        let withoutPort = ServiceServer(
+            id: "custom-b", name: "Home", baseURL: try url("https://home.example.org"))
+
+        let list = ServerList(builtIn: [japan], custom: [withPort, withoutPort], selectedID: withoutPort.id)
+
+        #expect(
+            list.custom == [
+                ServiceServer(
+                    id: "custom-a", name: "home.example.org", baseURL: try url("https://home.example.org"))
+            ])
+        #expect(list.selectedID == "custom-a")
+    }
+
+    @Test func aSavedDefaultPortCopyOfABuiltInServerMergesIntoIt() throws {
+        let copy = ServiceServer(
+            id: "custom-copy", name: "Mainland", baseURL: try url("https://cn.example.com:443"))
+
+        let list = ServerList(builtIn: [japan, mainland], custom: [copy], selectedID: copy.id)
+
+        #expect(list.custom.isEmpty)
+        #expect(list.selected == mainland)
+    }
+
     @Test func removingTheSelectedServerSelectsTheDefault() throws {
         var list = ServerList(builtIn: [japan, mainland])
         let added = try list.add(name: "Home", baseURL: url("https://home.example.org"))

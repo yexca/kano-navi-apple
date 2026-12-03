@@ -82,13 +82,15 @@ more of them.
 
 ## Timed Reminders
 
-`UNCalendarNotificationTrigger` requests (capped at the 48 nearest future
-triggers) are rebuilt from the 14-day calendar window whenever notifications are
-enabled and a new dashboard snapshot arrives, on foreground entry, and on
-background entry (before scheduling the next refresh). Cached calendar pages
-stand in while the fetch runs or if it fails; concurrent reads for one
-dashboard revision coalesce, and results older than the latest snapshot are
-discarded.
+`UNCalendarNotificationTrigger` requests are rebuilt from the 14-day calendar
+window whenever notifications are enabled and a new dashboard snapshot arrives,
+on foreground entry, and on background entry (before scheduling the next
+refresh). They are capped at the 48 nearest future triggers
+(`NotificationPlanner.maxScheduledReminders`): the system keeps 64 pending
+requests, and the cap leaves room for the at most twelve alerts of one check,
+three in each of the four threads. Cached calendar pages stand in while the
+fetch runs or if it fails; concurrent reads for one dashboard revision coalesce,
+and results older than the latest snapshot are discarded.
 
 Changes to the pending reminders, each a sync or a clear, run one at a time in
 the order they are queued. A sync keeps the preferences it was planned with
@@ -109,15 +111,17 @@ being scheduled therefore leaves only what the new preferences ask for.
 ## Server Switching
 
 Selecting another [server](servers.md) points the controller at its client and
-calendar, forgets the last server's dashboard and calendar, and drops the
-diff baseline. Baseline writes run in order, so a save already running ends
-before the drop, and reads of the baseline wait for both. A snapshot of the last
-server that is still being evaluated is discarded, and a background check that
-started on the last server stops at its next step: it keeps no dashboard or
-calendar, saves no baseline, and posts or schedules nothing more. A background
-check before the new server's first snapshot therefore builds a fresh baseline
-silently instead of alerting about the difference between two services. Pending
-reminders stay until the new server's first snapshot replans them.
+calendar, forgets the last server's dashboard and calendar, and drops the diff
+baseline. Baseline writes run in order, so a save already running ends before
+the drop, and reads of the baseline wait for both. A snapshot of the last server
+that is still being evaluated is discarded. Work that started on the last server
+stops at its next step: a background check, and a reminder sync that a snapshot,
+a return to the foreground, or a change of notification settings or language
+started. It keeps no dashboard or calendar, saves no baseline, and posts,
+schedules, or removes nothing more. A background check before the new server's
+first snapshot therefore builds a fresh baseline silently instead of alerting
+about the difference between two services. Pending reminders stay until the new
+server's first snapshot replans them.
 
 ## Debugging
 

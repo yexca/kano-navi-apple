@@ -108,6 +108,10 @@
   background check stops posting alerts once notifications are off.
 - An Upcoming widget keeps a stream that is still live after midnight in
   Japan, listed once, until it ends.
+- Switching servers while a change of notification settings or language
+  rebuilds reminders leaves none of the previous server's reminders.
+- Timed reminders cover the 48 nearest upcoming times, leaving room for the
+  alerts of a check.
 
 </details>
 
@@ -160,5 +164,8 @@
   again at the next check instead of a minute later.
 - A brief gateway error, such as a proxy's 502, retries live updates within
   seconds instead of pausing them for five minutes.
+- A server address written with :443 is the same server as without it:
+  adding it again is refused, and a saved list holding both forms, or a :443
+  copy of a built-in server, shows one entry and keeps it selected.
 
 </details>
