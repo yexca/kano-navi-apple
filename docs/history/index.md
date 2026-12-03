@@ -9,3 +9,4 @@ development documents.
 ## Releases
 
 - [Unreleased changes](unreleased.md)
+- [v0.1.0](v0.1.0.md): first release for iPhone, iPad, and Mac
