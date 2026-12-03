@@ -20,19 +20,23 @@ final class AppSession {
     @ObservationIgnored private let store: ServerListStore
     @ObservationIgnored private let activity: SceneActivity
     @ObservationIgnored private let makeServices: (ServiceServer) -> AppServices
+    @ObservationIgnored private let checkTransport: any APITransport
 
     /// - Parameters:
     ///   - makeNotifications: Builds the notification controller for the
     ///     first server's services.
     ///   - makeServices: Builds the services for a server, at first and
     ///     each time another server is selected.
+    ///   - checkTransport: Sends the request that checks a server before it
+    ///     is added.
     init(
         configuration: AppConfiguration = .main,
         store: ServerListStore = ServerListStore(),
         makeNotifications: (AppServices) -> NotificationController = {
             NotificationController(client: $0.client, calendar: $0.calendar)
         },
-        makeServices: @escaping (ServiceServer) -> AppServices = { AppServices.live(server: $0) }
+        makeServices: @escaping (ServiceServer) -> AppServices = { AppServices.live(server: $0) },
+        checkTransport: any APITransport = URLSessionTransport()
     ) {
         let servers = store.load(builtIn: configuration.builtInServers)
         let services = makeServices(servers.selected)
@@ -43,6 +47,7 @@ final class AppSession {
         self.notifications = makeNotifications(services)
         self.store = store
         self.makeServices = makeServices
+        self.checkTransport = checkTransport
         self.activity = SceneActivity(refreshing: dashboard)
     }
 
@@ -59,6 +64,12 @@ final class AppSession {
         guard servers.selectedID != previous else { return }
         store.save(servers)
         connect()
+    }
+
+    /// Confirms that `baseURL` serves a service the app can read, before it
+    /// is added.
+    func check(_ baseURL: URL) async throws(ServerCheckError) {
+        try await ServerCheck.verify(baseURL, transport: checkTransport)
     }
 
     /// Adds a server and reads it.

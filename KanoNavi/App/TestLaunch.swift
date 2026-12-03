@@ -16,8 +16,9 @@
     ///   responses are recorded fixtures served inside the app, keeps
     ///   responses in memory, and starts with no saved settings.
     ///
-    /// Either way every request is checked against the reserved domains and
-    /// logged under the `test-launch` category.
+    /// Either way every request, the check of a server being added included,
+    /// is checked against the reserved domains and logged under the
+    /// `test-launch` category.
     nonisolated enum TestLaunch: Equatable {
         case unitTestHost
         case uiTest
@@ -93,7 +94,8 @@
                     return AppServices(
                         client: client, calendar: CalendarReader(client: client),
                         revisions: IdleRevisionStream())
-                }
+                },
+                checkTransport: TestLaunchTransport(launch: launch)
             )
         }
 

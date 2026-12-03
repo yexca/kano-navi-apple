@@ -93,11 +93,11 @@ call to it out, so a Release app has no test hooks.
   in memory, and the app's saved settings are removed at launch, so no test
   sees the simulator's earlier cache or settings.
 
-Either launch sends every API request through that in-app transport, which
-stops the app unless the request names a reserved domain and logs it in the
-`test-launch` category of the app's subsystem. The revision stream stays idle,
-and media addresses resolve against the reserved server. To list what a run
-asked for, read the simulator's log:
+Either launch sends every API request, the check of a server being added
+included, through that in-app transport, which stops the app unless the request
+names a reserved domain and logs it in the `test-launch` category of the app's
+subsystem. The revision stream stays idle, and media addresses resolve against
+the reserved server. To list what a run asked for, read the simulator's log:
 
 ```bash
 xcrun simctl spawn booted log show --last 15m --predicate 'subsystem == "com.yexca.kanonavi" AND category == "test-launch"'
@@ -106,6 +106,36 @@ xcrun simctl spawn booted log show --last 15m --predicate 'subsystem == "com.yex
 A UI test that launches the app without `XCUIApplication.kanoNavi` reads the
 configured server and the simulator's saved copy, so new UI tests always use
 it.
+
+### Widget Extension
+
+The system starts `KanoNaviWidgets` on its own whenever a test run installs
+the app. For an install with no placed widget it asks only for the widget's
+descriptions and relevances, which read nothing from the network; the widget
+gallery's snapshot and placeholder show sample content. The extension reads
+`/api/calendar` from its configured server only for a widget placed on the
+Home Screen or Lock Screen, and the system reloads every placed widget each
+time the app is installed, as well as at the timeline's reload date.
+
+The extension has no test hook. It receives none of the test's environment
+and shares no container with the app, so it cannot tell a test run from a
+person's Debug install, where a placed widget must read the real server.
+Keep the simulators that run tests free of placed Kano Navi widgets and of
+other installs of the app, such as a build under another bundle identifier,
+whose placed widget keeps reading its own server between runs. To list the
+installs and the timelines the system asked for:
+
+```bash
+xcrun simctl listapps booted | grep -i kanonavi
+```
+
+```bash
+xcrun simctl spawn booted log show --last 1h --predicate 'process == "chronod" AND eventMessage CONTAINS "kanonavi" AND eventMessage CONTAINS "getTimelines"'
+```
+
+`getTimelines` appears only for a placed widget; remove it, or the stray
+install with `xcrun simctl uninstall booted <bundle identifier>`, before a
+run.
 
 ## Local Integration Verification
 

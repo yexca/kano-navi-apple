@@ -94,7 +94,7 @@ struct AddServerSheet: View {
 
     private func check(_ baseURL: URL) async {
         do {
-            try await ServerCheck.verify(baseURL)
+            try await session.check(baseURL)
         } catch {
             switch error {
             case .unreachable: problem = .unreachable
