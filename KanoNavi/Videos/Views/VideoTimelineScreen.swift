@@ -98,6 +98,9 @@ struct VideoTimelineScreen: View {
             guard old != nil else { return }
             Task { await model.reloadAfterChange(revision: new) }
         }
+        // A read that failed, or fell back to the copy saved on this device,
+        // is read again once the app reaches the service.
+        .onServiceReached(perform: model.reloadAfterReconnect)
         .task(id: model.start) {
             await model.loadIfNeeded()
         }

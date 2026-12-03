@@ -184,6 +184,61 @@ struct VideoTimelineModelTests {
         #expect(model.notice == .updateFailed)
     }
 
+    // MARK: - Reaching the service again
+
+    @Test func aFailedReadIsReadAgainOnceTheServiceIsReached() async throws {
+        let stub = StubVideoTimelineLoader(
+            // The first load and the refresh cannot read the month index.
+            months: [.failure(.offline), .failure(.offline), .success(F.index())],
+            pages: [
+                Self.query(): [
+                    .success(try Self.page(["N1"])), .failure(.offline),
+                    .success(try Self.page(["N0", "N1"])),
+                ]
+            ])
+        let model = model(stub)
+        await model.loadIfNeeded()
+        await model.refresh()
+        #expect(model.notice == .updateFailed)
+        #expect(model.index == nil)
+
+        await model.reloadAfterReconnect()
+
+        #expect(model.cards.map(\.id) == ["N0", "N1"])
+        #expect(model.notice == nil)
+        #expect(model.index?.keys == [F.november, F.october])
+    }
+
+    @Test func aSavedCopyIsReadAgainOnceTheServiceIsReached() async throws {
+        let stub = StubVideoTimelineLoader(
+            pages: [
+                Self.query(): [
+                    .success(try Self.page(["N1"], isFromCache: true)),
+                    .success(try Self.page(["N0", "N1"])),
+                ]
+            ])
+        let model = model(stub)
+        await model.loadIfNeeded()
+        #expect(model.notice == .saved(fetchedAt: F.cachedAt))
+
+        await model.reloadAfterReconnect()
+
+        #expect(model.cards.map(\.id) == ["N0", "N1"])
+        #expect(model.notice == nil)
+    }
+
+    @Test func aCurrentTimelineIsNotReadAgainWhenTheServiceIsReached() async throws {
+        let stub = StubVideoTimelineLoader(
+            months: [.success(F.index())], pages: [Self.query(): [.success(try Self.page(["N1"]))]])
+        let model = model(stub)
+        await model.loadIfNeeded()
+
+        await model.reloadAfterReconnect()
+
+        #expect(await stub.pageRequests == [Self.query()])
+        #expect(await stub.monthRequests == 1)
+    }
+
     @Test func cachedPageSaysWhenItWasRead() async throws {
         let stub = StubVideoTimelineLoader(
             pages: [Self.query(): [.success(try Self.page(["N1"], isFromCache: true))]])

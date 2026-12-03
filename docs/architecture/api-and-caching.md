@@ -129,11 +129,17 @@ ETags alone.
     `/api/dashboard/events`, waits a random 0–3 second jitter when a pushed
     revision differs from the current snapshot before reloading, and falls back
     to polling `/api/dashboard/revision` every 30 seconds after three consecutive
-    stream errors or HTTP `503` (retrying the stream after five minutes, or
-    `Retry-After` when longer); without a stream source, it polls every 30
-    seconds;
+    stream errors, or at once on HTTP `503`, a `Retry-After`, or any other
+    answer that is not an event stream, such as `404` (retrying the stream
+    after five minutes, or `Retry-After` when longer); another server error,
+    such as a proxy's `502` or `504`, counts as a stream error; without a
+    stream source, it polls every 30 seconds;
+  - compares each polled or pushed revision with the snapshot's own, so a
+    change whose reload fails is reloaded at the next poll or pushed
+    revision;
   - schedules a reload at `projection.nextTransitionAt` for time-dependent
-    transitions without a revision bump;
+    transitions without a revision bump, and wakes its wait when a refresh
+    brings a transition earlier;
   - revalidates every minute via ETag;
   - reloads when a scene becomes active while none was, and on pull to refresh.
 - Streaming and polling stop once no scene is active (see
@@ -179,7 +185,10 @@ Every screen preserves what it displays and states where the data came from:
   again when the dashboard revision changes, pull to refresh, or **Try Again**.
   Failed initial loads, reloads, or next-page fetches keep the timeline on
   screen and display a one-line notice with **Try Again** (at the end of the
-  list for a failed next page).
+  list for a failed next page). A timeline whose read failed or fell back to
+  the cache, and a month index that did not load, are read again each time
+  `DashboardStore` reads the dashboard from the service (`onServiceReached`),
+  so they recover on their own once the app reaches the service.
 - **Single documents:** `DocumentStatusNotice` shows "Couldn't update this
   page. Showing the copy from \<JST date and time\>" for cached copies, or notes
   that the data already on screen remains visible, with **Try Again**;

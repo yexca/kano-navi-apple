@@ -25,6 +25,13 @@ opens with **Reposted by** and the account of Kano's that reposted it.
   reposted authors included. An account whose avatar the board hides, or
   another account without one, shows its handle's initial.
 
+## Staying Current
+
+The timeline updates when the board's data changes and keeps your place in the
+list. If an update fails, the posts stay on screen with a one-line notice and
+**Try Again**, and the timeline updates on its own once the app reaches the
+service again.
+
 ## Filtering and Jumping
 
 - **Account filter:** The leading menu filters the timeline to **All** or a

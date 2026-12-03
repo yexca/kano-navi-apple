@@ -31,6 +31,8 @@ public final class DashboardStore {
     private var sleepTask: Task<Void, Never>?
     private var streamTask: Task<Void, Never>?
     private var pushTask: Task<Void, Never>?
+    /// The revision of `snapshot`, which a polled or pushed revision is
+    /// compared with.
     private var lastRevision: Int?
     private var pushedRevision: Int?
     private var pushPending = false
@@ -38,6 +40,8 @@ public final class DashboardStore {
     private var nextRevisionPoll: Date?
     private var nextRevalidation: Date?
     private var transitionReloadAt: Date?
+    /// When the loop's sleep ends, or `nil` while it does not sleep.
+    private var loopWakeAt: Date?
     private var refreshInFlight = false
     private var refreshWaiters: [CheckedContinuation<Void, Never>] = []
     private var lastPollError: APIError?
@@ -133,6 +137,7 @@ public final class DashboardStore {
             transitionReloadAt = value.projection.nextTransitionAt.flatMap { transition in
                 transition > clock.now ? transition : nil
             }
+            wakeLoopIfDueEarlier()
             setIfChanged(\.phase, .idle)
             setIfChanged(\.isIncompatible, false)
             lastPollError = nil
@@ -217,11 +222,14 @@ public final class DashboardStore {
     private func runLoop() async {
         while Task.isCancelled == false {
             let now = clock.now
-            let candidates = [nextRevisionPoll, nextRevalidation, transitionReloadAt]
-                .compactMap { $0 }
-                .filter { $0 > now }
-            let wakeAt = candidates.min() ?? now.addingTimeInterval(Self.revalidationInterval)
-            guard await sleepUntil(wakeAt) else {
+            let wakeAt = nextDueTime(after: now) ?? now.addingTimeInterval(Self.revalidationInterval)
+            loopWakeAt = wakeAt
+            let slept = await sleepUntil(wakeAt)
+            // A loop stopped and started again has its own sleep.
+            if loopWakeAt == wakeAt {
+                loopWakeAt = nil
+            }
+            guard slept else {
                 return
             }
 
@@ -230,11 +238,12 @@ public final class DashboardStore {
             if let due = nextRevisionPoll, current >= due {
                 nextRevisionPoll = current.addingTimeInterval(Self.pollInterval)
                 do {
+                    // `lastRevision` stays the snapshot's, so a change whose
+                    // read fails is read again at the next poll.
                     let revision = try await client.send(RevisionRequest(since: lastRevision)).revision
                     if let lastRevision, revision != lastRevision {
                         shouldRefresh = true
                     }
-                    self.lastRevision = revision
                     clearPollFailure()
                 } catch let error as APIError where error == .cancelled {
                     return
@@ -271,6 +280,21 @@ public final class DashboardStore {
             sleepTask = nil
         }
         return Task.isCancelled == false
+    }
+
+    /// The earliest of the loop's due times after `now`.
+    private func nextDueTime(after now: Date) -> Date? {
+        [nextRevisionPoll, nextRevalidation, transitionReloadAt]
+            .compactMap { $0 }
+            .filter { $0 > now }
+            .min()
+    }
+
+    /// Wakes the sleeping loop when a due time comes before the end of its
+    /// sleep, so that it sleeps again until the earliest one.
+    private func wakeLoopIfDueEarlier() {
+        guard let loopWakeAt, let due = nextDueTime(after: clock.now), due < loopWakeAt else { return }
+        wakeLoop()
     }
 
     private func wakeLoop() {
@@ -369,7 +393,7 @@ public final class DashboardStore {
         streamCooldownUntil = now.addingTimeInterval(cooldown)
         if nextRevisionPoll == nil {
             nextRevisionPoll = now.addingTimeInterval(Self.pollInterval)
-            wakeLoop()
+            wakeLoopIfDueEarlier()
         }
     }
 

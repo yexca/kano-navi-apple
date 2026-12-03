@@ -35,6 +35,14 @@ final class ManualRefreshClock: RefreshClock, Sendable {
         }
     }
 
+    /// Counts the sleepers that wait for `deadline`, for when more than one
+    /// task sleeps until the same time.
+    func sleeperCount(until deadline: Date) -> Int {
+        state.withLock { state in
+            state.waiters.count { abs($0.deadline.timeIntervalSince(deadline)) < 0.001 }
+        }
+    }
+
     func advance(by interval: TimeInterval) {
         advance(to: now.addingTimeInterval(interval))
     }

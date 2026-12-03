@@ -11,6 +11,7 @@ actor StubVideoTimelineLoader {
     private var pageResults: [VideoTimelineQuery: [Result<ArchivePage<Video>, APIError>]]
     private var gates: [VideoTimelineQuery: TestGate] = [:]
     private(set) var pageRequests: [VideoTimelineQuery] = []
+    private(set) var monthRequests = 0
 
     init(
         months: [Result<ArchiveMonthIndex, APIError>] = [],
@@ -21,7 +22,8 @@ actor StubVideoTimelineLoader {
     }
 
     func months() throws -> ArchiveMonthIndex {
-        try next(&monthResults)
+        monthRequests += 1
+        return try next(&monthResults)
     }
 
     func page(_ query: VideoTimelineQuery) async throws -> ArchivePage<Video> {

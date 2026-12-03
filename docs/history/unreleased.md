@@ -48,6 +48,8 @@
   link instead of keeping the whole board from loading.
 - Schedule and Coming Up stop reading a calendar listing that never ends
   and keep the saved copy instead of loading forever.
+- Live and upcoming entries change state on time when an update brings the
+  next change closer.
 
 </details>
 
@@ -75,6 +77,8 @@
   the account of Kano's that reposted it, instead of an Agency Post chip.
 - Posts reads the timeline again when a read that began before new data
   arrived, or a saved copy shown offline, left it behind.
+- Posts and Videos read again on their own once the app reaches the service
+  after a failed update or while showing a saved copy.
 
 </details>
 
@@ -152,5 +156,9 @@
   included; images may still come from the server's CDN.
 - Adding a server whose address redirects to another host fails the check:
   add the address the service answers on.
+- A board update that fails after the service reports a change is tried
+  again at the next check instead of a minute later.
+- A brief gateway error, such as a proxy's 502, retries live updates within
+  seconds instead of pausing them for five minutes.
 
 </details>

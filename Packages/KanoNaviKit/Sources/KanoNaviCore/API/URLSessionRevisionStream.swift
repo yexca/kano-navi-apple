@@ -40,7 +40,7 @@ public struct URLSessionRevisionStream: RevisionStreamSource {
                         throw RevisionStreamError.disconnected
                     }
                     guard http.statusCode == 200 else {
-                        throw RevisionStreamError.unavailable(retryAfter: Self.retryAfter(from: http))
+                        throw Self.error(for: http)
                     }
                     let contentType = http.value(forHTTPHeaderField: "Content-Type")?.lowercased() ?? ""
                     guard contentType.hasPrefix("text/event-stream") else {
@@ -99,6 +99,19 @@ public struct URLSessionRevisionStream: RevisionStreamSource {
         request.setValue("no-store", forHTTPHeaderField: "Cache-Control")
         request.setValue("identity", forHTTPHeaderField: "Accept-Encoding")
         return request
+    }
+
+    /// Why a response other than `200` opened no stream. A server error
+    /// other than `503`, such as a proxy's `502` or `504`, is a failed
+    /// connection, retried like one. `503` or a `Retry-After` turns the stream
+    /// off for a while, and any other status says the server offers none.
+    static func error(for response: HTTPURLResponse) -> RevisionStreamError {
+        let retryAfter = retryAfter(from: response)
+        let status = response.statusCode
+        if (500...599).contains(status), status != 503, retryAfter == nil {
+            return .disconnected
+        }
+        return .unavailable(retryAfter: retryAfter)
     }
 
     private static func retryAfter(from response: HTTPURLResponse) -> TimeInterval? {

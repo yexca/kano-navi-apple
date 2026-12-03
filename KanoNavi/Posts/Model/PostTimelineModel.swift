@@ -199,6 +199,19 @@ final class PostTimelineModel {
         await months
     }
 
+    /// Takes in that the app reached the service again, such as with a
+    /// dashboard read that succeeded: reads the timeline on screen again when
+    /// its last read failed or came from the cache, and the month index when
+    /// it has not loaded. A timeline that is current is not read.
+    func reloadAfterReconnect() async {
+        let key = key
+        async let months: Void = readIndex(onlyIfMissing: true)
+        if notice != nil {
+            await read(key)
+        }
+        await months
+    }
+
     /// Reads further pages while the timeline shows fewer than
     /// `minimumShown` posts, until it ends, a read fails or the task is
     /// cancelled.
