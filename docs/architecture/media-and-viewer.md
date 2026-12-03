@@ -41,7 +41,12 @@ against the selected server and, when known, the original pixel dimensions).
   BLOG) do not, fading in newly loaded images over a sized placeholder.
 - **States.** Missing server files (`404 media_not_found`) and non-image bodies
   display "Image unavailable"; failed fetches display a **Try Again** button.
-  Both keep the screen's provenance link beside the image.
+  Both keep the screen's provenance link beside the image. These states appear
+  only when nothing is drawn yet: when a picture is on screen (the size drawn
+  before a rotation or window resize, or a smaller copy from memory) and a
+  load at a new size fails, the picture stays without a status, and the new
+  size is tried again the next time the image appears or changes size
+  (`MediaImagePhase.afterFailedLoad`).
 - **Accessibility.** Images provide an explicit label or are marked decorative
   and hidden from VoiceOver; unavailable and failed states populate the
   accessibility value.
@@ -60,7 +65,8 @@ at the selected item.
   keys, and Previous/Next chrome buttons turn pages.
 - **Progressive loading.** Each page requests the `w` variant matching the
   viewer's screen width while displaying any smaller in-memory copy (such as the
-  list thumbnail) as an immediate placeholder.
+  list thumbnail) as an immediate placeholder. That copy stays when the larger
+  one fails to load.
 - **Captions.** The presenting screen supplies the caption below each image
   (title, credit, provenance link). The viewer always uses a dark appearance,
   and captions exceeding two fifths of the viewport scroll independently so the

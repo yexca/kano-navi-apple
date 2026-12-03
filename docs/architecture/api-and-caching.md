@@ -30,8 +30,11 @@ defines the exact JSON shapes and closed code sets.
   non-empty, falling back to English, Japanese, then Chinese (or Japanese,
   English, Chinese for LINE BLOG). Release titles, names, and upload fields are
   plain strings shown as written.
-- Relative media URLs (`/media/...`) resolve against the selected server's
-  origin ([Servers](servers.md)). Third-party
+- The service writes its media root-relative (`/media/...`, `/assets/...`).
+  These resolve under the selected server's address, its path included, as API
+  requests do, so a server behind a path prefix
+  ([Servers](servers.md#adding-a-server)) serves `<prefix>/media/...`; absolute
+  media URLs, such as a CDN's, are kept as sent. Third-party
   addresses (`sourceUrl`, `sourcePage`, `archiveUrl`, `watchUrl`, link `href`s,
   and X/YouTube/Bilibili pages) are never resolved against the service or
   fetched; they open via `openURL`. Watch pages for Works platform IDs are built

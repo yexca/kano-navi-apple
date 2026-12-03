@@ -52,7 +52,7 @@ flowchart LR
    dashboard SSE revision stream (falling back to 30-second revision polling on
    repeated errors or HTTP 503), revalidates once a minute, and reloads at
    `projection.nextTransitionAt`.
-4. Media files are loaded from the same service origin through
+4. Media files are loaded from the selected service's media routes through
    `MediaImageLoader`, resized via the service's `w` query parameter, decoded
    off the main actor, and cached on disk and in memory. External provenance
    links open in the system browser through `openURL` without being fetched by

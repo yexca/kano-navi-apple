@@ -30,7 +30,8 @@ person added in the order they were added, and the selected server's ID.
 host is lowercased, and a trailing slash is dropped. Another scheme, user info,
 a query, or a fragment is refused, so every server is HTTPS and the app needs no
 App Transport Security exception. A path is kept, for a service behind a path
-prefix.
+prefix: API requests and the service's root-relative media routes both resolve
+under it ([API and caching](api-and-caching.md)).
 
 Before adding the address, `ServerCheck.verify` reads `/api/dashboard?days=1`
 from it without caching. The address is added and selected only when the

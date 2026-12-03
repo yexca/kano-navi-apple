@@ -16,10 +16,11 @@ enum ArchiveFixtures {
         try JSONDecoder.kanoNavi().decode(type, from: Data(json.utf8))
     }
 
-    /// A client answering each path in `routes` with its fixture and anything
-    /// else with 404 `{"error":"not_found"}`.
+    /// A client of the server at `baseURL` answering each path in `routes`
+    /// with its fixture and anything else with 404 `{"error":"not_found"}`.
     static func client(
-        _ routes: [String: String], cache: any ResponseCache = MemoryResponseCache()
+        _ routes: [String: String], baseURL: URL = ArchiveFixtures.baseURL,
+        cache: any ResponseCache = MemoryResponseCache()
     ) throws -> APIClient {
         var bodies = [String: Data]()
         for (path, name) in routes {

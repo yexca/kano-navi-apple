@@ -120,5 +120,10 @@
 - On iPad, each Kano Navi window keeps its own tab and screen, and every
   window on screen keeps updating while another goes to Slide Over or the
   background.
+- A server added with a path, such as example.com/kano, shows its images
+  and videos.
+- An image already on screen stays when a sharper copy of it cannot be
+  loaded, such as after rotating or resizing a window or in the image
+  viewer, instead of turning into Try Again.
 
 </details>

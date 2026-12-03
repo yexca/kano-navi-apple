@@ -14,4 +14,18 @@ nonisolated enum MediaImagePhase {
     var image: CGImage? {
         if case .loaded(let image) = self { image } else { nil }
     }
+
+    /// What to draw after a load fails with `error`. A picture already on
+    /// screen, such as a smaller copy while a larger size loads, stays:
+    /// the larger size is tried again the next time the image appears or
+    /// changes size. With nothing on screen the failure shows.
+    func afterFailedLoad(_ error: MediaImageError) -> MediaImagePhase {
+        if image != nil {
+            return self
+        }
+        return switch error {
+        case .unavailable: .unavailable
+        case .failed: .failed
+        }
+    }
 }

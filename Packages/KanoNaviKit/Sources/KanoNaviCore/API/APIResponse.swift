@@ -15,10 +15,26 @@ extension APIResponse {
     public func resolvingMedia(against _: URL) -> Self { self }
 }
 
+/// A media address from a response, made absolute against the server's
+/// base URL.
+///
+/// - An absolute address is returned as it is.
+/// - The service writes its own routes root-relative (`/media/…`,
+///   `/assets/…`), relative to where it is served. They resolve under the
+///   base URL's path, as API requests do, so a server behind a path prefix
+///   (`https://example.com/kano`) serves `/kano/media/…`.
 func resolveKanoMediaURL(_ value: URL?, against baseURL: URL) -> URL? {
     guard let value else { return nil }
     guard value.scheme == nil else { return value }
-    return URL(string: value.absoluteString, relativeTo: baseURL)?.absoluteURL
+    let relative = value.absoluteString
+    guard relative.hasPrefix("/"), relative.hasPrefix("//") == false else {
+        return URL(string: relative, relativeTo: baseURL)?.absoluteURL
+    }
+    var basePath = baseURL.path(percentEncoded: true)
+    while basePath.hasSuffix("/") {
+        basePath.removeLast()
+    }
+    return URL(string: basePath + relative, relativeTo: baseURL)?.absoluteURL
 }
 
 /// An `accountAvatars` map with its relative media paths resolved against

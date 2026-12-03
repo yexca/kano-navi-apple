@@ -24,7 +24,8 @@ import SwiftUI
 ///   One that has to load fades in over a placeholder of its final size.
 /// - **States.** A file the server does not have (404 `media_not_found`) or
 ///   cannot be read draws "Image unavailable"; a failed fetch draws a Try
-///   Again button. The caller adds the provenance link beside it.
+///   Again button. The caller adds the provenance link beside it. A picture
+///   already drawn stays when a larger size of it fails.
 /// - **Accessibility.** Pass `label` for an image that carries meaning, or
 ///   use `init(decorative:)` to hide it from VoiceOver.
 struct MediaImage: View {
@@ -160,10 +161,8 @@ struct MediaImage: View {
             withAnimation(.easeOut(duration: 0.15)) {
                 phase = .loaded(image)
             }
-        } catch MediaImageError.unavailable {
-            phase = .unavailable
-        } catch is MediaImageError {
-            phase = .failed
+        } catch let error as MediaImageError {
+            phase = phase.afterFailedLoad(error)
         } catch {
             // Cancelled: the view went away or its size changed.
         }
