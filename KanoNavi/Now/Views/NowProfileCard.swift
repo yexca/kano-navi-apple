@@ -287,7 +287,9 @@ struct NowProfileCard: View {
                 }
                 .accessibilityLabel(Text(.Now.profileXAccount(account.handle)))
             }
-            logoLink(to: profile.youtubeURL, title: .Now.sourceYouTube, logo: .youtube)
+            if let url = profile.youtubeURL {
+                logoLink(to: url, title: .Now.sourceYouTube, logo: .youtube)
+            }
             if let url = profile.bilibiliURL {
                 logoLink(to: url, title: .Now.sourceBilibili, logo: .bilibili)
             }

@@ -55,7 +55,7 @@ struct LineBlogLinkTargetTests {
     @Test func articleAddressIsNotAWebAddress() {
         let url = LineBlogLinkTarget.article(id: "2002").url
 
-        #expect(LineBlogLinkTarget.outsideURL(url) == nil, "an in-app link is never handed to the system")
+        #expect(OutsideURL.web(url) == nil, "an in-app link is never handed to the system")
     }
 
     @Test(arguments: [

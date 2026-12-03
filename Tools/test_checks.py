@@ -4,7 +4,9 @@ build configuration contract they cannot see."""
 
 from __future__ import annotations
 
+import contextlib
 import importlib.util
+import io
 import re
 import tempfile
 import unittest
@@ -90,6 +92,57 @@ class SensitiveCheckTests(unittest.TestCase):
                 "non-documentation IPv4 address",
             ],
         )
+
+    def test_scan_line_reads_hosts_spelled_the_xcconfig_way(self) -> None:
+        # `//` starts an xcconfig comment, so a setting writes `https:/$()/example.com`.
+        approved = {"kano.fans": "API"}
+        separator = "".join([":/", "$()", "/"])
+
+        allowed: list = []
+        check_sensitive.scan_line("Base.xcconfig", 1, f"API = https{separator}kano.fans", allowed, approved)
+        check_sensitive.scan_line("Base.xcconfig", 2, f"API = https{separator}localhost:8443", allowed, approved)
+        self.assertEqual(allowed, [])
+
+        unknown: list = []
+        check_sensitive.scan_line("Base.xcconfig", 1, f"API = https{separator}private.fan", unknown, approved)
+        self.assertEqual([item.kind for item in unknown], ["non-approved service URL"])
+
+    def test_scan_line_reads_websocket_hosts(self) -> None:
+        approved = {"kano.fans": "API"}
+
+        allowed: list = []
+        check_sensitive.scan_line("a.swift", 1, 'let u = "wss://kano.fans/socket"', allowed, approved)
+        check_sensitive.scan_line("a.swift", 2, 'let u = "ws://localhost:8080/socket"', allowed, approved)
+        self.assertEqual(allowed, [])
+
+        unknown: list = []
+        for line_no, scheme in enumerate(["wss", "ws", "WSS"], start=1):
+            url = "".join([scheme, "://private.fan/socket"])
+            check_sensitive.scan_line("a.swift", line_no, f'let u = "{url}"', unknown, approved)
+        self.assertEqual([item.line for item in unknown], [1, 2, 3])
+        self.assertEqual({item.kind for item in unknown}, {"non-approved service URL"})
+
+    def test_run_sensitive_check_scans_every_line_of_every_file(self) -> None:
+        unknown_url = "".join(["https", "://private.fan/endpoint"])
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            (root / "Tools").mkdir()
+            (root / "Tools" / "privacy-allowlist.json").write_text(
+                '{"version": 1, "hosts": []}', encoding="utf-8"
+            )
+            (root / "Clean.swift").write_text('let u = "https://example.com"\n', encoding="utf-8")
+            (root / "Leak.swift").write_text(f'// first line\nlet u = "{unknown_url}"\n', encoding="utf-8")
+
+            files = check_sensitive.repository_files(root)
+            stderr = io.StringIO()
+            stdout = io.StringIO()
+            with contextlib.redirect_stderr(stderr), contextlib.redirect_stdout(stdout):
+                status = check_sensitive.run_sensitive_check(root)
+
+        self.assertIn("Leak.swift", files)
+        self.assertEqual(status, 1)
+        self.assertIn("- Leak.swift:2: non-approved service URL", stderr.getvalue())
+        self.assertNotIn("Clean.swift", stderr.getvalue())
 
     def test_sensitive_paths(self) -> None:
         self.assertTrue(check_sensitive.is_sensitive_path("Config/Local.xcconfig"))

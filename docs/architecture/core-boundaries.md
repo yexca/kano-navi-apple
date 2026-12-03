@@ -17,7 +17,9 @@ native layout and does not mirror the web board page by page.
 - **Japan time.** Event times appear in `Asia/Tokyo` and are labelled JST; date
   ranges, calendar days, and "today" are Japan dates.
 - **Public API boundary.** The app reads only the selected Kano Navi HTTPS
-  service ([Servers](servers.md)) and the media routes it serves. It never fetches X, YouTube,
+  service ([Servers](servers.md)) and the media it names: its media routes, or
+  HTTPS addresses on a CDN host ([API and caching](api-and-caching.md#api-contract)).
+  It never fetches X, YouTube,
   Bilibili, shops, LINE BLOG captures, or model providers directly, and never
   calls `/admin` or `/mcp` control endpoints.
 
@@ -39,7 +41,7 @@ native layout and does not mirror the web board page by page.
    and exposes the typed `APIError` for a one-line notice with **Try Again**.
 5. External URLs (`sourceUrl`, `sourcePage`, `archiveUrl`, `watchUrl`, link
    `href`s, X/YouTube/Bilibili pages) open in the system browser via `openURL`
-   and are never fetched by the app.
+   when they are web addresses, and are never fetched by the app.
 
 ## Extension Points
 

@@ -13,6 +13,6 @@ extension WorksRecentUpload {
     var pageLinks: [NowLink] {
         let own = NowLink.page(on: EventPlatform(videoSource: source.rawValue), url: url)
         let others = alternates.map { NowLink.page(on: EventPlatform(videoSource: $0.source), url: $0.url) }
-        return ([own] + others).uniqued(by: \.url)
+        return ([own] + others).compactMap(\.self).uniqued(by: \.url)
     }
 }

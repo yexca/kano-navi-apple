@@ -166,7 +166,7 @@ struct ScheduleEventDetailView: View {
     // MARK: Platforms
 
     private var links: [(platform: EventPlatform, url: URL)] {
-        (event.links ?? []).compactMap { link in link.url.map { (link.platform, $0) } }
+        event.platformPages
     }
 
     @ViewBuilder
@@ -208,7 +208,7 @@ struct ScheduleEventDetailView: View {
             } else {
                 Label(.Schedule.autoDetected, systemImage: "wand.and.sparkles")
             }
-            if let url = event.url {
+            if let url = event.announcementURL {
                 Button {
                     openURL(url)
                 } label: {

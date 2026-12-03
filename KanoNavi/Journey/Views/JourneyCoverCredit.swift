@@ -2,13 +2,13 @@ import KanoNaviCore
 import SwiftUI
 
 /// Who scanned or gave a release cover, linking their page when the data
-/// names one.
+/// names one that is a web address.
 struct JourneyCoverCredit: View {
     let credit: WorksImageCredit?
 
     var body: some View {
         if let text = JourneyLabels.coverCredit(credit) {
-            if let url = credit?.url {
+            if let url = OutsideURL.web(credit?.url) {
                 Link(destination: url) {
                     Text(text)
                 }

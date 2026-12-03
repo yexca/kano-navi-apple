@@ -19,10 +19,13 @@ nonisolated struct WorksUploadLink: Equatable, Identifiable, Sendable {
     /// order, each page once: an ID the record lists twice, such as a
     /// YouTube video that is also among the members-only ones, keeps its
     /// first place. `isGone` says whether the stored data marks a page as
-    /// removed or private.
+    /// removed or private. The pages are built from IDs on fixed HTTPS
+    /// hosts; any that is not a web address (`OutsideURL`) is left out all
+    /// the same.
     static func links(
         of ids: PlatformVideoIDs, isGone: (PlatformVideoLink) -> Bool = { _ in false }
     ) -> [WorksUploadLink] {
-        ids.links.uniqued(by: \.url).map { WorksUploadLink($0, isGone: isGone($0)) }
+        ids.links.uniqued(by: \.url).filter { OutsideURL.web($0.url) != nil }
+            .map { WorksUploadLink($0, isGone: isGone($0)) }
     }
 }

@@ -3,8 +3,9 @@ import KanoNaviCore
 import SwiftUI
 
 /// The status a post quotes, nested in the post: its author, time, text in
-/// the content language and images, with a button to open it. An unavailable
-/// quote says so and still links to where it was.
+/// the content language and images, with a button to open it when its
+/// address is a web page. An unavailable quote says so and still links to
+/// where it was.
 struct PostQuoteView: View {
     let quote: PostQuoteCard
     /// Opens the viewer over the quote's images.
@@ -30,15 +31,19 @@ struct PostQuoteView: View {
                 }
                 PostImageGrid(gallery: quote.gallery, limit: 2, open: openImage)
             }
-            Button(action: open) {
-                Label {
-                    Text(quote.isBilibili ? .Posts.openQuoteBilibili : .Posts.openQuote)
-                } icon: {
-                    Image(systemName: "arrow.up.right.square")
+            if let url = quote.url {
+                Button {
+                    openURL(url)
+                } label: {
+                    Label {
+                        Text(quote.isBilibili ? .Posts.openQuoteBilibili : .Posts.openQuote)
+                    } icon: {
+                        Image(systemName: "arrow.up.right.square")
+                    }
                 }
+                .buttonStyle(.compactLink)
+                .font(.subheadline)
             }
-            .buttonStyle(.compactLink)
-            .font(.subheadline)
         }
         .padding(12)
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -47,9 +52,5 @@ struct PostQuoteView: View {
             RoundedRectangle(cornerRadius: 12)
                 .strokeBorder(.separator)
         }
-    }
-
-    private func open() {
-        openURL(quote.url)
     }
 }

@@ -6,8 +6,10 @@ loader and viewer in `KanoNavi/Shared/Media/`.
 
 ## Images
 
-`MediaImage` renders a file from a `MediaImageSource` (an absolute URL resolved
-against the selected server and, when known, the original pixel dimensions).
+`MediaImage` renders a file from a `MediaImageSource` (an absolute URL and,
+when known, the original pixel dimensions). The URL is the server's media route
+resolved against the selected server, or the absolute CDN address the service
+sent ([API and caching](api-and-caching.md#api-contract)).
 
 - **Shape.** A fitted image reserves the width offered and the height implied by
   its original aspect ratio before loading so lists do not jump; without known
@@ -23,6 +25,11 @@ against the selected server and, when known, the original pixel dimensions).
   `w`. Because video covers omit pixel dimensions in the API, the video timeline
   treats them as 1920 × 1080 and requests the covering `w` variant (the server
   falls back to the original if smaller).
+- **HTTPS only.** `MediaImageDownload` fetches only an `https` address, and
+  follows a redirect only to another `https` address, on any host
+  (`RedirectPolicy.anyHTTPS`), since a CDN may redirect again. An address that
+  is not HTTPS, or a redirect to one, is never followed and shows "Image
+  unavailable".
 - **Loading and caching.** `MediaImageLoader` is an actor injected via the
   environment. It fetches through a dedicated `URLSession` backed by a 512 MB
   disk `URLCache` in the caches directory (archive assets are immutable and

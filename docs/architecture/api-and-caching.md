@@ -42,12 +42,19 @@ defines the exact JSON shapes and closed code sets.
 - The service writes its media root-relative (`/media/...`, `/assets/...`).
   These resolve under the selected server's address, its path included, as API
   requests do, so a server behind a path prefix
-  ([Servers](servers.md#adding-a-server)) serves `<prefix>/media/...`; absolute
-  media URLs, such as a CDN's, are kept as sent. Third-party
-  addresses (`sourceUrl`, `sourcePage`, `archiveUrl`, `watchUrl`, link `href`s,
-  and X/YouTube/Bilibili pages) are never resolved against the service or
-  fetched; they open via `openURL`. Watch pages for Works platform IDs are built
-  in-app (`PlatformVideoIDs`) to match the web board.
+  ([Servers](servers.md#adding-a-server)) serves `<prefix>/media/...`. A
+  service with a CDN writes absolute media URLs on the CDN's host instead; these
+  are kept as sent, so media may come from a host other than the server's and
+  loads over HTTPS only ([Media and viewer](media-and-viewer.md#images)).
+- Third-party addresses (`sourceUrl`, `sourcePage`, `archiveUrl`, `watchUrl`,
+  link `href`s, post and store pages, and X/YouTube/Bilibili pages) are never
+  resolved against the service or fetched; they open via `openURL`. Each one
+  passes `OutsideURL` first, which keeps only an `http` or `https` address with
+  a host: any other scheme a server sends (`tel:`, the app's own `kanonavi:`
+  routes, another app's) gets no link or button. Watch pages for Works platform
+  IDs are built in-app (`PlatformVideoIDs`) to match the web board. Addresses
+  the app writes itself (settings, mail, calendar subscriptions) do not pass
+  through `OutsideURL`.
 - `/api/health`'s `lastSync.message` is never displayed; only `status` is used.
 
 Endpoints read by the app and widgets:
@@ -75,6 +82,13 @@ ETags alone.
   the answer replaces the entry, and a second `304` fails as
   `http(status: 304)`. Failures map to typed `APIError` values (`offline`,
   `http(status)`, `decoding`, `incompatible`, `cancelled`).
+- API requests and the revision stream follow a redirect only to an HTTPS
+  address on the same host and port as the request (`RedirectPolicy.sameServer`,
+  applied by `RedirectGuard` in `URLSessionTransport` and
+  `URLSessionRevisionStream`). The app reads API data from the selected server
+  alone, so a redirect to another host or to plain HTTP is not followed: the
+  request ends with the redirect response, an `http(status)` failure that keeps
+  the last good data on screen.
 - `FileResponseCache` stores raw JSON bodies, ETags, and fetch timestamps in
   the caches directory (one JSON file per request); unreadable files are
   removed. `ResponseCache.loadImmediately(key:)` and

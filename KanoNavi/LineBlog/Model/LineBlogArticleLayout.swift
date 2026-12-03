@@ -61,13 +61,15 @@ nonisolated struct LineBlogArticleLayout: Hashable, Sendable {
             case .rule:
                 return .rule
             case .video(let media):
-                return .video(LineBlogVideoEmbed(file: media.url, cover: nil, watchURL: nil, archiveURL: nil))
+                return .video(
+                    LineBlogVideoEmbed(file: Self.file(media.url), cover: nil, watchURL: nil, archiveURL: nil)
+                )
             case .youtube(let youtube):
                 return .video(
                     LineBlogVideoEmbed(
-                        file: youtube.video?.url, cover: youtube.cover.map(Self.source),
-                        watchURL: LineBlogLinkTarget.outsideURL(youtube.watchURL),
-                        archiveURL: LineBlogLinkTarget.outsideURL(youtube.archiveURL)))
+                        file: Self.file(youtube.video?.url), cover: youtube.cover.map(Self.source),
+                        watchURL: OutsideURL.web(youtube.watchURL),
+                        archiveURL: OutsideURL.web(youtube.archiveURL)))
             case .card(let card):
                 return .card(Self.card(card))
             case .unknown:
@@ -163,15 +165,15 @@ nonisolated struct LineBlogArticleLayout: Hashable, Sendable {
             guard let media = image.image else {
                 return .uncaptured(
                     LineBlogUncapturedPicture(
-                        alt: image.alt, remoteURL: LineBlogLinkTarget.outsideURL(image.remoteURL)))
+                        alt: image.alt, remoteURL: OutsideURL.web(image.remoteURL)))
             }
-            var page = LineBlogLinkTarget.outsideURL(image.href)
+            var page = OutsideURL.web(image.href)
             if page == nil, case .outside(let url)? = link {
                 page = url
             }
             let picture = LineBlogPicture(
                 id: pictures.count, source: Self.source(media), alt: image.alt, recovery: image.recovery,
-                sourceURL: LineBlogLinkTarget.outsideURL(image.sourceURL), link: page)
+                sourceURL: OutsideURL.web(image.sourceURL), link: page)
             pictures.append(picture)
             return .picture(picture)
         }
@@ -188,11 +190,17 @@ nonisolated struct LineBlogArticleLayout: Hashable, Sendable {
             return LineBlogLinkCard(
                 title: card.title, description: description,
                 image: card.image?.image.map(Self.source), target: target, host: host,
-                archiveURL: LineBlogLinkTarget.outsideURL(card.archiveURL))
+                archiveURL: OutsideURL.web(card.archiveURL))
         }
 
         private static func source(_ media: LineBlogMedia) -> MediaImageSource {
             MediaImageSource(url: media.url, width: media.width, height: media.height)
+        }
+
+        /// A video file the player may open: an HTTPS address, as media
+        /// images are fetched. Any other address shows as no copy.
+        private static func file(_ url: URL?) -> URL? {
+            url.flatMap { RedirectPolicy.isHTTPS($0) ? $0 : nil }
         }
     }
 }

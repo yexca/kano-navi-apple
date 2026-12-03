@@ -27,11 +27,13 @@ struct JourneyMilestoneLinks: View {
             // A milestone may list one address under two labels, so the
             // links are keyed by their place in the milestone's fixed list.
             ForEach(milestone.links.enumerated(), id: \.offset) { _, link in
-                Link(destination: link.url) {
-                    Label {
-                        Text(JourneyLabels.link(link.label))
-                    } icon: {
-                        Image(systemName: "arrow.up.right.square")
+                if let url = OutsideURL.web(link.url) {
+                    Link(destination: url) {
+                        Label {
+                            Text(JourneyLabels.link(link.label))
+                        } icon: {
+                            Image(systemName: "arrow.up.right.square")
+                        }
                     }
                 }
             }

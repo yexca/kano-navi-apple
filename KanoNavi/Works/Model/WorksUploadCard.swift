@@ -29,7 +29,8 @@ nonisolated struct WorksUploadCard: Equatable, Identifiable, Sendable {
     /// The Japan date it came out; `nil` for a newer video without a time.
     let date: JapanDate?
     let cover: WorksUploadCover?
-    /// The page a tap opens; `nil` when nothing is left to watch.
+    /// The page a tap opens; `nil` when nothing is left to watch or the
+    /// address is not a web page (`OutsideURL`).
     let watch: WatchPage?
 
     var id: String {
@@ -64,7 +65,9 @@ nonisolated struct WorksUploadCard: Equatable, Identifiable, Sendable {
         translations = video.translations
         date = video.publishedAt.map(JapanDate.date(from:))
         cover = video.cover
-        watch = WatchPage(url: video.url, platform: VideoPlatform(rawValue: video.source.rawValue))
+        watch = OutsideURL.web(video.url).map {
+            WatchPage(url: $0, platform: VideoPlatform(rawValue: video.source.rawValue))
+        }
     }
 
     /// Every upload newest first: the stored videos newer than the

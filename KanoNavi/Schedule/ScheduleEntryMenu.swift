@@ -13,18 +13,18 @@ struct ScheduleEntryMenu: View {
 
     var body: some View {
         Button(.Schedule.showDetails, systemImage: "info.circle", action: showDetails)
-        let links = (event.links ?? []).compactMap { link in link.url.map { (link.platform, $0) } }
+        let links = event.platformPages
         if links.isEmpty == false {
             Divider()
             ForEach(links.enumerated(), id: \.offset) { _, link in
                 Button {
-                    openURL(link.1)
+                    openURL(link.url)
                 } label: {
-                    PlatformMark(platform: link.0)
+                    PlatformMark(platform: link.platform)
                 }
             }
         }
-        if let url = event.url {
+        if let url = event.announcementURL {
             Divider()
             Button(.Schedule.openOriginal, systemImage: "arrow.up.right.square") {
                 openURL(url)

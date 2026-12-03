@@ -47,10 +47,10 @@ struct LineBlogArticleFooter: View {
                 Text(.LineBlog.sources)
                     .font(.subheadline.weight(.semibold))
                     .accessibilityAddTraits(.isHeader)
-                if let url = LineBlogLinkTarget.outsideURL(response.post.url) {
+                if let url = OutsideURL.web(response.post.url) {
                     LineBlogProvenanceLink(title: .LineBlog.originalAddress, url: url)
                 }
-                if let url = LineBlogLinkTarget.outsideURL(response.post.archiveURL) {
+                if let url = OutsideURL.web(response.post.archiveURL) {
                     LineBlogProvenanceLink(title: .LineBlog.archivedCapture, url: url)
                 }
             }

@@ -21,6 +21,19 @@ nonisolated final class StubMediaProtocol: URLProtocol {
             client?.urlProtocolDidFinishLoading(self)
         case .failure(let code):
             client?.urlProtocol(self, didFailWithError: URLError(code))
+        case .redirect(let target):
+            // A refused redirect ends the task with this response.
+            guard let url = request.url,
+                let response = HTTPURLResponse(
+                    url: url, statusCode: 302, httpVersion: "HTTP/1.1",
+                    headerFields: ["Location": target.absoluteString])
+            else {
+                client?.urlProtocol(self, didFailWithError: URLError(.badServerResponse))
+                return
+            }
+            client?.urlProtocol(self, wasRedirectedTo: URLRequest(url: target), redirectResponse: response)
+            client?.urlProtocol(self, didReceive: response, cacheStoragePolicy: .notAllowed)
+            client?.urlProtocolDidFinishLoading(self)
         }
     }
 

@@ -52,11 +52,11 @@ flowchart LR
    dashboard SSE revision stream (falling back to 30-second revision polling on
    repeated errors or HTTP 503), revalidates once a minute, and reloads at
    `projection.nextTransitionAt`.
-4. Media files are loaded from the selected service's media routes through
-   `MediaImageLoader`, resized via the service's `w` query parameter, decoded
-   off the main actor, and cached on disk and in memory. External provenance
-   links open in the system browser through `openURL` without being fetched by
-   the app.
+4. Media files are loaded over HTTPS from the selected service's media routes,
+   or from the CDN addresses it names, through `MediaImageLoader`, resized via
+   the service's `w` query parameter, decoded off the main actor, and cached on
+   disk and in memory. External provenance links that are web addresses open in
+   the system browser through `openURL` without being fetched by the app.
 5. When notifications are enabled, background refresh tasks and foreground
    snapshots update the on-device baseline in `FileNotificationStateStore` and
    schedule local alerts and upcoming calendar reminders through

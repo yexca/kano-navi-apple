@@ -95,7 +95,9 @@ Recovered 2015–2019 LINE BLOG archive across three `DocumentModel` screens:
     pictures keep original addresses without opening the viewer.
   - *Quotes, rules, link cards, and videos:* Link cards push `articleId` or open
     outside alongside archived capture links. Embedded videos with archived
-    copies play inline via AVKit (same-host stream, sound enabled even with
+    copies play inline via AVKit (an HTTPS media address on the server or its
+    CDN; any other address shows as no copy, and App Transport Security keeps
+    redirects on HTTPS; sound enabled even with
     ring switch off, pausing when scrolled off-screen or when another video
     starts, deactivating the audio session off the main actor 0.4 s after
     playback ends on iOS). Checks system VP9/AV1 decoding support (VP9

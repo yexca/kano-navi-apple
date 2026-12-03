@@ -4,7 +4,8 @@ import SwiftUI
 
 /// The button that opens a post on its platform: the X logo alone, since it
 /// is X's name, or the Bilibili logo with the name unless `showsName` is
-/// `false`. VoiceOver reads the platform's name either way.
+/// `false`. VoiceOver reads the platform's name either way. A post without
+/// a web address has no button.
 struct PostOpenButton: View {
     let card: PostCard
     var showsName = true
@@ -12,7 +13,15 @@ struct PostOpenButton: View {
     @Environment(\.openURL) private var openURL
 
     var body: some View {
-        Button(action: open) {
+        if let url = card.url {
+            button(opening: url)
+        }
+    }
+
+    private func button(opening url: URL) -> some View {
+        Button {
+            openURL(url)
+        } label: {
             if card.isBilibili {
                 let label = Label {
                     Text(DisplayCodeLabels.platform(.bilibili))
@@ -35,9 +44,5 @@ struct PostOpenButton: View {
         }
         .buttonStyle(.postOpen)
         .font(.subheadline)
-    }
-
-    private func open() {
-        openURL(card.url)
     }
 }

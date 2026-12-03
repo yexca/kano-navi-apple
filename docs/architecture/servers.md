@@ -36,7 +36,11 @@ under it ([API and caching](api-and-caching.md)).
 Before adding the address, `ServerCheck.verify` reads `/api/dashboard?days=1`
 from it without caching. The address is added and selected only when the
 dashboard decodes with `projection.version` `1`; no response is reported as
-unreachable and any other response as incompatible.
+unreachable and any other response as incompatible. The read follows a
+redirect only on the same host, as every API request does
+([API and caching](api-and-caching.md#networking-caching-and-refresh)), so an
+address that redirects to another host is incompatible: the person adds the
+address the service answers on.
 
 ## Switching
 

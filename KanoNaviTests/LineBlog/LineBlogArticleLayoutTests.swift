@@ -248,6 +248,22 @@ struct LineBlogArticleLayoutTests {
                         archiveURL: nil)))
     }
 
+    /// The player opens only an HTTPS file; anything else shows as no copy.
+    @Test(arguments: ["http://cdn.example.org/clip.mp4", "kanonavi://schedule", "file:///tmp/clip.mp4"])
+    func videoFileThatIsNotHTTPSIsNotPlayed(address: String) throws {
+        let file: Fixtures.JSON = [
+            "url": address, "width": NSNull(), "height": NSNull(), "mimeType": "video/mp4",
+        ]
+        var youtube = Fixtures.youtube(id: "abc")
+        youtube["video"] = file
+        let layout = try Fixtures.layout(["type": "video", "video": file], youtube)
+        let files = layout.blocks.map { block in
+            if case .video(let video) = block.content { video.file } else { URL?.none }
+        }
+
+        #expect(files == [nil, nil])
+    }
+
     @Test func cardLeadsToAnArticleInTheAppOrToAPageOutside() throws {
         let layout = try Fixtures.layout(
             Fixtures.card(

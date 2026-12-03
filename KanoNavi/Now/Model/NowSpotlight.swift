@@ -47,7 +47,7 @@ extension NowSpotlight {
                 startsOn: nil,
                 timePrecision: nil,
                 thumbnailURL: nil,
-                links: [.page(on: live.platform, url: live.url, isLive: true)],
+                links: [NowLink.page(on: live.platform, url: live.url, isLive: true)].compactMap(\.self),
                 eventID: nil,
                 videoID: nil
             )
@@ -138,7 +138,7 @@ extension NowSpotlight {
     /// An entry's platform links in API order, then its announcement when no
     /// platform link is that page.
     static func links(event: ScheduleEvent) -> [NowLink] {
-        var result: [NowLink] = []
+        var result: [NowLink?] = []
         for link in event.links ?? [] {
             guard let url = link.url else { continue }
             result.append(.page(on: link.platform, url: url, isLive: link.liveStatus == .live))
@@ -146,15 +146,16 @@ extension NowSpotlight {
         if let url = event.liveURL {
             result.append(.page(on: .bilibili, url: url, isLive: event.liveStatus == .live))
         }
-        if let url = event.url, result.contains(where: { $0.url == url }) == false {
-            result.append(NowLink(destination: .announcement, url: url, isLive: false))
+        if let url = event.url, result.contains(where: { $0?.url == url }) == false {
+            result.append(.announcement(url))
         }
         return unique(result)
     }
 
-    private static func unique(_ links: [NowLink]) -> [NowLink] {
+    /// The links that are web addresses, each address once.
+    private static func unique(_ links: [NowLink?]) -> [NowLink] {
         var seen = Set<URL>()
-        return links.filter { seen.insert($0.url).inserted }
+        return links.compactMap(\.self).filter { seen.insert($0.url).inserted }
     }
 }
 

@@ -40,7 +40,7 @@ struct VideoCard: Equatable, Identifiable {
         let alternates = (video.alternates ?? []).map { alternate in
             NowLink.page(on: EventPlatform(videoSource: alternate.source), url: alternate.url)
         }
-        links = [own] + alternates.filter { $0.url != video.url }
+        links = [own].compactMap(\.self) + alternates.compactMap(\.self).filter { $0.url != video.url }
         kind = VideoShelfKind(video: video)
         durationSeconds = video.durationSeconds
     }

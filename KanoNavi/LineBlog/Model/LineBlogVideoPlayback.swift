@@ -1,4 +1,5 @@
 import AVFoundation
+import KanoNaviCore
 import Observation
 import VideoToolbox
 
@@ -38,9 +39,15 @@ final class LineBlogVideoPlayback: LineBlogVideoPlayer {
 
     /// Opens the file, sizes the player from its video track and plays.
     /// A file whose picture this device cannot decode fails, as one that
-    /// cannot be opened does.
+    /// cannot be opened does, and so does an address that is not HTTPS.
+    /// App Transport Security, which the app never relaxes, keeps every
+    /// redirect of the stream on HTTPS too.
     func play(_ url: URL, with coordinator: LineBlogVideoCoordinator) async {
         guard phase == .poster || phase == .failed else { return }
+        guard RedirectPolicy.isHTTPS(url) else {
+            phase = .failed
+            return
+        }
         attempt += 1
         let attempt = attempt
         phase = .preparing

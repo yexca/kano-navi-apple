@@ -4,7 +4,7 @@ import SwiftUI
 
 /// What the viewer shows under a post image: its description when it has
 /// one, and the button that opens the post, which for a video's or GIF's
-/// still plays it on X.
+/// still plays it on X. A post without a web address has no button.
 struct PostImageCaption: View {
     let image: PostImage
     let gallery: PostGallery
@@ -17,15 +17,19 @@ struct PostImageCaption: View {
                 Text(verbatim: alt)
                     .font(.subheadline)
             }
-            Button(action: open) {
-                Label {
-                    Text(title)
-                } icon: {
-                    icon
+            if let url = gallery.url {
+                Button {
+                    openURL(url)
+                } label: {
+                    Label {
+                        Text(title)
+                    } icon: {
+                        icon
+                    }
                 }
+                .buttonStyle(.compactLink)
+                .font(.subheadline)
             }
-            .buttonStyle(.compactLink)
-            .font(.subheadline)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
     }
@@ -47,9 +51,5 @@ struct PostImageCaption: View {
         } else {
             PlatformLogo.x.image
         }
-    }
-
-    private func open() {
-        openURL(gallery.url)
     }
 }

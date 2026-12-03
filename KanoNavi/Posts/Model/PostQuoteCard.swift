@@ -15,7 +15,9 @@ struct PostQuoteCard: Equatable {
     var publishedAt: Date?
     var text: NowContentText?
     var images: [PostImage]
-    var url: URL
+    /// The quoted post on its platform, or `nil` when its address is not a
+    /// web page.
+    var url: URL?
 
     init(quote: PostQuote, isBilibili: Bool) {
         isUnavailable = quote.unavailable
@@ -37,7 +39,7 @@ struct PostQuoteCard: Equatable {
                 : NowContentText(text, sourceLanguage: quote.sourceLanguage, translations: quote.translations)
         }
         images = quote.unavailable ? [] : PostImage.ready(quote.media)
-        url = quote.url
+        url = OutsideURL.web(quote.url)
     }
 
     /// The quote's images, for the viewer.

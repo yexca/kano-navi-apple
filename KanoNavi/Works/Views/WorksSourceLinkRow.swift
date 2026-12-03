@@ -1,6 +1,7 @@
 import SwiftUI
 
-/// The page a record follows; it opens in the browser.
+/// The page a record follows; it opens in the browser. The caller passes
+/// only a web address (`OutsideURL`).
 struct WorksSourceLinkRow: View {
     let url: URL
 

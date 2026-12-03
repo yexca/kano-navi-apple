@@ -135,6 +135,31 @@ struct MediaImageLoaderTests {
         #expect(server.requests(to: url).isEmpty)
     }
 
+    /// A server may hand out media on a CDN host, which may redirect again.
+    @Test func redirectToAnotherHTTPSHostIsFollowed() async throws {
+        let url = F.uniqueURL()
+        let cdn = try #require(URL(string: "https://cdn.example.org/media/\(UUID().uuidString).png"))
+        server.stub(url, .redirect(to: cdn))
+        server.stub(cdn, .response(status: 200, body: F.png(width: 64, height: 64)))
+
+        let image = try await loader().image(for: F.request(url))
+
+        #expect(image.width == 64)
+        #expect(server.requests(to: cdn).count == 1)
+    }
+
+    @Test func redirectToAPlainAddressIsNeverFollowed() async throws {
+        let url = F.uniqueURL()
+        let plain = try #require(URL(string: "http://cdn.example.org/media/\(UUID().uuidString).png"))
+        server.stub(url, .redirect(to: plain))
+        server.stub(plain, .response(status: 200, body: F.png(width: 64, height: 64)))
+
+        await #expect(throws: MediaImageError.unavailable) {
+            try await loader().image(for: F.request(url))
+        }
+        #expect(server.requests(to: plain).isEmpty)
+    }
+
     @Test func waitersOfTheSameRequestShareOneFetch() async throws {
         let fetch = GatedImageFetch(data: F.png(width: 64, height: 64))
         let loader = MediaImageLoader { url in try await fetch.data(from: url) }

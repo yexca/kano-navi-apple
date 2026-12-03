@@ -45,7 +45,9 @@ struct PostImageGrid: View {
     }
 
     private func play() {
-        openURL(gallery.url)
+        if let url = gallery.url {
+            openURL(url)
+        }
     }
 
     private func rows(of images: [PostImage]) -> [[PostImage]] {

@@ -19,8 +19,13 @@ struct NowLiveBroadcastCard: View {
                 .font(.headline)
             Text(.Now.startedAt(JSTTimeFormat.dateTime(broadcast.startedAt, locale: locale)))
                 .foregroundStyle(.secondary)
-            NowLinkButtons(links: [.page(on: broadcast.platform, url: broadcast.url, isLive: true)])
+            NowLinkButtons(links: links)
         }
         .padding(.vertical, 4)
+    }
+
+    /// The broadcast's page, when its address is a web page.
+    private var links: [NowLink] {
+        NowLink.page(on: broadcast.platform, url: broadcast.url, isLive: true).map { [$0] } ?? []
     }
 }

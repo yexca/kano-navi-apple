@@ -85,6 +85,16 @@ struct WorksGalleryTests {
         #expect(WorksImageProvenance(empty) == nil)
     }
 
+    @Test func provenanceOffersNoPageThatIsNotAWebAddress() throws {
+        let labelled = try WorksFixtures.decode(
+            WorksImage.self, WorksFixtures.image("a.jpg", sourceURL: "tel:0000", sourceLabel: "Example Shop"))
+        let bare = try WorksFixtures.decode(
+            WorksImage.self, WorksFixtures.image("b.jpg", sourceURL: "kanonavi://schedule"))
+
+        #expect(WorksImageProvenance(labelled) == .site("Example Shop"))
+        #expect(WorksImageProvenance(bare) == nil)
+    }
+
     @Test func captionFollowsTheContentLanguageAndFallsBack() throws {
         var image = try WorksFixtures.decode(WorksImage.self, WorksFixtures.image("a.jpg"))
         #expect(WorksImageCaption.title(of: image, in: .ja) == nil)

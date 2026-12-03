@@ -7,6 +7,8 @@ nonisolated final class StubMediaServer: Sendable {
     enum Reply: Sendable {
         case response(status: Int, body: Data, headers: [String: String] = [:])
         case failure(URLError.Code)
+        /// A `302` to `target`, which the session may follow or refuse.
+        case redirect(to: URL)
     }
 
     private struct State {

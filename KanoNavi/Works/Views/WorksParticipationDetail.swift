@@ -67,7 +67,7 @@ struct WorksParticipationDetail: View {
                 }
             }
 
-            if let source = work.sourceURL {
+            if let source = OutsideURL.web(work.sourceURL) {
                 Section {
                     WorksSourceLinkRow(url: source)
                 }

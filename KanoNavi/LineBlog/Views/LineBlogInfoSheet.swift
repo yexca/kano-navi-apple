@@ -14,7 +14,7 @@ struct LineBlogInfoSheet: View {
                 Section {
                     Text(.LineBlog.introBody)
                     Text(.LineBlog.commentsNote)
-                    if let url = LineBlogLinkTarget.outsideURL(originalBlogURL) {
+                    if let url = OutsideURL.web(originalBlogURL) {
                         LineBlogProvenanceLink(title: .LineBlog.originalBlogAddress, url: url)
                     }
                 } footer: {

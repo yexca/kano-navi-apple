@@ -1,6 +1,7 @@
 import Foundation
 
-/// Streams dashboard revisions from `GET /api/dashboard/events` over HTTPS.
+/// Streams dashboard revisions from `GET /api/dashboard/events` over HTTPS,
+/// following a redirect only as API reads do (`RedirectPolicy.sameServer`).
 public struct URLSessionRevisionStream: RevisionStreamSource {
     public let baseURL: URL
     public let session: URLSession
@@ -33,7 +34,8 @@ public struct URLSessionRevisionStream: RevisionStreamSource {
             let task = Task {
                 do {
                     let request = try Self.makeRequest(baseURL: baseURL)
-                    let (bytes, response) = try await session.bytes(for: request)
+                    let (bytes, response) = try await session.bytes(
+                        for: request, delegate: RedirectGuard(policy: .sameServer))
                     guard let http = response as? HTTPURLResponse else {
                         throw RevisionStreamError.disconnected
                     }

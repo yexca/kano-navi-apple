@@ -33,7 +33,8 @@ struct NowProfile: Equatable {
     /// Every X account in the link directory, in its order; the profile's
     /// own account when the directory has none.
     var xAccounts: [XAccount]
-    var youtubeURL: URL
+    /// The channel page, or `nil` when the profile's is not a web address.
+    var youtubeURL: URL?
     /// The first Bilibili page in the link directory, if any.
     var bilibiliURL: URL?
     /// The dashboard summary's counts.
@@ -45,7 +46,7 @@ struct NowProfile: Equatable {
         romanizedName = profile.romanizedName
         avatarURL = profile.avatarURL
         bannerURL = profile.bannerURL
-        youtubeURL = profile.youtubeURL
+        youtubeURL = OutsideURL.web(profile.youtubeURL)
 
         var accounts: [XAccount] = []
         for url in dashboard.resources.map(\.url) where Self.isXAccount(url) {
@@ -53,12 +54,13 @@ struct NowProfile: Equatable {
                 accounts.append(XAccount(handle: url.lastPathComponent, url: url))
             }
         }
-        if accounts.isEmpty {
-            accounts.append(XAccount(handle: profile.xURL.lastPathComponent, url: profile.xURL))
+        if accounts.isEmpty, let url = OutsideURL.web(profile.xURL) {
+            accounts.append(XAccount(handle: url.lastPathComponent, url: url))
         }
         xAccounts = accounts
 
-        bilibiliURL = dashboard.resources.first { $0.url.absoluteString.contains("bilibili.com") }?.url
+        bilibiliURL = OutsideURL.web(
+            dashboard.resources.first { $0.url.absoluteString.contains("bilibili.com") }?.url)
 
         let summary = dashboard.summary.counts
         counts = Counts(

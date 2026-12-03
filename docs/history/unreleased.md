@@ -141,5 +141,11 @@
   viewer, instead of turning into Try Again.
 - After an update, saved data the app can no longer read is fetched again
   instead of failing the refresh.
+- Links a server sends open only when they are web pages: any other kind of
+  address, such as another app's, shows no link or button.
+- Images and LINE BLOG videos load over HTTPS only, every redirect
+  included; images may still come from the server's CDN.
+- Adding a server whose address redirects to another host fails the check:
+  add the address the service answers on.
 
 </details>

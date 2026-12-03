@@ -9,8 +9,10 @@ nonisolated enum WorksImageProvenance: Equatable, Sendable {
     /// The site named instead of a page, as written.
     case site(String)
 
+    /// A page only when its address is a web page (`OutsideURL`); else the
+    /// site's name, when the record gives one.
     init?(_ image: WorksImage) {
-        if let url = image.sourceURL {
+        if let url = OutsideURL.web(image.sourceURL) {
             self = .page(url, host: Self.displayHost(of: url))
         } else if let label = image.sourceLabel, label.isEmpty == false {
             self = .site(label)

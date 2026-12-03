@@ -92,11 +92,29 @@ struct PostCardTests {
                 quote: PostFixtures.quote(media: [PostFixtures.media("q", kind: "video")])))
 
         #expect(card.gallery.images.map(\.id) == ["a"])
-        #expect(card.gallery.url.absoluteString == "https://example.com/post/1")
+        #expect(card.gallery.url?.absoluteString == "https://example.com/post/1")
         #expect(card.gallery.isBilibili == false)
         let quote = try #require(card.quote)
         #expect(quote.gallery.images.map(\.id) == ["q"])
-        #expect(quote.gallery.url.absoluteString == "https://example.com/post/Q1")
+        #expect(quote.gallery.url?.absoluteString == "https://example.com/post/Q1")
+    }
+
+    /// A server could name another app's scheme as a post's address; such a
+    /// post and quote keep their content but offer nothing to open.
+    @Test func addressThatIsNotAWebPageIsNotOpened() throws {
+        var json = PostFixtures.json(id: "1", media: [PostFixtures.media("a")])
+        json["url"] = "tel:0000"
+        var quote = PostFixtures.quote()
+        quote["url"] = "kanonavi://schedule"
+        json["quote"] = quote
+
+        let card = try PostFixtures.card(json)
+
+        #expect(card.url == nil)
+        #expect(card.gallery.url == nil)
+        #expect(card.images.map(\.id) == ["a"])
+        #expect(card.quote?.url == nil)
+        #expect(card.quote?.gallery.url == nil)
     }
 
     @Test func olderSingleMediaURLIsShownWhenReady() throws {
@@ -143,7 +161,7 @@ struct PostCardTests {
         #expect(quote.isUnavailable)
         #expect(quote.text == nil)
         #expect(quote.images.isEmpty)
-        #expect(quote.url.absoluteString == "https://example.com/post/Q1")
+        #expect(quote.url?.absoluteString == "https://example.com/post/Q1")
     }
 
     @Test func forwardedDynamicsAuthorIsNeverNamedByMid() throws {

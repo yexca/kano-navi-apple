@@ -34,6 +34,16 @@ struct WorksUploadCardTests {
         #expect(WorksUploadCard.newestFirst(list: nil, stored: nil).isEmpty)
     }
 
+    @Test func aNewerVideoWhosePageIsNotAWebAddressOpensNothing() throws {
+        var recent = WorksFixtures.recent(id: "n1")
+        recent["url"] = "kanonavi://schedule"
+        let stored = try WorksFixtures.stored(recent: [recent])
+
+        let card = try #require(WorksUploadCard.newestFirst(list: nil, stored: stored).first)
+
+        #expect(card.watch == nil)
+    }
+
     @Test func aCollectionUploadOpensItsFirstPageStillWatchable() throws {
         let list = try WorksFixtures.uploadList([
             WorksFixtures.upload(id: "a", date: "2019-01-01", niconico: "sm1", youtube: ["yt1"])

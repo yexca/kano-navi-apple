@@ -19,7 +19,7 @@ nonisolated enum LineBlogLinkTarget: Hashable, Sendable {
     init?(href: URL?, articleID: String?) {
         if let articleID, Self.isArticleNumber(articleID) {
             self = .article(id: articleID)
-        } else if let href, let outside = Self.outsideURL(href) {
+        } else if let href, let outside = OutsideURL.web(href) {
             self = .outside(outside)
         } else {
             return nil
@@ -33,7 +33,7 @@ nonisolated enum LineBlogLinkTarget: Hashable, Sendable {
             let id = url.absoluteString.dropFirst(Self.articleScheme.count + 1)
             guard Self.isArticleNumber(String(id)) else { return nil }
             self = .article(id: String(id))
-        } else if let outside = Self.outsideURL(url) {
+        } else if let outside = OutsideURL.web(url) {
             self = .outside(outside)
         } else {
             return nil
@@ -47,14 +47,6 @@ nonisolated enum LineBlogLinkTarget: Hashable, Sendable {
         case .article(let id): URL(string: "\(Self.articleScheme):\(id)") ?? URL(filePath: "/")
         case .outside(let url): url
         }
-    }
-
-    /// `url` when it is a web address to open outside, else `nil`.
-    static func outsideURL(_ url: URL?) -> URL? {
-        guard let url, let scheme = url.scheme?.lowercased(), scheme == "http" || scheme == "https",
-            url.host()?.isEmpty == false
-        else { return nil }
-        return url
     }
 
     /// An article number as the API writes it: ASCII digits without a

@@ -14,8 +14,9 @@ struct PostCard: Equatable, Identifiable {
     var text: NowContentText?
     var images: [PostImage]
     var quote: PostQuoteCard?
-    /// The original post on X or Bilibili.
-    var url: URL
+    /// The original post on X or Bilibili, or `nil` when its address is not
+    /// a web page.
+    var url: URL?
 
     /// - Parameters:
     ///   - accountAvatars: The snapshot's or archive page's account avatars.
@@ -33,7 +34,7 @@ struct PostCard: Equatable, Identifiable {
             : NowContentText(post.text, sourceLanguage: post.sourceLanguage, translations: post.translations)
         images = PostImage.ready(in: post)
         quote = post.quote.map { PostQuoteCard(quote: $0, isBilibili: post.source == "bilibili") }
-        url = post.url
+        url = OutsideURL.web(post.url)
     }
 
     var isBilibili: Bool { account == .bilibili }

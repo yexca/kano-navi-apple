@@ -15,7 +15,11 @@ from pathlib import Path
 REPOSITORY_ROOT = Path(__file__).resolve().parent.parent
 PRIVACY_ALLOWLIST_FILE = "Tools/privacy-allowlist.json"
 
-URL_RE = re.compile(r"\bhttps?://[^/\s<>\"'`][^\s<>\"'`]*", re.IGNORECASE)
+# Web and WebSocket addresses, plain or over TLS.
+URL_RE = re.compile(r"\b(?:https?|wss?)://[^/\s<>\"'`][^\s<>\"'`]*", re.IGNORECASE)
+# An xcconfig file writes `//` as `/$()/`, since `//` starts a comment there:
+# `https:/$()/example.com` is the address `https://example.com`.
+XCCONFIG_SCHEME_SEPARATOR_RE = re.compile(r":/\$\(\)/")
 IPV4_RE = re.compile(r"(?<![\d.])(?:\d{1,3}\.){3}\d{1,3}(?!\.?\d)")
 KNOWN_TOKEN_RES = [
     re.compile(r"\bgh[pousr]_[A-Za-z0-9_]{20,}\b"),
@@ -263,6 +267,12 @@ def parse_url(candidate: str) -> urllib.parse.ParseResult:
     return parsed
 
 
+def url_candidates(text: str) -> list[str]:
+    """Every web or WebSocket address on a line, in any spelling the repository uses."""
+    unescaped = XCCONFIG_SCHEME_SEPARATOR_RE.sub("://", text)
+    return [match.group(0) for match in URL_RE.finditer(unescaped)]
+
+
 def scan_line(
     file: str,
     line_no: int,
@@ -284,8 +294,7 @@ def scan_line(
         if SENSITIVE_KEY_RE.search(key) and is_literal_sensitive_value(value):
             findings.append(SensitiveFinding(file, line_no, "literal value assigned to a sensitive key"))
 
-    for match in URL_RE.finditer(text):
-        raw_url = match.group(0)
+    for raw_url in url_candidates(text):
         try:
             parsed = parse_url(raw_url)
             if parsed.username or parsed.password:

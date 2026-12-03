@@ -2,16 +2,25 @@
 
 ## Transport and Outbound Boundaries
 
-- The app talks only to the selected Kano Navi HTTPS server and media routes
-  resolved against it: a built-in one (`API_BASE_URL` and
-  `MAINLAND_API_BASE_URL` in `Config/Base.xcconfig`, or in Debug builds
-  git-ignored `Config/Local.xcconfig`) or one the person adds, which must be
-  HTTPS and serve a compatible dashboard ([Servers](../architecture/servers.md)).
+- The app reads API data only from the selected Kano Navi HTTPS server: a
+  built-in one (`API_BASE_URL` and `MAINLAND_API_BASE_URL` in
+  `Config/Base.xcconfig`, or in Debug builds git-ignored
+  `Config/Local.xcconfig`) or one the person adds, which must be HTTPS and serve
+  a compatible dashboard ([Servers](../architecture/servers.md)). API requests
+  follow redirects only on that server
+  ([API and caching](../architecture/api-and-caching.md#networking-caching-and-refresh)).
+- Media comes from the server's media routes or from absolute addresses the
+  service names, which may be on a CDN host. Media and video load over HTTPS
+  only, every redirect included
+  ([Media and viewer](../architecture/media-and-viewer.md#images)).
 - Use HTTPS only and add no App Transport Security (`NSAppTransportSecurity`)
   exceptions.
 - External provenance and watch links (`x.com`, `youtube.com`, `bilibili.com`,
   `nicovideo.jp`, `lineblog.me`, official sites) are opened via the system's
-  `openURL` only; the app never fetches them in code.
+  `openURL` only; the app never fetches them in code. An address from the API
+  opens only when `OutsideURL` finds it is an `http` or `https` web page
+  ([API and caching](../architecture/api-and-caching.md#api-contract)); add any
+  new place that opens one through the same filter.
 - Adding a new outbound host requires a stated reason and an entry in
   `Tools/privacy-allowlist.json`.
 - Do not add analytics, tracking, advertising SDKs, or third-party
@@ -40,8 +49,9 @@
 - sensitive filenames (`Config/Local.xcconfig`, `.env` except `.env.example`,
   `.p12`, `.mobileprovision`, `.cer`, `.der`, `.pem`, `.key`, `.db`, `.sqlite`,
   `.log`);
-- non-reserved HTTP(S) URLs whose host is missing from
-  `Tools/privacy-allowlist.json`.
+- non-reserved HTTP(S) and WebSocket (`ws`, `wss`) URLs whose host is missing
+  from `Tools/privacy-allowlist.json`, including hosts written the xcconfig way
+  (`https:/$()/example.com`, since `//` starts an xcconfig comment).
 
 Run locally before handoff or commit:
 

@@ -87,7 +87,20 @@ struct NowProfileTests {
         #expect(profile.romanizedName == "Gousei")
         #expect(profile.avatarURL?.absoluteString == "https://example.com/media/profile/avatar")
         #expect(profile.bannerURL == nil)
-        #expect(profile.youtubeURL.absoluteString == "https://example.com/youtube")
+        #expect(profile.youtubeURL?.absoluteString == "https://example.com/youtube")
+    }
+
+    /// A profile whose pages are not web addresses shows no button for them.
+    @Test func pagesThatAreNotWebAddressesAreLeftOut() throws {
+        var fixture = DashboardFixture()
+        fixture.profile = ["xUrl": "kanonavi://schedule", "youtubeUrl": "tel:0000"]
+        fixture.resources = [Self.resource(1, "bilibili.com://space/1")]
+
+        let profile = NowProfile(dashboard: try fixture.dashboard())
+
+        #expect(profile.xAccounts.isEmpty)
+        #expect(profile.youtubeURL == nil)
+        #expect(profile.bilibiliURL == nil)
     }
 
     @Test func countsComeFromTheSummaryWithThePostWindow() throws {
