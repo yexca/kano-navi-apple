@@ -36,6 +36,10 @@
   `Tools/local-backend/.state/` never enter Git.
 - Ignore rules are not a secrecy boundary: tracked files are always scanned even
   if listed in `.gitignore`.
+- GitHub Actions workflows hold no secrets beyond the job's own
+  `GITHUB_TOKEN`, grant it only the permissions a job needs (`contents: write`
+  for the release job alone), check out without persisting credentials, and
+  pin each action to a full commit SHA with its version in a comment.
 
 ## Sensitive-Information Scan
 

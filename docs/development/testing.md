@@ -24,6 +24,7 @@ simulator or device.
 | UI tests on an iPad simulator                        | `make test-ipad`     | `KanoNaviUITests` on an iPad, where the sidebar tests run          |
 | App, widget, and unit tests on macOS                 | `make test-mac`      | `xcodebuild test -project KanoNavi.xcodeproj -scheme KanoNaviMac ...` |
 | Full local validation suite                          | `make check`         | Runs `ci-fast`, `test-package`, `test-ios`, `test-ipad`, and `test-mac` |
+| Release assets                                       | `make release-package` | Runs `Tools/package-release.sh`; see [Release distribution](commit-and-release.md#release-distribution) |
 
 For `Packages/KanoNaviKit` on iOS Simulator specifically, run:
 

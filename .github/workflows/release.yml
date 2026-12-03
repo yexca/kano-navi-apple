@@ -1,0 +1,61 @@
+# Builds and publishes a GitHub release when a version tag is pushed. See
+# docs/development/commit-and-release.md#release-distribution.
+name: Release
+
+on:
+  push:
+    tags:
+      - "v[0-9]+.[0-9]+.[0-9]+"
+
+permissions: {}
+
+concurrency:
+  group: release-${{ github.ref_name }}
+  cancel-in-progress: false
+
+jobs:
+  release:
+    name: Build and publish
+    runs-on: xcode-27
+    timeout-minutes: 60
+    permissions:
+      contents: write
+    env:
+      TAG: ${{ github.ref_name }}
+    steps:
+      - name: Check out the tag
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Select Xcode
+        run: |
+          sudo xcode-select --switch /Applications/Xcode_27.0.app
+          xcodebuild -version
+
+      - name: Check the tag
+        run: |
+          if ! git merge-base --is-ancestor "$GITHUB_SHA" origin/main; then
+            echo "::error::$TAG does not point to a commit on main"
+            exit 1
+          fi
+          if [ ! -f "docs/history/$TAG.md" ]; then
+            echo "::error::docs/history/$TAG.md holds no release note"
+            exit 1
+          fi
+
+      - name: Run fast checks and package tests
+        run: make ci-fast test-package
+
+      - name: Build release assets
+        run: Tools/package-release.sh "$TAG"
+
+      - name: Publish the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "$TAG" build/release/* \
+            --verify-tag \
+            --title "Kano Navi $TAG" \
+            --notes-file "docs/history/$TAG.md"

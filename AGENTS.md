@@ -34,7 +34,7 @@ Before changing an area, read its docs:
 | Build config, entitlements, local server | `Config/`, `Tools/local-backend/`                                                            | `docs/development/local-dev.md`, `Tools/local-backend/README.md`                        |
 | Outbound HTTP, privacy, secrets, signing | any of the above                                                                             | `SECURITY.md`, `docs/development/security.md`, `docs/security/index.md`                 |
 | Tests and validation                     | `KanoNaviTests/`, `KanoNaviWidgetsTests/`, `KanoNaviUITests/`, `Packages/KanoNaviKit/Tests/`, `Tools/` | `docs/development/testing.md`                                                  |
-| Commits and releases                     | `KanoNavi.xcodeproj`, `docs/history/`                                                        | `docs/development/commit-and-release.md`                                                |
+| Commits and releases                     | `KanoNavi.xcodeproj`, `docs/history/`, `.github/workflows/`, `Tools/package-release.sh`      | `docs/development/commit-and-release.md`                                                |
 
 ## Agent Skills
 

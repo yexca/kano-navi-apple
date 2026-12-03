@@ -8,7 +8,7 @@ IPAD_DESTINATION ?= platform=iOS Simulator,name=iPad Pro 13-inch (M5)
 MAC_DESTINATION ?= platform=macOS,arch=arm64
 
 .PHONY: help format format-check docs-check check-docs sensitive-check check-sensitive privacy-check test-checks
-.PHONY: test-package test-ios test-ipad test-mac ci-fast check
+.PHONY: test-package test-ios test-ipad test-mac ci-fast check release-package
 
 help:
 	@echo "Targets:"
@@ -23,6 +23,7 @@ help:
 	@echo "  test-ipad        Run the UI tests on an iPad simulator"
 	@echo "  test-mac         Run KanoNaviMac scheme tests on macOS"
 	@echo "  check            Run ci-fast and package/app tests"
+	@echo "  release-package  Build the release IPA, macOS zip, and checksums into build/release"
 
 format:
 	$(SWIFT) format format --in-place --recursive KanoNavi KanoNaviTests KanoNaviUITests KanoNaviWidgets KanoNaviWidgetsTests Packages/KanoNaviKit/Sources Packages/KanoNaviKit/Tests
@@ -58,3 +59,6 @@ test-mac:
 ci-fast: format-check docs-check test-checks sensitive-check
 
 check: ci-fast test-package test-ios test-ipad test-mac
+
+release-package:
+	Tools/package-release.sh

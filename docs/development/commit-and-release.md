@@ -104,6 +104,33 @@ the built-in servers from `Config/Base.xcconfig`
 Apple Developer team, signing certificate, or provisioning profile. See
 [Targets and platforms](../architecture/targets-and-platforms.md#signing-sandboxing-and-schemes).
 
+`Tools/package-release.sh` (`make release-package`) builds the assets into
+`build/release`:
+
+- `KanoNavi-<version>.ipa` for iPhone and iPad;
+- `KanoNavi-<version>-macOS.zip` holding `KanoNavi.app`, its ad-hoc signature
+  checked before packaging;
+- `SHA256SUMS.txt` with the SHA-256 checksum of both.
+
+Given a tag, the script stops unless the tag names `MARKETING_VERSION`.
+
+### Publishing a Release
+
+The `Release` workflow (`.github/workflows/release.yml`) publishes a GitHub
+release when a [version tag](#version-source) is pushed. To release:
+
+1. Run `make check` on `main`.
+2. Move the pending changes from `docs/history/unreleased.md` into
+   `docs/history/<tag>.md` and link it from the
+   [history index](../history/index.md).
+3. Push `main`, then push the tag.
+
+The workflow runs on GitHub's `xcode-27` runner with Xcode 27.0. It stops
+unless the tag points to a commit on `main` and `docs/history/<tag>.md`
+exists, runs `make ci-fast test-package`, builds the assets with
+`Tools/package-release.sh`, and creates the release with that note as its
+text. Simulator tests do not run there, so step 1 covers them.
+
 ## Related Docs
 
 - [Testing and validation](testing.md)
