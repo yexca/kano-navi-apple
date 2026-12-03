@@ -48,6 +48,10 @@ final class NotificationController {
     /// a server switch. Writes run in the order they were queued, so a save
     /// that was running when the server changed cannot outlive the drop.
     @ObservationIgnored private var baselineWrite: Task<Void, Never>?
+    /// The last queued change to the pending reminders: a sync or a clear.
+    /// Changes run in the order they were queued, so a clear reads the
+    /// pending requests only after an earlier sync has stopped adding.
+    @ObservationIgnored private var reminderWrite: Task<Void, Never>?
     /// Counts server switches, so work begun on one server can tell that
     /// another has been selected.
     @ObservationIgnored private var serviceGeneration = 0
@@ -167,11 +171,12 @@ final class NotificationController {
         // A server switch while the baseline was read makes this snapshot
         // another server's.
         guard generation == snapshotGeneration else { return }
+        let planned = preferences
         let evaluation = NotificationPlanner.evaluate(
             dashboard: dashboard,
             events: knownEvents(current),
             baseline: existing,
-            preferences: preferences,
+            preferences: planned,
             now: Date(),
             emitImmediate: false
         )
@@ -181,6 +186,7 @@ final class NotificationController {
         if preferences.isEnabled, authorizationState.canDeliverNotifications {
             await syncPendingReminders(
                 evaluation.reminders,
+                plannedWith: planned,
                 contentLanguage: currentContentLanguage,
                 interfaceLocale: interfaceLocale
             )
@@ -301,11 +307,12 @@ final class NotificationController {
             await finishServiceSwitch()
             let baseline = await stateStore.load()
             guard service == serviceGeneration else { return }
+            let planned = preferences
             let evaluation = NotificationPlanner.evaluate(
                 dashboard: dashboard,
                 events: knownEvents(current),
                 baseline: baseline,
-                preferences: preferences,
+                preferences: planned,
                 now: Date(),
                 emitImmediate: true
             )
@@ -318,6 +325,8 @@ final class NotificationController {
             let language = currentContentLanguage
             let locale = Locale.current
             for item in evaluation.immediate {
+                // Turning notifications off stops the alerts not yet posted.
+                guard preferences.isEnabled else { return }
                 let payload = NotificationCopyFormatter.format(
                     item,
                     contentLanguage: language,
@@ -335,6 +344,7 @@ final class NotificationController {
 
             await syncPendingReminders(
                 evaluation.reminders,
+                plannedWith: planned,
                 contentLanguage: language,
                 interfaceLocale: locale
             )
@@ -497,13 +507,15 @@ final class NotificationController {
             }
         }
 
+        let planned = preferences
         let reminders = NotificationPlanner.planReminders(
             events: knownEvents(latestDashboard),
-            preferences: preferences,
+            preferences: planned,
             now: Date()
         )
         await syncPendingReminders(
             reminders,
+            plannedWith: planned,
             contentLanguage: currentContentLanguage,
             interfaceLocale: interfaceLocale
         )
@@ -523,35 +535,70 @@ final class NotificationController {
         #endif
     }
 
+    /// Removes every pending reminder, after the changes queued before.
     private func clearPendingReminders() async {
-        let existing = await center.pendingRequestIdentifiers()
-            .filter { $0.hasPrefix(Self.reminderIDPrefix) }
-        center.removePendingRequests(withIdentifiers: existing)
+        await queueReminderWrite { [center] in
+            let existing = await center.pendingRequestIdentifiers()
+                .filter { $0.hasPrefix(Self.reminderIDPrefix) }
+            center.removePendingRequests(withIdentifiers: existing)
+        }
     }
 
-    /// Replaces the pending reminders with `reminders`, unless another server
-    /// is selected meanwhile: its first snapshot replans them.
+    /// Replaces the pending reminders with `reminders`, planned with the
+    /// preferences `planned`, after the changes queued before.
+    ///
+    /// The change stops as soon as the preferences differ from `planned`,
+    /// such as when notifications or a kind of reminder are turned off: the
+    /// change of preferences queues its own sync or clear, which runs after
+    /// this one and so finds every request this one added. It also stops
+    /// when another server is selected, whose first snapshot replans the
+    /// reminders, and when the caller is cancelled.
     private func syncPendingReminders(
         _ reminders: [ScheduledReminder],
+        plannedWith planned: NotificationPreferences,
         contentLanguage: ContentLanguage,
         interfaceLocale: Locale
     ) async {
         let service = serviceGeneration
-        let existing = await center.pendingRequestIdentifiers()
-            .filter { $0.hasPrefix(Self.reminderIDPrefix) }
-        guard service == serviceGeneration else { return }
-        let desiredIDs = Set(reminders.map(\.id))
-        let obsolete = existing.filter { !desiredIDs.contains($0) }
-        center.removePendingRequests(withIdentifiers: obsolete)
+        await queueReminderWrite { [self] in
+            guard isPlanCurrent(service: service, planned: planned) else { return }
+            let existing = await center.pendingRequestIdentifiers()
+                .filter { $0.hasPrefix(Self.reminderIDPrefix) }
+            guard isPlanCurrent(service: service, planned: planned) else { return }
+            let desiredIDs = Set(reminders.map(\.id))
+            let obsolete = existing.filter { !desiredIDs.contains($0) }
+            center.removePendingRequests(withIdentifiers: obsolete)
 
-        for reminder in reminders {
-            guard !Task.isCancelled, service == serviceGeneration else { return }
-            let payload = NotificationCopyFormatter.format(
-                reminder,
-                contentLanguage: contentLanguage,
-                interfaceLocale: interfaceLocale
-            )
-            try? await center.add(payload)
+            for reminder in reminders {
+                guard isPlanCurrent(service: service, planned: planned) else { return }
+                let payload = NotificationCopyFormatter.format(
+                    reminder,
+                    contentLanguage: contentLanguage,
+                    interfaceLocale: interfaceLocale
+                )
+                try? await center.add(payload)
+            }
+        }
+    }
+
+    /// Whether a sync planned on `service` with `planned` still applies.
+    private func isPlanCurrent(service: Int, planned: NotificationPreferences) -> Bool {
+        !Task.isCancelled && service == serviceGeneration && preferences == planned
+    }
+
+    /// Runs `write` once the reminder changes queued before it have finished,
+    /// and waits for it. Cancelling the caller cancels `write`.
+    private func queueReminderWrite(_ write: @escaping @MainActor @Sendable () async -> Void) async {
+        let previous = reminderWrite
+        let task = Task {
+            await previous?.value
+            await write()
+        }
+        reminderWrite = task
+        await withTaskCancellationHandler {
+            await task.value
+        } onCancel: {
+            task.cancel()
         }
     }
 }

@@ -77,6 +77,9 @@ off, or notifications as a whole, cancels it.
 
 Each run queues the next task on completion.
 
+A run whose alerts are being posted when notifications are turned off posts no
+more of them.
+
 ## Timed Reminders
 
 `UNCalendarNotificationTrigger` requests (capped at the 48 nearest future
@@ -86,6 +89,13 @@ background entry (before scheduling the next refresh). Cached calendar pages
 stand in while the fetch runs or if it fails; concurrent reads for one
 dashboard revision coalesce, and results older than the latest snapshot are
 discarded.
+
+Changes to the pending reminders, each a sync or a clear, run one at a time in
+the order they are queued. A sync keeps the preferences it was planned with
+and stops adding as soon as they change; the change queues its own sync, or a
+clear when notifications are off, which runs after it and finds every request
+it added. Turning notifications or a kind of reminder off while reminders are
+being scheduled therefore leaves only what the new preferences ask for.
 
 - **Streams and events:** Off, at start, 10 minutes before, or 30 minutes
   before (`startsAt` in JST, skipping past entries and those `cancelled` or

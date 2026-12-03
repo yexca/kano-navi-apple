@@ -70,7 +70,8 @@ struct UpcomingLoaderTests {
         let offline = try loader(StubTransport([]), cache: cache)
         let cachedAt = try #require(
             await offline.client.cachedFetchedAt(
-                CalendarRequest(from: CalendarFixture.today, to: CalendarFixture.today.addingDays(13))))
+                CalendarRequest(
+                    from: CalendarFixture.today.addingDays(-1), to: CalendarFixture.today.addingDays(13))))
 
         // 00:01 JST on the 11th, still the 10th in UTC and further west.
         let now = CalendarFixture.date("2026-11-10T15:01:00Z")
@@ -78,9 +79,13 @@ struct UpcomingLoaderTests {
 
         #expect(result.isStale)
         #expect(result.fetchedAt == cachedAt)
-        #expect(result.events.map(\.id) == ["members", "cancelled", "release"])
+        // The 10th is now yesterday, still read for what is live across
+        // midnight; the sale that opened on the 9th is left out.
+        #expect(result.events.map(\.id) == ["later", "live", "done", "members", "cancelled", "release"])
         #expect(
-            result.calendarEntries.map(\.startsOn.rawValue) == ["2026-11-11", "2026-11-11", "2026-11-13"])
+            result.calendarEntries.map(\.startsOn.rawValue) == [
+                "2026-11-10", "2026-11-10", "2026-11-10", "2026-11-11", "2026-11-11", "2026-11-13",
+            ])
         #expect(result.nextTransitionAt == CalendarFixture.date("2026-11-11T11:00:00Z"))
     }
 
@@ -91,11 +96,13 @@ struct UpcomingLoaderTests {
         _ = try #require(
             await loader(StubTransport([.success(try page())]), cache: cache).load(now: CalendarFixture.now))
 
+        // Read on the 10th, the range runs from the 9th to the 23rd, which
+        // is yesterday until the 24th ends in Japan.
         let offline = try loader(StubTransport([]), cache: cache)
         let lastDay = try #require(
-            await offline.load(now: CalendarFixture.date("2026-11-23T14:59:00Z")))
+            await offline.load(now: CalendarFixture.date("2026-11-24T14:59:00Z")))
 
         #expect(lastDay.isStale)
-        #expect(await offline.load(now: CalendarFixture.date("2026-11-23T15:00:00Z")) == nil)
+        #expect(await offline.load(now: CalendarFixture.date("2026-11-24T15:00:00Z")) == nil)
     }
 }

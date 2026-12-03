@@ -146,10 +146,21 @@ public struct CalendarReader: Sendable {
         }
     }
 
+    /// Today and the 13 Japan days after it, as `widgetRange(from:to:now:)`
+    /// reads them.
     public func widgetRange(today: JapanDate = .today, now: Date = Date()) async throws
         -> WidgetCalendarResult
     {
-        let read = try await readResult(from: today, to: today.addingDays(13))
+        try await widgetRange(from: today, to: today.addingDays(13), now: now)
+    }
+
+    /// The entries of the Japan days `from` through `to`, read as in
+    /// `readResult(from:to:)`, with the next instant after `now` at which one
+    /// changes.
+    public func widgetRange(from: JapanDate, to: JapanDate, now: Date = Date()) async throws
+        -> WidgetCalendarResult
+    {
+        let read = try await readResult(from: from, to: to)
         return WidgetCalendarResult(
             events: read.page.events,
             calendarEntries: read.page.events.flatMap { $0.view.calendarEntries },

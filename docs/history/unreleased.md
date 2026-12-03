@@ -99,6 +99,11 @@
   it shows Live once the service confirms the broadcast.
 - An alert for a post Kano reposted is titled Reposted by and that account,
   and the Agency and Reposts setting turns it on.
+- Turning notifications or a kind of reminder off while reminders are being
+  scheduled leaves only the reminders the new settings ask for, and a
+  background check stops posting alerts once notifications are off.
+- An Upcoming widget keeps a stream that is still live after midnight in
+  Japan, listed once, until it ends.
 
 </details>
 

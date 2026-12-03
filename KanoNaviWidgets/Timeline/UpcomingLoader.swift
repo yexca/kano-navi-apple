@@ -18,11 +18,17 @@ nonisolated struct UpcomingLoader: Sendable {
             ))
     }
 
-    /// Today through 13 days ahead, in Japan dates. A failed read returns the
-    /// cached range, or an earlier day's limited to these days, marked stale
-    /// with its fetch time; returns `nil` when the read fails and neither is
-    /// cached.
+    /// Yesterday through 13 days ahead, in Japan dates. The service lists an
+    /// entry by the day it starts on, so yesterday holds a stream that began
+    /// before midnight and is still live or started; its entries that are over
+    /// are past at `now` and drop out of the schedule.
+    ///
+    /// A failed read returns the cached range, or an earlier day's limited to
+    /// these days, marked stale with its fetch time; returns `nil` when the
+    /// read fails and neither is cached.
     func load(now: Date) async -> WidgetCalendarResult? {
-        try? await CalendarReader(client: client).widgetRange(today: JapanDate.date(from: now), now: now)
+        let today = JapanDate.date(from: now)
+        return try? await CalendarReader(client: client).widgetRange(
+            from: today.addingDays(-1), to: today.addingDays(13), now: now)
     }
 }
