@@ -1,4 +1,5 @@
-// Build settings shared by every configuration.
+// Build settings shared by every configuration, through Debug.xcconfig and
+// Release.xcconfig.
 //
 // `//` starts a comment in an xcconfig file, so the scheme separator is written
 // as `/$()/`, which expands to `//`.
@@ -11,7 +12,3 @@ API_BASE_URL = https:/$()/kano.fans
 // read through `KanoNaviMainlandAPIBaseURL`. It must use HTTPS; leave it empty
 // to ship without it.
 MAINLAND_API_BASE_URL = https:/$()/xiaolubao.com
-
-// An optional, git-ignored override for this machine, for example a local
-// backend. See Tools/local-backend/README.md.
-#include? "Local.xcconfig"

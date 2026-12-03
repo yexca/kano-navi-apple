@@ -103,5 +103,7 @@
   service's source code.
 - The Journey toolbar shows its Timeline and Gallery switch as one control,
   without a second capsule behind it.
+- Release builds always read the built-in servers; a machine's local server
+  override applies to Debug builds only.
 
 </details>

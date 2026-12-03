@@ -97,7 +97,10 @@ level-one heading.
 
 Releases ship as unsigned IPAs for iPhone and iPad (`xcodebuild archive` with
 `CODE_SIGNING_ALLOWED=NO`, packaged into `Payload/`) and an ad-hoc-signed
-`.app` for macOS (`CODE_SIGN_IDENTITY[sdk=macosx*] = -`). The project carries no
+`.app` for macOS (`CODE_SIGN_IDENTITY[sdk=macosx*] = -`), both from the
+Release configuration, which never reads `Config/Local.xcconfig`, so they carry
+the built-in servers from `Config/Base.xcconfig`
+([Local development](local-dev.md#configuration)). The project carries no
 Apple Developer team, signing certificate, or provisioning profile. See
 [Targets and platforms](../architecture/targets-and-platforms.md#signing-sandboxing-and-schemes).
 

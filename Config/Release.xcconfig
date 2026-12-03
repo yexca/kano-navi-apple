@@ -1,0 +1,5 @@
+// Project build settings for the Release configuration, which archives use.
+// It never reads Local.xcconfig, so a distributed build carries the servers in
+// Base.xcconfig whatever this machine overrides.
+
+#include "Base.xcconfig"

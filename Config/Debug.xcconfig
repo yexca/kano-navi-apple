@@ -1,0 +1,8 @@
+// Project build settings for the Debug configuration.
+
+#include "Base.xcconfig"
+
+// An optional, git-ignored override for this machine, for example a local
+// backend. Only Debug reads it, so a Release or archive build always carries
+// the servers in Base.xcconfig. See docs/development/local-dev.md.
+#include? "Local.xcconfig"

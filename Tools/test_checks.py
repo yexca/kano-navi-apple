@@ -1,14 +1,17 @@
 #!/usr/bin/env python3
-"""Unit tests for Tools/check-doc-links.py and Tools/check-sensitive.py."""
+"""Unit tests for Tools/check-doc-links.py and Tools/check-sensitive.py, and the
+build configuration contract they cannot see."""
 
 from __future__ import annotations
 
 import importlib.util
+import re
 import tempfile
 import unittest
 from pathlib import Path
 
 TOOLS_DIR = Path(__file__).resolve().parent
+REPO_ROOT = TOOLS_DIR.parent
 
 
 def load_module(name: str, path: Path):
@@ -94,6 +97,50 @@ class SensitiveCheckTests(unittest.TestCase):
         self.assertTrue(check_sensitive.is_sensitive_path(".env.local"))
         self.assertFalse(check_sensitive.is_sensitive_path(".env.example"))
         self.assertFalse(check_sensitive.is_sensitive_path("Config/Base.xcconfig"))
+
+
+def xcconfig_closure(path: Path) -> set[str]:
+    """Names of the xcconfig files `path` reads, itself included, following
+    `#include` and `#include?` whether or not the included file exists."""
+    seen: set[str] = set()
+    pending = [path]
+    while pending:
+        current = pending.pop()
+        if current.name in seen:
+            continue
+        seen.add(current.name)
+        if not current.exists():
+            continue
+        for match in re.finditer(r'^#include\??\s+"([^"]+)"', current.read_text(encoding="utf-8"), re.M):
+            pending.append(current.parent / match.group(1))
+    return seen
+
+
+def configurations_reading(root: Path, xcconfig: str) -> set[str]:
+    """Names of the project's build configurations whose base configuration
+    file reads `xcconfig`."""
+    project = (root / "KanoNavi.xcodeproj" / "project.pbxproj").read_text(encoding="utf-8")
+    references = dict(
+        re.findall(r"(\w+) /\* [^*]+ \*/ = \{isa = PBXFileReference;[^}]*?path = ([^;]+);", project)
+    )
+    configurations = re.findall(
+        r"isa = XCBuildConfiguration;\s*baseConfigurationReference = (\w+) .*?\bname = (\w+);",
+        project,
+        re.S,
+    )
+    return {
+        name
+        for reference, name in configurations
+        if xcconfig in xcconfig_closure(root / "Config" / references[reference])
+    }
+
+
+class BuildConfigurationTests(unittest.TestCase):
+    def test_only_debug_reads_the_local_override(self) -> None:
+        # A Release or archive build must ship the servers in Base.xcconfig,
+        # never this machine's Local.xcconfig.
+        self.assertEqual(configurations_reading(REPO_ROOT, "Local.xcconfig"), {"Debug"})
+        self.assertEqual(configurations_reading(REPO_ROOT, "Base.xcconfig"), {"Debug", "Release"})
 
 
 if __name__ == "__main__":

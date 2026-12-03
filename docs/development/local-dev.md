@@ -17,9 +17,15 @@ files) and `MAINLAND_API_BASE_URL` to the mainland China one
 (`https://xiaolubao.com`). Both `Info.plist` and `Widgets-Info.plist` expose
 them as `KanoNaviAPIBaseURL` and `KanoNaviMainlandAPIBaseURL`.
 
-An optional, git-ignored `Config/Local.xcconfig` overrides either for a single
-machine (such as a local backend endpoint). A running app can also add a
-server by address under **Settings → Server**.
+The project's Debug configuration reads `Config/Debug.xcconfig`, which
+includes `Base.xcconfig` and then an optional, git-ignored
+`Config/Local.xcconfig` that overrides either server for a single machine
+(such as a local backend endpoint). The Release configuration, which archives
+use, reads `Config/Release.xcconfig`, which includes `Base.xcconfig` alone, so
+a Release build or archive always carries the built-in servers whatever
+`Local.xcconfig` says. A running app of either configuration can add a server
+by address under **Settings → Server**, which is how a Release build reaches a
+local backend.
 
 ## Local HTTPS Backend
 

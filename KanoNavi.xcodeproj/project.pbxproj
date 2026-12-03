@@ -56,6 +56,8 @@
 
 /* Begin PBXFileReference section */
 		0A0000000000000000000005 /* Base.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = Base.xcconfig; sourceTree = "<group>"; };
+		0A000000000000000000000A /* Debug.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = Debug.xcconfig; sourceTree = "<group>"; };
+		0A000000000000000000000B /* Release.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = Release.xcconfig; sourceTree = "<group>"; };
 		0A0000000000000000000006 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
 		0A0000000000000000000008 /* KanoNavi-macOS.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = "KanoNavi-macOS.entitlements"; sourceTree = "<group>"; };
 		0A0000000000000000000009 /* Widgets-macOS.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = "Widgets-macOS.entitlements"; sourceTree = "<group>"; };
@@ -182,6 +184,8 @@
 			isa = PBXGroup;
 			children = (
 				0A0000000000000000000005 /* Base.xcconfig */,
+				0A000000000000000000000A /* Debug.xcconfig */,
+				0A000000000000000000000B /* Release.xcconfig */,
 				0A0000000000000000000006 /* Info.plist */,
 				0A0000000000000000000007 /* Widgets-Info.plist */,
 				0A0000000000000000000008 /* KanoNavi-macOS.entitlements */,
@@ -468,7 +472,7 @@
 /* Begin XCBuildConfiguration section */
 		0A0000000000000000000070 /* Debug */ = {
 			isa = XCBuildConfiguration;
-			baseConfigurationReference = 0A0000000000000000000005 /* Base.xcconfig */;
+			baseConfigurationReference = 0A000000000000000000000A /* Debug.xcconfig */;
 			buildSettings = {
 				ALWAYS_SEARCH_USER_PATHS = NO;
 				ASSETCATALOG_COMPILER_GENERATE_SWIFT_ASSET_SYMBOL_EXTENSIONS = YES;
@@ -536,7 +540,7 @@
 		};
 		0A0000000000000000000071 /* Release */ = {
 			isa = XCBuildConfiguration;
-			baseConfigurationReference = 0A0000000000000000000005 /* Base.xcconfig */;
+			baseConfigurationReference = 0A000000000000000000000B /* Release.xcconfig */;
 			buildSettings = {
 				ALWAYS_SEARCH_USER_PATHS = NO;
 				ASSETCATALOG_COMPILER_GENERATE_SWIFT_ASSET_SYMBOL_EXTENSIONS = YES;

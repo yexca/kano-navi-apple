@@ -34,8 +34,10 @@ the isolated `.env`, database, empty static directory and cached PNGs live in
 
 Point the app at the service by running
 `Tools/local-backend/local-backend configure-app`; this writes the ignored
-`Config/Local.xcconfig`. Remove it with `unconfigure-app`. The generated CA is
-trusted only by iOS simulators, with:
+`Config/Local.xcconfig`, which only Debug builds read. Remove it with
+`unconfigure-app`. A Release build keeps the built-in servers; add
+`https://localhost:8443` under **Settings → Server** in it instead. The
+generated CA is trusted only by iOS simulators, with:
 
 ```sh
 Tools/local-backend/local-backend trust-simulators "iPhone 17e" "iPhone 17 Pro Max"
