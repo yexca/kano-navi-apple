@@ -4,7 +4,9 @@ import Testing
 
 @testable import KanoNavi
 
+/// A read held at a gate would hang a regressed test; the limit ends it.
 @MainActor
+@Suite(.timeLimit(.minutes(1)))
 struct VideoTimelineModelTests {
     private typealias F = ArchiveFixtures
 
@@ -256,6 +258,177 @@ struct VideoTimelineModelTests {
         #expect(await stub.pageRequests == [Self.query()])
     }
 
+    @Test func aNewRevisionReadsTheVideosAgainAndEndsTheStreamOnAir() async throws {
+        let stub = StubVideoTimelineLoader(
+            pages: [
+                Self.query(): [
+                    .success(try Self.page(["N1", "N2"], phase: "live")),
+                    .success(try Self.page(["N1", "N2"], revision: 2)),
+                ]
+            ])
+        let model = model(stub)
+        await model.loadIfNeeded()
+        #expect(model.sections.map(\.id) == ["on-air"])
+
+        await model.reloadAfterChange(revision: 2)
+
+        #expect(model.sections.map(\.id) == ["2026-11"])
+        #expect(model.cards.allSatisfy { $0.status == nil })
+        #expect(model.notice == nil)
+    }
+
+    @Test func aFailedReadAfterANewRevisionKeepsTheVideosAndSaysSo() async throws {
+        let stub = StubVideoTimelineLoader(
+            pages: [
+                Self.query(): [.success(try Self.page(["N1", "N2"], phase: "live")), .failure(.offline)]
+            ])
+        let model = model(stub)
+        await model.loadIfNeeded()
+
+        await model.reloadAfterChange(revision: 2)
+
+        #expect(model.cards.map(\.id) == ["N1", "N2"])
+        #expect(model.sections.map(\.id) == ["on-air"])
+        #expect(model.notice == .updateFailed)
+    }
+
+    @Test func aNewRevisionReadsEveryLoadedPageOfTheMonthOnScreen() async throws {
+        let stub = StubVideoTimelineLoader(
+            pages: [
+                Self.query(F.october): [
+                    .success(try Self.page(["O1", "O2"], hasNext: true)),
+                    .success(try Self.page(["O0", "O1"], hasNext: true, revision: 2)),
+                ],
+                Self.query(F.october, page: 2): [
+                    .success(try Self.page(["O3"], page: 2)),
+                    .success(try Self.page(["O2", "O3"], page: 2, revision: 2)),
+                ],
+            ])
+        let model = model(stub)
+        model.start = F.october
+        await model.loadIfNeeded()
+        #expect(model.listing?.page == 2)
+        await stub.clearRequests()
+
+        await model.reloadAfterChange(revision: 2)
+
+        #expect(model.start == F.october)
+        #expect(model.cards.map(\.id) == ["O0", "O1", "O2", "O3"])
+        #expect(await stub.pageRequests == [Self.query(F.october), Self.query(F.october, page: 2)])
+    }
+
+    @Test func theRevisionOnScreenIsNotReadAgain() async throws {
+        let stub = StubVideoTimelineLoader(pages: [Self.query(): [.success(try Self.page(Self.ids(12)))]])
+        let model = model(stub)
+        await model.loadIfNeeded()
+        await stub.clearRequests()
+
+        await model.reloadAfterChange(revision: 1)
+
+        #expect(await stub.pageRequests.isEmpty)
+    }
+
+    @Test func aNewRevisionOutdatesTheOtherMonths() async throws {
+        let stub = StubVideoTimelineLoader(
+            pages: [
+                Self.query(): [
+                    .success(try Self.page(Self.ids(12))), .success(try Self.page(Self.ids(12), revision: 2)),
+                ],
+                Self.query(F.october): [
+                    .success(try Self.page(["O1"])), .success(try Self.page(["O0", "O1"], revision: 2)),
+                ],
+            ])
+        let model = model(stub)
+        model.start = F.october
+        await model.loadIfNeeded()
+        model.start = nil
+        await model.loadIfNeeded()
+
+        await model.reloadAfterChange(revision: 2)
+        model.start = F.october
+        await model.loadIfNeeded()
+
+        #expect(model.cards.map(\.id) == ["O0", "O1"])
+    }
+
+    @Test func theVideosStayUntilTheReadAfterANewRevisionReturns() async throws {
+        let gate = TestGate()
+        let stub = StubVideoTimelineLoader(
+            pages: [
+                Self.query(): [
+                    .success(try Self.page(["N1"], phase: "live")),
+                    .success(try Self.page(["N1"], revision: 2)),
+                ]
+            ])
+        let model = model(stub)
+        await model.loadIfNeeded()
+        await stub.hold(Self.query(), until: gate)
+
+        async let reload: Void = model.reloadAfterChange(revision: 2)
+        while await stub.pageRequests.count < 2 {
+            try Task.checkCancellation()
+            await Task.yield()
+        }
+
+        #expect(model.sections.map(\.id) == ["on-air"])
+        await gate.open()
+        await reload
+        #expect(model.sections.map(\.id) == ["2026-11"])
+    }
+
+    @Test func aNextPageAskedForDuringAReadOfTheLoadedPagesIsReadAfterIt() async throws {
+        let gate = TestGate()
+        let stub = StubVideoTimelineLoader(
+            pages: [
+                Self.query(): [.success(try Self.page(Self.ids(12), hasNext: true))],
+                Self.query(page: 2): [.success(try Self.page(["O1"], page: 2))],
+            ])
+        await stub.hold(Self.query(), until: gate)
+        let model = VideoTimelineModel(
+            months: { try await stub.months() }, page: { query in try await stub.page(query) },
+            cachedFirstPage: try Self.page(Self.ids(12), hasNext: true, isFromCache: true))
+
+        async let load: Void = model.loadIfNeeded()
+        while await stub.pageRequests.isEmpty {
+            try Task.checkCancellation()
+            await Task.yield()
+        }
+        // As the row at the end of the list does, while the first page is
+        // read again.
+        let more = Task.immediate { await model.loadMore() }
+        await gate.open()
+        await load
+        await more.value
+
+        #expect(model.cards.map(\.id) == Self.ids(12) + ["O1"])
+        #expect(await stub.pageRequests == [Self.query(), Self.query(page: 2)])
+    }
+
+    @Test func aNextPageThatAddsNoVideosStillEndsARead() async throws {
+        let gate = TestGate()
+        let stub = StubVideoTimelineLoader(
+            pages: [
+                Self.query(): [.success(try Self.page(Self.ids(12), hasNext: true))],
+                // A video added since page 1 pushed N12 onto page 2.
+                Self.query(page: 2): [.success(try Self.page(["N12"], page: 2, hasNext: true))],
+            ])
+        let model = model(stub)
+        await model.loadIfNeeded()
+        await stub.hold(Self.query(page: 2), until: gate)
+        let running = Task.immediate { await model.loadMore() }
+        let before = model.finishedMoreReads
+
+        // The row's read finds the other one running and does nothing.
+        await model.loadMore()
+        await gate.open()
+        await running.value
+
+        // The item count did not change, but the row still tries again.
+        #expect(model.loadedCount == 12)
+        #expect(model.finishedMoreReads != before)
+        #expect(model.canLoadMore)
+    }
+
     private func model(_ stub: StubVideoTimelineLoader) -> VideoTimelineModel {
         VideoTimelineModel(
             months: { try await stub.months() }, page: { query in try await stub.page(query) })
@@ -265,21 +438,26 @@ struct VideoTimelineModelTests {
         VideoTimelineQuery(start: start, page: page)
     }
 
+    /// `count` video IDs, `N1` and on: enough that `fill()` reads no further.
+    private static func ids(_ count: Int) -> [String] {
+        (1...count).map { "N" + String($0) }
+    }
+
     /// A page of videos, newest first. An ID starting with `N` or `B` is
     /// dated in November 2026, any other in October.
     private static func page(
         _ ids: [String], page: Int = 1, source: String = "youtube", formCode: String = "video",
-        hasNext: Bool = false, isFromCache: Bool = false
+        phase: String = "past", hasNext: Bool = false, isFromCache: Bool = false, revision: Int = 1
     ) throws -> ArchivePage<Video> {
         let videos = try ids.map { id in
             let month = id.hasPrefix("N") || id.hasPrefix("B") ? "11" : "10"
             return try VideoFixtures.video(
                 VideoFixtures.json(
-                    id: id, source: source, formCode: formCode,
+                    id: id, source: source, phase: phase, formCode: formCode,
                     publishedAt: "2026-\(month)-09T10:00:00Z"))
         }
         return ArchivePage(
             items: videos, page: page, hasNext: hasNext, total: ids.count, counts: [:],
-            isFromCache: isFromCache, fetchedAt: isFromCache ? F.cachedAt : F.fetchedAt)
+            isFromCache: isFromCache, fetchedAt: isFromCache ? F.cachedAt : F.fetchedAt, revision: revision)
     }
 }

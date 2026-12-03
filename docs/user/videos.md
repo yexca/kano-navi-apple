@@ -15,6 +15,12 @@ platform filter is active). Long-pressing or opening the context menu previews
 the cover and lets you open alternate platforms, switch between translated and
 original titles, copy the link, or share it.
 
+## Staying Current
+
+The timeline updates when the board's data changes, such as when a stream
+ends, and keeps your place in the list. If an update fails, the videos stay
+on screen with a one-line notice and **Try Again**.
+
 ## Filtering and Jumping
 
 - **Kind filter:** Narrow to **All**, **Streams**, **Videos**, or **Shorts**.

@@ -339,6 +339,20 @@ for `live` / `started` items ahead of scheduled reservations:
   **Platform** (`All`, `YouTube`, `Bilibili`) menus apply on-device and fetch
   additional pages until at least ten items match or the timeline ends.
   Trailing **Month** picker queries `/api/videos/months`.
+- **Consistency:** Appending pages deduplicates offset shifts. A dashboard
+  revision change reloads the loaded pages of the month on screen atomically
+  while anchoring the topmost visible video (or inserting above at the very
+  top), so a stream that has ended leaves **On Air**; other months read at an
+  earlier revision reload when shown. A failed reload keeps the videos and
+  shows the update notice.
+
+## Timeline Paging
+
+Shared by **Posts** and **Videos** (`ArchiveMoreRow`): the row at the end of
+the list reads the next page while it is on screen, and again each time a
+next-page read ends, even one that listed no new items, so a read it skipped
+while another ran follows once that one ends. A next-page read waits for a
+reload of the loaded pages that is running and goes on from its pages.
 
 ## Month Picker
 

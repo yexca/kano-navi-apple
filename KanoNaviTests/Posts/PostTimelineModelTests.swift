@@ -345,6 +345,31 @@ struct PostTimelineModelTests {
         #expect(await stub.pageRequests == [P.query()])
     }
 
+    @Test func aNextPageThatAddsNoPostsStillEndsARead() async throws {
+        let gate = TestGate()
+        let stub = StubPostTimelineLoader(
+            pages: [
+                P.query(): [.success(try P.page(Self.ids(12), hasNext: true))],
+                // A post published since page 1 pushed N12 onto page 2.
+                P.query(page: 2): [.success(try P.page(["N12"], page: 2, hasNext: true))],
+            ])
+        let model = model(stub)
+        await model.loadIfNeeded()
+        await stub.hold(P.query(page: 2), until: gate)
+        let running = Task.immediate { await model.loadMore() }
+        let before = model.finishedMoreReads
+
+        // The row's read finds the other one running and does nothing.
+        await model.loadMore()
+        await gate.open()
+        await running.value
+
+        // The item count did not change, but the row still tries again.
+        #expect(model.cards.count == 12)
+        #expect(model.finishedMoreReads != before)
+        #expect(model.canLoadMore)
+    }
+
     private func model(_ stub: StubPostTimelineLoader) -> PostTimelineModel {
         PostTimelineModel(months: { try await stub.months() }, page: { query in try await stub.page(query) })
     }

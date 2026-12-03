@@ -38,6 +38,10 @@ actor StubVideoTimelineLoader {
         pageResults[query] = results
     }
 
+    func clearRequests() {
+        pageRequests = []
+    }
+
     func hold(_ query: VideoTimelineQuery, until gate: TestGate) {
         gates[query] = gate
     }

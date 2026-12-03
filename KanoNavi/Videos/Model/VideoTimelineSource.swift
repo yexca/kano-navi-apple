@@ -28,7 +28,7 @@ nonisolated enum VideoTimelineSource {
         ArchivePage(
             items: result.value.items, page: result.value.page, hasNext: result.value.hasNext,
             total: result.value.total, counts: result.value.categoryCounts ?? [:],
-            isFromCache: result.isFromCache, fetchedAt: result.fetchedAt)
+            isFromCache: result.isFromCache, fetchedAt: result.fetchedAt, revision: result.value.revision)
     }
 
     /// The request for one timeline page: every dated video, or those dated

@@ -141,9 +141,11 @@ Every screen preserves what it displays and states where the data came from:
   each month's notice above it (List shows the active month's notice) with the
   saved JST timestamp and **Try Again**.
 - **Posts and Videos:** Read their cached first page synchronously when built,
-  displaying "Loading…" only with an empty cache. Failed initial loads, reloads,
-  or next-page fetches keep the timeline on screen and display a one-line notice
-  with **Try Again** (at the end of the list for a failed next page).
+  displaying "Loading…" only with an empty cache, and read their loaded pages
+  again when the dashboard revision changes, pull to refresh, or **Try Again**.
+  Failed initial loads, reloads, or next-page fetches keep the timeline on
+  screen and display a one-line notice with **Try Again** (at the end of the
+  list for a failed next page).
 - **Single documents:** `DocumentStatusNotice` shows "Couldn't update this
   page. Showing the copy from \<JST date and time\>" for cached copies, or notes
   that the data already on screen remains visible, with **Try Again**;

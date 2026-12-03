@@ -58,6 +58,11 @@
   a chosen month replaces the timeline once the picker has closed.
 - The Posts account filter lists the accounts the service archives, including
   X accounts whose posts appear only in the archive.
+- Videos follows the board's updates: a stream that has ended leaves On Air
+  while the list keeps your place, and a failed update keeps the videos with
+  a notice.
+- Loading more at the end of Posts and Videos carries on after a page that
+  adds nothing new.
 
 </details>
 

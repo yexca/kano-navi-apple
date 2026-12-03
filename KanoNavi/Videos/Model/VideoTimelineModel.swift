@@ -6,6 +6,11 @@ import Observation
 /// newest or from the last day of a chosen month, paged as the list scrolls
 /// and narrowed on the device by kind and platform.
 ///
+/// When the service reports a new data revision, the pages loaded for the
+/// timeline on screen are read again from the first and replace its listing
+/// at once; until then the listing stays as it is. Other starts read at an
+/// earlier revision are read again when shown.
+///
 /// A failed read keeps what was loaded before and records the failure beside
 /// it, so a screen shows both. A read the service could not answer may come
 /// from the cache on this device; the listing says so and when it was read.
@@ -51,6 +56,12 @@ final class VideoTimelineModel {
     /// is not called a fallback until that read says so.
     private(set) var launchCopies: Set<ArchiveMonthKey?> = []
     private(set) var loadingMoreStarts: Set<ArchiveMonthKey?> = []
+    /// Starts read before the latest data revision, read again when shown.
+    private(set) var staleStarts: Set<ArchiveMonthKey?> = []
+    /// Counts the reads of a next page that have ended, whatever their
+    /// result. A `loadMore()` that found another running and did nothing can
+    /// be tried again when this changes.
+    private(set) var finishedMoreReads = 0
 
     @ObservationIgnored private var inFlight: [ArchiveMonthKey?: Task<Void, Never>] = [:]
     @ObservationIgnored private var indexInFlight: Task<Void, Never>?
@@ -110,24 +121,48 @@ final class VideoTimelineModel {
         return .saved(fetchedAt: listing.fetchedAt)
     }
 
-    /// Loads the month index and the first page on screen unless they are
-    /// loaded, then reads on until the filter shows enough videos.
+    /// Loads the month index and the timeline on screen unless they are
+    /// loaded and current, then reads on until the filter shows enough
+    /// videos.
     func loadIfNeeded() async {
         let start = start
         async let months: Void = readIndex(onlyIfMissing: true)
-        if listings[start] == nil || launchCopies.contains(start) {
-            await readFirstPage(start)
+        if listings[start] == nil || launchCopies.contains(start) || staleStarts.contains(start) {
+            await read(start)
         }
         await months
         await fill()
     }
 
-    /// Reads the month index and the first page on screen again, for pull to
-    /// refresh and retry. Later pages are read again as the list scrolls.
+    /// Reads the month index and the loaded pages of the timeline on screen
+    /// again, for pull to refresh and retry.
     func refresh() async {
         let start = start
         async let months: Void = readIndex()
-        await readFirstPage(start)
+        await read(start)
+        await months
+    }
+
+    /// Takes in a new data revision of the service, such as the dashboard's:
+    /// marks every start read at another revision out of date, and reads the
+    /// month index and the loaded pages of the timeline on screen again.
+    /// What is on screen stays until those reads return.
+    ///
+    /// - Parameter revision: The new revision, or `nil` when it is unknown
+    ///   and every start is out of date.
+    func reloadAfterChange(revision: Int? = nil) async {
+        for (start, listing) in listings where revision == nil || listing.revision != revision {
+            staleStarts.insert(start)
+        }
+        let start = start
+        async let months: Void = readIndex()
+        // A read that is running may have started before the change.
+        if let running = inFlight[start] {
+            await running.value
+        }
+        if listings[start] != nil, staleStarts.contains(start) {
+            await read(start)
+        }
         await months
     }
 
@@ -144,14 +179,21 @@ final class VideoTimelineModel {
         }
     }
 
-    /// Reads the next page of the timeline on screen and appends it.
+    /// Reads the next page of the timeline on screen and appends it. While
+    /// the loaded pages are being read again, it waits for that read and
+    /// goes on from its pages.
     func loadMore() async {
         let start = start
-        guard let listing = listings[start], listing.hasNext,
-            loadingMoreStarts.contains(start) == false, loadingStarts.contains(start) == false
-        else { return }
+        guard listings[start]?.hasNext == true, loadingMoreStarts.contains(start) == false else { return }
         loadingMoreStarts.insert(start)
-        defer { loadingMoreStarts.remove(start) }
+        defer {
+            loadingMoreStarts.remove(start)
+            finishedMoreReads += 1
+        }
+        if let running = inFlight[start] {
+            await running.value
+        }
+        guard let listing = listings[start], listing.hasNext else { return }
         do {
             let page = try await loadPage(VideoTimelineQuery(start: start, page: listing.page + 1))
             guard var current = listings[start], current.generation == listing.generation else { return }
@@ -172,6 +214,13 @@ final class VideoTimelineModel {
         loadedCards[start] = listing.items.map(VideoCard.init(video:))
         if start == self.start {
             updateShown()
+        }
+        // A newer revision outdates the starts read before it.
+        guard let revision = listing.revision else { return }
+        for (other, earlier) in listings where other != start {
+            if let earlierRevision = earlier.revision, earlierRevision < revision {
+                staleStarts.insert(other)
+            }
         }
     }
 
@@ -203,14 +252,15 @@ final class VideoTimelineModel {
         }
     }
 
-    /// Reads a first page. A read that starts while another of the same
-    /// start runs waits for that one instead of sending its own.
-    private func readFirstPage(_ start: ArchiveMonthKey?) async {
+    /// Reads the loaded pages of a start again, or its first page when none
+    /// is loaded. A read that starts while another of the same start runs
+    /// waits for that one instead of sending its own.
+    private func read(_ start: ArchiveMonthKey?) async {
         if let running = inFlight[start] {
             await running.value
             return
         }
-        let request = Task { await performFirstPageRead(start) }
+        let request = Task { await performRead(start) }
         inFlight[start] = request
         loadingStarts.insert(start)
         await request.value
@@ -218,13 +268,24 @@ final class VideoTimelineModel {
         loadingStarts.remove(start)
     }
 
-    private func performFirstPageRead(_ start: ArchiveMonthKey?) async {
+    private func performRead(_ start: ArchiveMonthKey?) async {
+        // As many pages as are loaded, so the list keeps its length and the
+        // videos on screen stay.
+        let pageCount = listings[start]?.page ?? 1
         do {
-            let page = try await loadPage(VideoTimelineQuery(start: start, page: 1))
+            var listing = ArchiveListing(
+                firstPage: try await loadPage(VideoTimelineQuery(start: start, page: 1)), generation: 0)
+            var next = 2
+            while next <= pageCount, listing.hasNext {
+                listing.append(try await loadPage(VideoTimelineQuery(start: start, page: next)), id: \.id)
+                next += 1
+            }
             generation += 1
-            store(ArchiveListing(firstPage: page, generation: generation), for: start)
+            listing.generation = generation
+            store(listing, for: start)
             failures[start] = nil
             moreFailures[start] = nil
+            staleStarts.remove(start)
         } catch is CancellationError {
             return
         } catch APIError.cancelled {

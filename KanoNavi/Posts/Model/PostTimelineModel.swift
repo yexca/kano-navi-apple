@@ -66,6 +66,10 @@ final class PostTimelineModel {
     private(set) var launchCopies: Set<PostTimelineKey> = []
     /// Timelines read before the latest data revision, read again when shown.
     private(set) var staleKeys: Set<PostTimelineKey> = []
+    /// Counts the reads of a next page that have ended, whatever their
+    /// result. A `loadMore()` that found another running and did nothing can
+    /// be tried again when this changes.
+    private(set) var finishedMoreReads = 0
     /// The posts per lowercase account each start's latest first page counted
     /// over the whole timeline, whatever the account.
     private var pageCounts: [ArchiveMonthKey?: [String: Int]] = [:]
@@ -205,7 +209,10 @@ final class PostTimelineModel {
         let key = key
         guard listings[key]?.hasNext == true, loadingMoreKeys.contains(key) == false else { return }
         loadingMoreKeys.insert(key)
-        defer { loadingMoreKeys.remove(key) }
+        defer {
+            loadingMoreKeys.remove(key)
+            finishedMoreReads += 1
+        }
         // A read of the loaded pages replaces the listing; go on from it.
         if let running = inFlight[key] {
             await running.value

@@ -36,10 +36,10 @@ struct VideoTimelineItems: View {
                 note(.Videos.filterEmpty)
             }
             if listing.hasNext {
-                // Counts every loaded video, so a page the filter hides still
-                // reads the next one while the row is on screen.
+                // Follows every next-page read, so a page the filter hides
+                // still reads the next one while the row is on screen.
                 ArchiveMoreRow(
-                    itemCount: listing.items.count, isLoading: model.isLoadingMore,
+                    finishedReads: model.finishedMoreReads, isLoading: model.isLoadingMore,
                     failed: model.moreFailure != nil, loadMore: model.loadMore
                 )
                 .padding()

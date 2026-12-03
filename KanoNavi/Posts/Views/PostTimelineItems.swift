@@ -33,7 +33,7 @@ struct PostTimelineItems: View {
             }
             if listing.hasNext {
                 ArchiveMoreRow(
-                    itemCount: listing.items.count, isLoading: model.isLoadingMore,
+                    finishedReads: model.finishedMoreReads, isLoading: model.isLoadingMore,
                     failed: model.moreFailure != nil, loadMore: model.loadMore
                 )
                 .padding()

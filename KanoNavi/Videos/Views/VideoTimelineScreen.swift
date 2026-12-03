@@ -10,11 +10,17 @@ struct VideoTimelineScreen: View {
     @State private var model: VideoTimelineModel
     /// The `id` of the first section with a video on screen, once one is.
     @State private var topSectionID: String?
+    /// The video at the top, which stays in place when the pages are read
+    /// again and videos are added or removed above it; empty while the list
+    /// is at its top.
+    @State private var position = ScrollPosition(idType: TimelineSlot.self)
+    /// The dashboard's revision, which changes when the service's data does.
+    let revision: Int?
 
     @Environment(\.locale) private var locale
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
-    init(client: APIClient) {
+    init(client: APIClient, revision: Int?) {
         // Reads the cached newest page at once, so the timeline is on the
         // first frame. `VideosView` builds this screen once per services.
         _model = State(
@@ -22,6 +28,7 @@ struct VideoTimelineScreen: View {
                 months: VideoTimelineSource.months(client: client),
                 page: VideoTimelineSource.page(client: client),
                 cachedFirstPage: VideoTimelineSource.cachedFirstPage(client: client)))
+        self.revision = revision
     }
 
     var body: some View {
@@ -36,6 +43,17 @@ struct VideoTimelineScreen: View {
                 VideoTimelineItems(model: model)
             }
             .scrollTargetLayout()
+        }
+        .scrollPosition($position, anchor: .top)
+        // A scroll to the top, such as a tap on the tab, does not update the
+        // position, which would then pull the list back to the video it
+        // held. At the top there is nothing to hold: new videos show above.
+        .onScrollGeometryChange(for: Bool.self) { geometry in
+            geometry.contentOffset.y <= -geometry.contentInsets.top + 1
+        } action: { _, isAtTop in
+            if isAtTop, position.viewID != nil {
+                position = ScrollPosition(idType: TimelineSlot.self)
+            }
         }
         .readableContentWidth()
         // Reports only when a video comes on or goes off screen, and sets
@@ -72,6 +90,13 @@ struct VideoTimelineScreen: View {
         .onChange(of: model.start) {
             // A new feed is shown from its top.
             topSectionID = nil
+            position = ScrollPosition(idType: TimelineSlot.self)
+        }
+        // The pages already read are read again when the service's data
+        // changes, keeping them on screen until the reads return.
+        .onChange(of: revision) { old, new in
+            guard old != nil else { return }
+            Task { await model.reloadAfterChange(revision: new) }
         }
         .task(id: model.start) {
             await model.loadIfNeeded()
