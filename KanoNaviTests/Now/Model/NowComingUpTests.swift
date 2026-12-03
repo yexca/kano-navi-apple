@@ -160,6 +160,48 @@ struct NowComingUpTests {
         #expect(result.days.flatMap(\.entries).map(\.eventID) == ["ongoing"])
     }
 
+    /// A stream from 22:00 to 02:00 JST, read at 01:00 JST: the range from
+    /// today no longer holds it, the dashboard does.
+    @Test func streamLiveAcrossJapanMidnightStaysFromTheDashboard() throws {
+        let result = try comingUp(
+            [DashboardFixture.event(id: "later", startsOn: "2026-11-11", startsAt: "2026-11-11T12:00:00Z")],
+            dashboard: [
+                DashboardFixture.event(
+                    id: "late-stream", startsOn: "2026-11-09", startsAt: "2026-11-09T13:00:00Z",
+                    endsAt: "2026-11-09T17:00:00Z", state: "live")
+            ], at: "2026-11-09T16:00:00Z")
+
+        #expect(result.today == JapanDate(year: 2026, month: 11, day: 10))
+        #expect(result.days.map(\.date.rawValue) == ["2026-11-09", "2026-11-11"])
+        #expect(result.days.flatMap(\.entries).map(\.eventID) == ["late-stream", "later"])
+    }
+
+    @Test func liveEventInTheRangeAndTheDashboardIsListedOnce() throws {
+        // Started at 00:30 JST today and still live.
+        let stream = DashboardFixture.event(
+            id: "stream", startsOn: "2026-11-10", startsAt: "2026-11-09T15:30:00Z", state: "live")
+
+        let result = try comingUp([stream], dashboard: [stream], at: "2026-11-09T16:00:00Z")
+
+        #expect(result.days.flatMap(\.entries).map(\.eventID) == ["stream"])
+    }
+
+    /// The range read after the service ended a stream leaves it out, even
+    /// while the dashboard on screen still has it live.
+    @Test func eventTheRangeReadsAsEndedLeavesWhateverTheDashboardSays() throws {
+        // 00:30 to 01:00 JST today, read at 05:00 JST, past the grace.
+        let ended = DashboardFixture.event(
+            id: "stream", startsOn: "2026-11-10", startsAt: "2026-11-09T15:30:00Z",
+            endsAt: "2026-11-09T16:00:00Z", state: "done")
+        let stillLive = DashboardFixture.event(
+            id: "stream", startsOn: "2026-11-10", startsAt: "2026-11-09T15:30:00Z",
+            endsAt: "2026-11-09T16:00:00Z", state: "live")
+
+        let result = try comingUp([ended], dashboard: [stillLive], at: "2026-11-09T20:00:00Z")
+
+        #expect(result.days.isEmpty)
+    }
+
     /// Today's entries that have started stay for three hours after they
     /// end, or after they start when they have no end time.
     @Test(

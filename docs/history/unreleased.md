@@ -40,6 +40,10 @@
   current time, including entries just added, rescheduled, or months ahead,
   and sales that opened months ago; when the service cannot be read, the
   copy received last opens.
+- Schedule's List mode keeps the VoiceOver Previous Month and Next Month
+  actions on the month a swipe brings on screen.
+- Coming Up keeps a stream that is still live after midnight in Japan,
+  listed once, until the service ends it.
 
 </details>
 

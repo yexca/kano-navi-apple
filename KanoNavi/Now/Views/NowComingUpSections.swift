@@ -10,7 +10,8 @@ import SwiftUI
 /// spotlight or On Sale, it holds the link alone. See ``NowComingUp``.
 struct NowComingUpSections: View {
     let model: NowComingUpModel
-    /// The dashboard's events, for the recently ended entries.
+    /// The dashboard's events, for the live and in-progress entries the range
+    /// lacks and the recently ended entries.
     let dashboardEvents: [ScheduleEvent]
     /// The spotlight's event, left out of the list.
     let shownAbove: NowComingUp.ShownAbove

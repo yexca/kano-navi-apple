@@ -11,7 +11,10 @@ import SwiftUI
 /// hairline. The List month and the grid's months are this one view, so
 /// switching modes changes it in place. It takes plain values and compares
 /// equal without its actions, so loading one month redraws only that month,
-/// and a pinch, which changes only the zoom's values, redraws none.
+/// and a pinch, which changes only the zoom's values, redraws none. Whether
+/// it pages does count: List gives the paging actions only to the month on
+/// screen, so the neighbour a swipe brings on screen, unchanged otherwise,
+/// gains them, and the month it leaves loses them.
 struct ScheduleMonthView: View, Equatable {
     let month: JapanDate
     let today: JapanDate
@@ -24,21 +27,48 @@ struct ScheduleMonthView: View, Equatable {
     let selectedDate: JapanDate?
     let contentLanguage: ContentLanguage
     let action: (JapanDate) -> Void
+    /// Pages by months, for VoiceOver; `nil` where swiping does not page.
     let page: ((Int) -> Void)?
     /// Zooms the grid by levels, for VoiceOver; `nil` in List, so it
     /// changes only with the zoom.
-    var zoomBy: ((Int) -> Void)? = nil
+    let zoomBy: ((Int) -> Void)?
     let retry: () -> Void
     /// Reports where the month's weeks are in the scroll view, for the
     /// grid's pinch.
-    var weeksFrame: ((CGRect) -> Void)? = nil
+    let weeksFrame: ((CGRect) -> Void)?
+    /// Whether it has `page`, which `==` compares: the closure is the main
+    /// actor's, and `==` is not.
+    private let pages: Bool
 
     @Environment(\.locale) private var locale
+
+    init(
+        month: JapanDate, today: JapanDate, days: ScheduleMonthDays?, notice: ScheduleNotice?,
+        zoom: ScheduleGridZoom?, showsLabel: Bool, selectedDate: JapanDate?, contentLanguage: ContentLanguage,
+        action: @escaping (JapanDate) -> Void, page: ((Int) -> Void)?, zoomBy: ((Int) -> Void)? = nil,
+        retry: @escaping () -> Void, weeksFrame: ((CGRect) -> Void)? = nil
+    ) {
+        self.month = month
+        self.today = today
+        self.days = days
+        self.notice = notice
+        self.zoom = zoom
+        self.showsLabel = showsLabel
+        self.selectedDate = selectedDate
+        self.contentLanguage = contentLanguage
+        self.action = action
+        self.page = page
+        self.zoomBy = zoomBy
+        self.retry = retry
+        self.weeksFrame = weeksFrame
+        pages = page != nil
+    }
 
     nonisolated static func == (lhs: Self, rhs: Self) -> Bool {
         lhs.month == rhs.month && lhs.today == rhs.today && lhs.days === rhs.days
             && lhs.notice == rhs.notice && lhs.zoom === rhs.zoom && lhs.showsLabel == rhs.showsLabel
             && lhs.selectedDate == rhs.selectedDate && lhs.contentLanguage == rhs.contentLanguage
+            && lhs.pages == rhs.pages
     }
 
     var body: some View {

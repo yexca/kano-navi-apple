@@ -7,7 +7,10 @@ import KanoNaviCore
 ///
 /// - Upcoming entries come from the calendar range of today and the 13 days
 ///   after it (Japan dates), one per calendar entry, so a sale is listed at
-///   its opening and at its close. An entry is coming up when it is live or
+///   its opening and at its close. The range holds only entries that start
+///   in it, so the dashboard's events add the live and in-progress ones it
+///   lacks, such as a stream that began before midnight in Japan; an event
+///   in both is read from the range. An entry is coming up when it is live or
 ///   in progress, on a later day, date-only today, or today and not yet started. An entry
 ///   of today that has started stays for ``endedGrace`` after it ends (its
 ///   start when it has no end time), so a stream that just finished is still
@@ -68,7 +71,7 @@ struct NowComingUp: Equatable {
     ) {
         let today = JapanDate.today(at: now)
         self.today = today
-        let comingUp = NowEntry.entries(in: calendarEvents)
+        let comingUp = NowEntry.entries(in: Self.events(calendar: calendarEvents, dashboard: dashboardEvents))
             .filter { Self.isComingUp($0, today: today, now: now) }
         let upcoming = comingUp.filter { Self.isListed($0, shownAbove: shownAbove) }.prefix(Self.limit)
         var days: [Day] = []
@@ -82,6 +85,17 @@ struct NowComingUp: Equatable {
         self.days = days
         isAllShownAbove = days.isEmpty && comingUp.isEmpty == false
         recent = comingUp.isEmpty ? Self.recent(in: dashboardEvents, now: now) : []
+    }
+
+    /// The range's events and the dashboard's live and in-progress events
+    /// the range does not hold, each once.
+    static func events(calendar: [ScheduleEvent], dashboard: [ScheduleEvent]) -> [ScheduleEvent] {
+        let inRange = Set(calendar.map(\.id))
+        return calendar
+            + dashboard.filter { event in
+                (event.view.state == .live || event.view.state == .ongoing)
+                    && inRange.contains(event.id) == false
+            }
     }
 
     /// Whether an entry that is coming up is listed: not a sale's, which On

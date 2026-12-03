@@ -81,7 +81,13 @@ Top-to-bottom layout (below any failure banner):
   omitting the spotlight's event (matched by `eventId` or shared stream/video
   URLs) and all sale entries (shown in **On Sale**). Entries are grouped under
   **Today**, **Tomorrow**, or weekday + date; empty days are omitted. Live and
-  `ongoing` entries stay whatever their start date; today's other started
+  `ongoing` entries stay whatever their start date. The range holds only
+  entries starting in it, so the dashboard's `live` and `ongoing` events the
+  range lacks join it, such as a stream begun before Japan midnight; the
+  dashboard carries this week's events and every started stream not yet over
+  (see the `kano-navi`
+  [bounded calendar](https://github.com/yexca/kano-navi/blob/main/docs/architecture/public-api/calendar-and-archives.md)).
+  An event in both is listed once, with the range's state. Today's other started
   entries remain for three hours after `endsAt` (or `startsAt` when `endsAt` is
   absent). Ends with **See Full Schedule**; when nothing is scheduled in two
   weeks, shows "Nothing scheduled in the next two weeks", a calendar
@@ -176,9 +182,12 @@ The phone layout follows iPhone Calendar:
   under Reduce Motion; instant for deep links); List's month turns into the
   grid at the level it rests on. `ScheduleMonthDays` indexes entries off the
   main actor; value equality excluding action closures limits redraws to
-  changed days or loaded months, and the month name, the selection, and the
-  month being read are each read by the small views that show them, so a
-  change of month redraws neither the grid nor the screen around it.
+  changed days or loaded months. A month's equality does count whether it has
+  List's paging actions, which only the month on screen carries, so the
+  neighbour a swipe brings on screen gains them. The month name, the
+  selection, and the month being read are each read by the small views that
+  show them, so a change of month redraws neither the grid nor the screen
+  around it.
 - **Colors and entries:** Colors derive from `view.typeCode` in `ScheduleTag`
   (`KanoNaviComponents`), falling back to `eventType` when the service omits
   the type code because an activity label (`view.activityCode`) stands in for a

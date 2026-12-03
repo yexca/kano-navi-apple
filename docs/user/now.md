@@ -34,7 +34,8 @@ days (excluding the entry already in the spotlight and sale entries shown in
 **On Sale**), grouped under **Today**, **Tomorrow**, or the weekday and date.
 Each ticket shows the Japan time (or **About …** / **Time TBA**), a relative
 time phrase, the title, platform, type, tag, and members or sale marks. Live
-entries highlight in red with their end time; an entry under way, such as an
+entries highlight in red with their end time and stay listed while live, even
+past midnight in Japan; an entry under way, such as an
 offline event, carries an **In progress** chip and stays listed until it ends; cancelled entries are struck
 through. Tapping any entry opens it on the **Schedule** tab.
 
