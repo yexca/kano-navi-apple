@@ -201,13 +201,19 @@ final class PostTimelineModel {
 
     /// Takes in that the app reached the service again, such as with a
     /// dashboard read that succeeded: reads the timeline on screen again when
-    /// its last read failed or came from the cache, and the month index when
-    /// it has not loaded. A timeline that is current is not read.
+    /// its last read failed or came from the cache, its next page when that
+    /// read failed, and the month index when it has not loaded. A timeline
+    /// that is current is not read.
     func reloadAfterReconnect() async {
         let key = key
         async let months: Void = readIndex(onlyIfMissing: true)
         if notice != nil {
             await read(key)
+        }
+        // The list's last row reads a next page only as it comes on screen
+        // or the posts change, so a failed one waits on screen until now.
+        if moreFailure != nil {
+            await loadMore()
         }
         await months
     }

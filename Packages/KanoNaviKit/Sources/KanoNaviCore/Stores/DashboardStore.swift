@@ -40,6 +40,9 @@ public final class DashboardStore {
     private var nextRevisionPoll: Date?
     private var nextRevalidation: Date?
     private var transitionReloadAt: Date?
+    /// When a pushed change whose read failed is read again, or `nil` while
+    /// none waits.
+    private var pushedChangeRetryAt: Date?
     /// When the loop's sleep ends, or `nil` while it does not sleep.
     private var loopWakeAt: Date?
     private var refreshInFlight = false
@@ -137,6 +140,7 @@ public final class DashboardStore {
             transitionReloadAt = value.projection.nextTransitionAt.flatMap { transition in
                 transition > clock.now ? transition : nil
             }
+            pushedChangeRetryAt = nil
             wakeLoopIfDueEarlier()
             setIfChanged(\.phase, .idle)
             setIfChanged(\.isIncompatible, false)
@@ -149,10 +153,23 @@ public final class DashboardStore {
             } else {
                 setIfChanged(\.phase, .failed(error))
                 setIfChanged(\.isIncompatible, error == .incompatible)
+                retryPushedChange()
             }
         } catch {
             setIfChanged(\.phase, .failed(.decoding(String(describing: error))))
+            retryPushedChange()
         }
+    }
+
+    /// After a failed read, reads a revision the stream pushed and the
+    /// snapshot does not show again at the poll interval, as a revision poll
+    /// does for a change it found. While the stream is open the loop polls
+    /// nothing, and the stream does not push the same revision twice, so
+    /// without it the change would wait for the revalidation.
+    private func retryPushedChange() {
+        guard let pushedRevision, pushedRevision != lastRevision else { return }
+        pushedChangeRetryAt = clock.now.addingTimeInterval(Self.pollInterval)
+        wakeLoopIfDueEarlier()
     }
 
     /// The phase after a cancelled refresh: what it was before, except that
@@ -263,6 +280,10 @@ public final class DashboardStore {
                 transitionReloadAt = nil
                 shouldRefresh = true
             }
+            if let due = pushedChangeRetryAt, current >= due {
+                pushedChangeRetryAt = nil
+                shouldRefresh = true
+            }
             if shouldRefresh {
                 await refresh()
             }
@@ -284,7 +305,7 @@ public final class DashboardStore {
 
     /// The earliest of the loop's due times after `now`.
     private func nextDueTime(after now: Date) -> Date? {
-        [nextRevisionPoll, nextRevalidation, transitionReloadAt]
+        [nextRevisionPoll, nextRevalidation, transitionReloadAt, pushedChangeRetryAt]
             .compactMap { $0 }
             .filter { $0 > now }
             .min()

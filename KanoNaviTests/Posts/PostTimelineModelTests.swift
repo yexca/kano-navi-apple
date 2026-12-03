@@ -347,6 +347,38 @@ struct PostTimelineModelTests {
         #expect(await stub.monthRequests == 1)
     }
 
+    @Test func aFailedNextPageIsReadAgainOnceTheServiceIsReached() async throws {
+        let stub = StubPostTimelineLoader(
+            months: [.success(F.index())],
+            pages: [
+                P.query(): [.success(try P.page(Self.ids(12), hasNext: true))],
+                P.query(page: 2): [.failure(.offline), .success(try P.page(["O1"], page: 2))],
+            ])
+        let model = model(stub)
+        await model.loadIfNeeded()
+        await model.loadMore()
+        #expect(model.moreFailure != nil)
+
+        await model.reloadAfterReconnect()
+
+        #expect(model.moreFailure == nil)
+        #expect(model.cards.map(\.id) == Self.ids(12) + ["O1"])
+        #expect(await stub.pageRequests == [P.query(), P.query(page: 2), P.query(page: 2)])
+    }
+
+    @Test func aNextPageNotYetAskedForIsNotReadWhenTheServiceIsReached() async throws {
+        let stub = StubPostTimelineLoader(
+            months: [.success(F.index())],
+            pages: [P.query(): [.success(try P.page(Self.ids(12), hasNext: true))]])
+        let model = model(stub)
+        await model.loadIfNeeded()
+
+        await model.reloadAfterReconnect()
+
+        // The list reads the next page when its end comes on screen.
+        #expect(await stub.pageRequests == [P.query()])
+    }
+
     @Test func failedLaterPageKeepsThePostsAndSaysSo() async throws {
         let stub = StubPostTimelineLoader(
             pages: [

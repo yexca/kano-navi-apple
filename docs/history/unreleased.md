@@ -52,6 +52,8 @@
   next change closer.
 - Opening a link to an entry that no longer exists reads a few months of the
   schedule at most instead of up to two years.
+- Schedule reads a month again on its own once the app reaches the service
+  after a failed update or while showing a saved copy.
 
 </details>
 
@@ -80,7 +82,7 @@
 - Posts reads the timeline again when a read that began before new data
   arrived, or a saved copy shown offline, left it behind.
 - Posts and Videos read again on their own once the app reaches the service
-  after a failed update or while showing a saved copy.
+  after a failed update or next page, or while showing a saved copy.
 
 </details>
 
@@ -164,8 +166,9 @@
   included; images may still come from the server's CDN.
 - Adding a server whose address redirects to another host fails the check:
   add the address the service answers on.
-- A board update that fails after the service reports a change is tried
-  again at the next check instead of a minute later.
+- A board update that fails after the service reports a change, whether a
+  check found it or the live connection pushed it, is tried again within 30
+  seconds instead of a minute later.
 - A brief gateway error, such as a proxy's 502, retries live updates within
   seconds instead of pausing them for five minutes.
 - A server address written with :443 is the same server as without it:

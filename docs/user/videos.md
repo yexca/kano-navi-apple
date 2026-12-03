@@ -18,9 +18,10 @@ original titles, copy the link, or share it.
 ## Staying Current
 
 The timeline updates when the board's data changes, such as when a stream
-ends, and keeps your place in the list. If an update fails, the videos stay
-on screen with a one-line notice and **Try Again**, and the timeline updates
-on its own once the app reaches the service again.
+ends, and keeps your place in the list. If an update or the next page of
+videos fails, the videos stay on screen with a one-line notice and **Try
+Again**, and the timeline updates on its own once the app reaches the service
+again.
 
 ## Filtering and Jumping
 

@@ -378,7 +378,11 @@ Shared by **Posts** and **Videos** (`ArchiveMoreRow`): the row at the end of
 the list reads the next page while it is on screen, and again each time a
 next-page read ends, even one that listed no new items, so a read it skipped
 while another ran follows once that one ends. A next-page read waits for a
-reload of the loaded pages that is running and goes on from its pages.
+reload of the loaded pages that is running and goes on from its pages. After a
+failed next-page read the row shows **Try Again** and waits: it reads on once a
+reload of the loaded pages succeeds, and
+[reaching the service again](api-and-caching.md#cached-and-stale-data-on-screen)
+reads the page again.
 
 ## Month Picker
 

@@ -34,8 +34,9 @@ final class ScheduleModel {
     private(set) var selectedDate: JapanDate
     /// Loaded months by their first day.
     private(set) var months: [JapanDate: ScheduleMonthResult] = [:]
-    /// Loaded months that may be out of date since the service changed. They
-    /// stay on screen and are read again when shown.
+    /// Loaded months that may be out of date, since the service changed or
+    /// since a read that failed or came from the cache. They stay on screen
+    /// and are read again when shown.
     private(set) var staleMonths: Set<JapanDate> = []
     /// Loaded months' entries by day, by the month's first day.
     private(set) var monthDays: [JapanDate: ScheduleMonthDays] = [:]
@@ -201,6 +202,21 @@ final class ScheduleModel {
     func reloadAfterChange() async {
         lastReadBeforeChange = lastRead
         staleMonths = Set(months.keys)
+        await loadMonths(around: displayedMonth)
+    }
+
+    /// Takes in that the app reached the service again, such as with a
+    /// dashboard read that succeeded: reads the month on screen and the
+    /// months beside it again when their last read failed or came from the
+    /// cache. Other such months are read again when shown, and months read
+    /// from the service are not read.
+    func reloadAfterReconnect() async {
+        let behind = Set(months.keys).union(failures.keys).filter { notice(for: $0) != nil }
+        guard behind.isEmpty == false else { return }
+        let loadedBehind = behind.intersection(months.keys)
+        if loadedBehind.isSubset(of: staleMonths) == false {
+            staleMonths.formUnion(loadedBehind)
+        }
         await loadMonths(around: displayedMonth)
     }
 

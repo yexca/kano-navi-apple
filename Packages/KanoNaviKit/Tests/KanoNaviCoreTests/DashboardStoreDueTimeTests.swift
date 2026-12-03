@@ -4,8 +4,8 @@ import Testing
 @testable import KanoNaviCore
 
 /// When the store reads the dashboard again: a change a revision poll found
-/// is read until a read succeeds, and a refresh that brings a due time
-/// earlier wakes the loop for it.
+/// or the stream pushed is read until a read succeeds, and a refresh that
+/// brings a due time earlier wakes the loop for it.
 @MainActor
 struct DashboardStoreDueTimeTests {
     private let start = KanoNaviDateCoding.date(from: "2026-11-10T00:00:00Z")
@@ -128,6 +128,130 @@ struct DashboardStoreDueTimeTests {
         await server.publish(revision: 2, dashboardFails: false)
         stream.send(.revision(2))
         await waitForRevision(store, 2)
+        store.stop()
+    }
+
+    @Test func aPushedChangeWhoseReadFailedIsReadAgainAtThePollInterval() async throws {
+        let start = try #require(start)
+        let clock = ManualRefreshClock(now: start)
+        let transport = SequenceTransport([
+            .success(TransportResponse(data: try dashboardData(revision: 1), statusCode: 200)),
+            // The read of the pushed revision 2 fails.
+            .failure(URLError(.notConnectedToInternet)),
+            // 30 s later it is read again.
+            .success(TransportResponse(data: try dashboardData(revision: 2), statusCode: 200)),
+        ])
+        let stream = ControlledRevisionStream(steps: [.open])
+        let store = DashboardStore(
+            client: try api(transport: transport), clock: clock, stream: stream, pushJitter: { 0 })
+
+        store.start()
+        await waitForRevision(store, 1)
+        await Eventually.wait { stream.activeStreamCount > 0 }
+        // With the stream open, the loop polls nothing and sleeps until the
+        // revalidation.
+        await waitForSleeper(clock, until: start.addingTimeInterval(60))
+
+        stream.send(.revision(2))
+        await waitForRequests(transport, count: 2)
+        await Eventually.wait { store.phase == .failed(.offline) }
+        #expect(store.snapshot?.meta.revision == 1)
+
+        await waitForSleeper(clock, until: start.addingTimeInterval(30))
+        clock.advance(by: 30)
+        await waitForRevision(store, 2)
+        #expect(await transport.requestCount() == 3)
+        store.stop()
+    }
+
+    @Test func aPushedChangeReadBeforeItsRetryIsNotReadAgain() async throws {
+        let start = try #require(start)
+        let clock = ManualRefreshClock(now: start)
+        let transport = SequenceTransport([
+            .success(TransportResponse(data: try dashboardData(revision: 1), statusCode: 200)),
+            // The read of the pushed revision 2 fails.
+            .failure(URLError(.notConnectedToInternet)),
+            // The pushed revision 3 is read before the retry is due.
+            .success(TransportResponse(data: try dashboardData(revision: 3), statusCode: 200)),
+            .success(TransportResponse(data: try dashboardData(revision: 3), statusCode: 200)),
+        ])
+        let stream = ControlledRevisionStream(steps: [.open])
+        let store = DashboardStore(
+            client: try api(transport: transport), clock: clock, stream: stream, pushJitter: { 0 })
+
+        store.start()
+        await waitForRevision(store, 1)
+        await Eventually.wait { stream.activeStreamCount > 0 }
+        await waitForSleeper(clock, until: start.addingTimeInterval(60))
+        stream.send(.revision(2))
+        await waitForRequests(transport, count: 2)
+        await Eventually.wait { store.phase == .failed(.offline) }
+        await waitForSleeper(clock, until: start.addingTimeInterval(30))
+        stream.send(.revision(3))
+        await waitForRevision(store, 3)
+
+        clock.advance(by: 30)
+        await waitForSleeper(clock, until: start.addingTimeInterval(60))
+        #expect(await transport.requestCount() == 3)
+        store.stop()
+    }
+
+    @Test func aFailedReadWithoutAKnownChangeWaitsForTheRevalidation() async throws {
+        let start = try #require(start)
+        let clock = ManualRefreshClock(now: start)
+        let transport = SequenceTransport([
+            .success(TransportResponse(data: try dashboardData(revision: 1), statusCode: 200)),
+            // The revalidation at 60 s fails; nothing is known to have
+            // changed.
+            .failure(URLError(.notConnectedToInternet)),
+            .success(TransportResponse(data: try dashboardData(revision: 1), statusCode: 200)),
+        ])
+        let stream = ControlledRevisionStream(steps: [.open])
+        let store = DashboardStore(
+            client: try api(transport: transport), clock: clock, stream: stream, pushJitter: { 0 })
+
+        store.start()
+        await waitForRevision(store, 1)
+        await Eventually.wait { stream.activeStreamCount > 0 }
+        await waitForSleeper(clock, until: start.addingTimeInterval(60))
+        clock.advance(by: 60)
+        await waitForRequests(transport, count: 2)
+        await Eventually.wait { store.phase == .failed(.offline) }
+
+        await waitForSleeper(clock, until: start.addingTimeInterval(120))
+        #expect(clock.hasSleeper(until: start.addingTimeInterval(90)) == false)
+        #expect(await transport.requestCount() == 2)
+        store.stop()
+    }
+
+    @Test func aFailedReadAfterThePushedChangeWasReadWaitsForTheRevalidation() async throws {
+        let start = try #require(start)
+        let clock = ManualRefreshClock(now: start)
+        let transport = SequenceTransport([
+            .success(TransportResponse(data: try dashboardData(revision: 1), statusCode: 200)),
+            // The pushed revision 2 is read.
+            .success(TransportResponse(data: try dashboardData(revision: 2), statusCode: 200)),
+            // The revalidation at 60 s fails; the pushed change is on screen.
+            .failure(URLError(.notConnectedToInternet)),
+            .success(TransportResponse(data: try dashboardData(revision: 2), statusCode: 200)),
+        ])
+        let stream = ControlledRevisionStream(steps: [.open])
+        let store = DashboardStore(
+            client: try api(transport: transport), clock: clock, stream: stream, pushJitter: { 0 })
+
+        store.start()
+        await waitForRevision(store, 1)
+        await Eventually.wait { stream.activeStreamCount > 0 }
+        stream.send(.revision(2))
+        await waitForRevision(store, 2)
+        await waitForSleeper(clock, until: start.addingTimeInterval(60))
+        clock.advance(by: 60)
+        await waitForRequests(transport, count: 3)
+        await Eventually.wait { store.phase == .failed(.offline) }
+
+        await waitForSleeper(clock, until: start.addingTimeInterval(120))
+        #expect(clock.hasSleeper(until: start.addingTimeInterval(90)) == false)
+        #expect(await transport.requestCount() == 3)
         store.stop()
     }
 

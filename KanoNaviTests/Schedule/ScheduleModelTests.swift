@@ -388,6 +388,74 @@ struct ScheduleModelTests {
         #expect(model.months[march] != nil)
     }
 
+    // MARK: - Reaching the service again
+
+    @Test func monthsLeftBehindAreReadAgainOnceTheServiceIsReached() async throws {
+        let september = JapanDate(year: 2026, month: 9, day: 1)
+        let october = JapanDate(year: 2026, month: 10, day: 1)
+        let january = JapanDate(year: 2027, month: 1, day: 1)
+        let event = try ScheduleFixtures.event(id: "saved", startsOn: "2026-11-10")
+        let fetchedAt = Date(timeIntervalSince1970: 1_794_280_000)
+        let stub = StubMonthLoader([
+            september: [.success(ScheduleFixtures.month(containing: september, events: []))],
+            october: [.success(ScheduleFixtures.month(containing: october, events: []))],
+            november: [
+                .success(
+                    ScheduleFixtures.month(
+                        containing: november, events: [event], isStale: true, fetchedAt: fetchedAt)),
+                .success(ScheduleFixtures.month(containing: november, events: [event])),
+            ],
+            december: [
+                .failure(.offline), .success(ScheduleFixtures.month(containing: december, events: [])),
+            ],
+            january: [.success(ScheduleFixtures.month(containing: january, events: []))],
+        ])
+        let model = model(stub)
+        await model.loadMonths(around: november)
+        #expect(model.notice == .saved(fetchedAt: fetchedAt))
+        #expect(model.notice(for: december) == .loadFailed)
+
+        await model.reloadAfterReconnect()
+
+        #expect(model.notice == nil)
+        #expect(model.notice(for: december) == nil)
+        // Only the saved November and the failed December are read again.
+        #expect(await stub.requests.count == 7)
+        #expect(await stub.requests.suffix(2).sorted() == [november, december])
+    }
+
+    @Test func aMonthFurtherAwayLeftBehindIsReadAgainWhenShown() async throws {
+        let march = JapanDate(year: 2027, month: 3, day: 1)
+        let stub = StubMonthLoader([
+            november: [.success(ScheduleFixtures.month(containing: november, events: []))],
+            march: [.success(ScheduleFixtures.month(containing: march, events: [], isStale: true))],
+        ])
+        let model = model(stub)
+        await model.load(march)
+        await model.loadIfNeeded()
+        #expect(model.monthsToLoad(around: march).contains(march) == false)
+
+        await model.reloadAfterReconnect()
+
+        #expect(model.monthsToLoad(around: march).first == march)
+        #expect(await stub.requests.filter { $0 == march }.count == 1)
+    }
+
+    @Test func aCurrentScheduleIsNotReadAgainWhenTheServiceIsReached() async {
+        let months = [-2, -1, 0, 1, 2].map { november.addingMonths($0) }
+        let stub = StubMonthLoader(
+            Dictionary(
+                uniqueKeysWithValues: months.map {
+                    ($0, [Result.success(ScheduleFixtures.month(containing: $0, events: []))])
+                }))
+        let model = model(stub)
+        await model.loadMonths(around: november)
+
+        await model.reloadAfterReconnect()
+
+        #expect(await stub.requests.count == 5)
+    }
+
     @Test func failedRereadKeepsTheMonthOnScreen() async throws {
         let kept = try ScheduleFixtures.event(id: "kept", startsOn: "2026-11-10")
         let good = ScheduleFixtures.month(containing: november, events: [kept])

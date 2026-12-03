@@ -28,9 +28,9 @@ opens with **Reposted by** and the account of Kano's that reposted it.
 ## Staying Current
 
 The timeline updates when the board's data changes and keeps your place in the
-list. If an update fails, the posts stay on screen with a one-line notice and
-**Try Again**, and the timeline updates on its own once the app reaches the
-service again.
+list. If an update or the next page of posts fails, the posts stay on screen
+with a one-line notice and **Try Again**, and the timeline updates on its own
+once the app reaches the service again.
 
 ## Filtering and Jumping
 

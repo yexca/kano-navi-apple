@@ -54,10 +54,10 @@ own tab and screen, and every window on screen stays up to date.
 - **Offline and cached data:** Each screen opens immediately with the copy last
   saved on your device and updates in the background. When the service cannot be
   reached, the saved copy remains visible beside a one-line notice and a **Try
-  Again** button; Posts and Videos also update on their own once the service
-  can be reached again. An image already on screen stays when a sharper copy
-  of it cannot be loaded, for example after rotating or resizing the window,
-  or in the image viewer.
+  Again** button; Schedule, Posts, and Videos also update on their own once the
+  service can be reached again. An image already on screen stays when a sharper
+  copy of it cannot be loaded, for example after rotating or resizing the
+  window, or in the image viewer.
 - **About:** **About** shows the app icon, name, and version, notes that the
   app is an unofficial fan project, links the selected server's web board,
   the source code of the app and of the service behind it, and the app's

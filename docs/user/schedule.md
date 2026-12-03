@@ -52,6 +52,12 @@ announcement. The View menu, or a
 keyboard, switches **Month** (⌘1) and **List** (⌘2), goes to **Today** (⌘T),
 and moves to the **Previous Month** (⌘←) or **Next Month** (⌘→).
 
+## Staying Current
+
+Months update when the board's data changes. If a month cannot be read, what
+the app has stays on screen with a one-line notice and **Try Again**, and the
+month updates on its own once the app reaches the service again.
+
 ## Entry Details
 
 Each entry shows its tag color, title, status (**Live**, **On Sale**, **Opens**,

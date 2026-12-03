@@ -239,6 +239,38 @@ struct VideoTimelineModelTests {
         #expect(await stub.monthRequests == 1)
     }
 
+    @Test func aFailedNextPageIsReadAgainOnceTheServiceIsReached() async throws {
+        let stub = StubVideoTimelineLoader(
+            months: [.success(F.index())],
+            pages: [
+                Self.query(): [.success(try Self.page(Self.ids(12), hasNext: true))],
+                Self.query(page: 2): [.failure(.offline), .success(try Self.page(["O1"], page: 2))],
+            ])
+        let model = model(stub)
+        await model.loadIfNeeded()
+        await model.loadMore()
+        #expect(model.moreFailure != nil)
+
+        await model.reloadAfterReconnect()
+
+        #expect(model.moreFailure == nil)
+        #expect(model.cards.map(\.id) == Self.ids(12) + ["O1"])
+        #expect(await stub.pageRequests == [Self.query(), Self.query(page: 2), Self.query(page: 2)])
+    }
+
+    @Test func aNextPageNotYetAskedForIsNotReadWhenTheServiceIsReached() async throws {
+        let stub = StubVideoTimelineLoader(
+            months: [.success(F.index())],
+            pages: [Self.query(): [.success(try Self.page(Self.ids(12), hasNext: true))]])
+        let model = model(stub)
+        await model.loadIfNeeded()
+
+        await model.reloadAfterReconnect()
+
+        // The list reads the next page when its end comes on screen.
+        #expect(await stub.pageRequests == [Self.query()])
+    }
+
     @Test func cachedPageSaysWhenItWasRead() async throws {
         let stub = StubVideoTimelineLoader(
             pages: [Self.query(): [.success(try Self.page(["N1"], isFromCache: true))]])

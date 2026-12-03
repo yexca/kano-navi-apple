@@ -15,7 +15,8 @@ extension View {
 private struct ServiceReachedAction: ViewModifier {
     let action: @MainActor () async -> Void
 
-    @Environment(DashboardStore.self) private var dashboard
+    /// Optional so a preview without a session draws the view.
+    @Environment(DashboardStore.self) private var dashboard: DashboardStore?
 
     func body(content: Content) -> some View {
         content
@@ -28,6 +29,6 @@ private struct ServiceReachedAction: ViewModifier {
     /// When the store last read the dashboard from the service, or `nil`
     /// while it shows the copy saved on this device.
     private var reachedAt: Date? {
-        dashboard.source == .network ? dashboard.fetchedAt : nil
+        dashboard?.source == .network ? dashboard?.fetchedAt : nil
     }
 }

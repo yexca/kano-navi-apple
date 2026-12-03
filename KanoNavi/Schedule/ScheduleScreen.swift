@@ -101,6 +101,10 @@ struct ScheduleScreen: View {
                     guard phase == .active else { return }
                     Task { await model.reloadAfterChange() }
                 }
+                // A month whose read failed, or fell back to the copy saved
+                // on this device, is read again once the app reaches the
+                // service.
+                .onServiceReached(perform: model.reloadAfterReconnect)
                 .task(id: router.scheduleFocus) {
                     await consumeFocus()
                 }

@@ -141,7 +141,8 @@ ETags alone.
     stream source, it polls every 30 seconds;
   - compares each polled or pushed revision with the snapshot's own, so a
     change whose reload fails is reloaded at the next poll or pushed
-    revision;
+    revision; while the stream is open, which pushes each revision once, a
+    pushed change whose reload fails is also reloaded 30 seconds later;
   - schedules a reload at `projection.nextTransitionAt` for time-dependent
     transitions without a revision bump, and wakes its wait when a refresh
     brings a transition earlier;
@@ -190,10 +191,15 @@ Every screen preserves what it displays and states where the data came from:
   again when the dashboard revision changes, pull to refresh, or **Try Again**.
   Failed initial loads, reloads, or next-page fetches keep the timeline on
   screen and display a one-line notice with **Try Again** (at the end of the
-  list for a failed next page). A timeline whose read failed or fell back to
-  the cache, and a month index that did not load, are read again each time
-  `DashboardStore` reads the dashboard from the service (`onServiceReached`),
-  so they recover on their own once the app reaches the service.
+  list for a failed next page).
+- **Reaching the service again:** Each time `DashboardStore` reads the
+  dashboard from the service (`onServiceReached`), Schedule, Posts, and Videos
+  read again what a failed read or the cache left on screen, so they recover
+  on their own; what is current is not read:
+  - Schedule reads such months among the month on screen and the two on each
+    side of it; other such months are read again when shown.
+  - Posts and Videos read such a timeline, a next page whose read failed, and
+    a month index that did not load.
 - **Single documents:** `DocumentStatusNotice` shows "Couldn't update this
   page. Showing the copy from \<JST date and time\>" for cached copies, or notes
   that the data already on screen remains visible, with **Try Again**;
