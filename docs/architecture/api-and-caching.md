@@ -73,6 +73,22 @@ ETags alone.
   `fetchedAt`. The widget extension runs `CalendarReader` against its own
   container cache directory. `APIClient.readResult(_:)` provides the same
   stale-cache fallback for single requests.
+- A 14-day range starts today, so its cache key changes at Japan midnight. When
+  the range itself is not completely cached, `CalendarReader` uses the complete
+  cached range of the same length with the latest earlier start that still
+  covers the first day asked for, in `cachedResult(from:to:)` and
+  `cachedResultImmediately(from:to:)` as well as after a failed read:
+  - The range's own cached pages always come first, whatever their age: a
+    14-day range is read only on its first day, so a later start is also a
+    later read.
+  - The result holds only the days asked for, by the service's range rule: an
+    event's `startsOn`, or for a sale its `endsOn`, is in range. The days past
+    the cached range's end are missing, and `adjacent` is empty.
+  - It is marked stale with the cached range's own `fetchedAt`.
+  - A range that starts later or does not reach the first day is not used, and
+    a cancelled read is not answered from an earlier range.
+  - Month grids (`month(containing:)`) use their own cached pages only, so a
+    month never shows part of another month's data as if it were complete.
 - While a scene is active, `DashboardStore` (`@MainActor @Observable`):
   - opens an SSE connection (`URLSessionRevisionStream` + `SSEDecoder`) to
     `/api/dashboard/events`, waits a random 0–3 second jitter when a pushed
@@ -115,7 +131,8 @@ Every screen preserves what it displays and states where the data came from:
   saved on this device from \<JST date and time\>") and disappears on
   completion. A failed refresh shows an error banner with **Try Again** above
   the content and a footer noting the saved copy or last received snapshot with
-  its JST time. Coming Up displays its cached 14-day range while loading and
+  its JST time. Coming Up displays its cached 14-day range, or what is left of
+  an earlier day's, while loading and
   shows "Couldn't update the schedule. Showing the copy from \<JST date and
   time\>" with **Try Again** when cached fallback is used.
 - **Schedule:** Retains loaded months and day entries on failure, displaying
@@ -132,7 +149,7 @@ Every screen preserves what it displays and states where the data came from:
   update-needed failures when nothing is cached.
 - **Widgets:** Show cached data with a cloud mark and "As of \<JST time\>"
   (mark alone in small and rectangular layouts), or "Schedule unavailable" when
-  nothing is cached.
+  no cached range covers today.
 
 ## Related Docs
 

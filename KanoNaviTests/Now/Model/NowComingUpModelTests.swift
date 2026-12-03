@@ -158,6 +158,102 @@ struct NowComingUpModelTests {
         #expect(model.events?.map(\.id) == ["fresh"])
         #expect(model.isLoading == false)
     }
+
+    // MARK: - The app's calendar reader and cache
+
+    /// Answers calendar reads with the events, or fails as offline without.
+    private func calendar(
+        _ ids: [(id: String, startsOn: String)]?, cache: FileResponseCache
+    ) throws -> CalendarReader {
+        let body = try ids.map { ids in
+            try JSONSerialization.data(withJSONObject: [
+                "events": ids.map { DashboardFixture.event(id: $0.id, startsOn: $0.startsOn) },
+                "total": ids.count, "page": 1, "pageSize": 100, "totalPages": 1, "hasNext": false,
+                "revision": 1,
+            ])
+        }
+        return CalendarReader(
+            client: try APIClient(
+                baseURL: try #require(URL(string: "https://api.example.com")),
+                transport: ClosureTransport { _ in
+                    guard let body else { throw URLError(.notConnectedToInternet) }
+                    return TransportResponse(data: body, statusCode: 200)
+                },
+                cache: cache))
+    }
+
+    private func cacheDirectory() -> URL {
+        FileManager.default.temporaryDirectory
+            .appendingPathComponent(UUID().uuidString, isDirectory: true)
+    }
+
+    private let cachedEntries = [
+        (id: "yesterday", startsOn: "2026-11-10"), (id: "today", startsOn: "2026-11-11"),
+        (id: "last-day", startsOn: "2026-11-23"),
+    ]
+
+    @Test func launchTheDayAfterShowsTheDaysLeftOnTheFirstFrame() async throws {
+        let directory = cacheDirectory()
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let cache = FileResponseCache(directory: directory)
+        let before = NowComingUpModel(
+            calendar: try calendar(cachedEntries, cache: cache), today: { [today] in today })
+        await before.reload()
+        try #require(before.events?.count == 3)
+        let offline = try calendar(nil, cache: cache)
+        let cachedAt = try #require(
+            await offline.client.cachedFetchedAt(CalendarRequest(from: today, to: today.addingDays(13))))
+
+        let tomorrow = today.addingDays(1)
+        let model = NowComingUpModel(calendar: offline, today: { tomorrow })
+
+        #expect(model.events?.map(\.id) == ["today", "last-day"])
+        #expect(model.result?.isFromCache == true)
+        #expect(model.notice == nil)
+
+        await model.reload()
+
+        #expect(model.events?.map(\.id) == ["today", "last-day"])
+        #expect(model.failure == nil)
+        #expect(model.notice == .saved(fetchedAt: cachedAt))
+    }
+
+    @Test func freshReadReplacesTheDaysLeftOfAnEarlierRange() async throws {
+        let directory = cacheDirectory()
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let cache = FileResponseCache(directory: directory)
+        await NowComingUpModel(
+            calendar: try calendar(cachedEntries, cache: cache), today: { [today] in today }
+        ).reload()
+        let tomorrow = today.addingDays(1)
+        let model = NowComingUpModel(
+            calendar: try calendar([("fresh", "2026-11-12")], cache: cache), today: { tomorrow })
+        try #require(model.events?.map(\.id) == ["today", "last-day"])
+
+        await model.reload()
+
+        #expect(model.events?.map(\.id) == ["fresh"])
+        #expect(model.notice == nil)
+    }
+
+    @Test func offlineMidnightKeepsTheDaysLeftOnScreen() async throws {
+        let directory = cacheDirectory()
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let cache = FileResponseCache(directory: directory)
+        await NowComingUpModel(
+            calendar: try calendar(cachedEntries, cache: cache), today: { [today] in today }
+        ).reload()
+        var day = today
+        let model = NowComingUpModel(calendar: try calendar(nil, cache: cache), today: { day })
+        await model.reload()
+        try #require(model.events?.map(\.id) == ["yesterday", "today", "last-day"])
+
+        day = today.addingDays(1)
+        await model.reload()
+
+        #expect(model.events?.map(\.id) == ["today", "last-day"])
+        #expect(model.failure == nil)
+    }
 }
 
 /// Answers calendar reads in order, repeating the last answer, and records

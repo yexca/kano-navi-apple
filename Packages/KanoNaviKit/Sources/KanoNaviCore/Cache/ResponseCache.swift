@@ -7,8 +7,9 @@ public protocol ResponseCache: Sendable {
 
     /// The cached response for `key`, read on the caller's thread without
     /// waiting, or `nil` when there is none or the cache cannot answer at
-    /// once. A store calls it once while it is created, so the first frame
-    /// can show the saved copy; keep it to one small read.
+    /// once. A store calls it while it is created, once for each page it looks
+    /// for, so the first frame can show the saved copy; keep it to one small
+    /// read, and a miss cheaper still.
     func loadImmediately(key: String) -> CachedResponse?
 }
 

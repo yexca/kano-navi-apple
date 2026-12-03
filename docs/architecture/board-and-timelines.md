@@ -75,16 +75,17 @@ Top-to-bottom layout (below any failure banner):
   viewer captioned with its title. Bilibili `liveNow` renders its own card
   when not in the spotlight.
 - **Coming Up:** Lists up to five entries across today and the next 13 Japan
-  days via `CalendarReader`, omitting the spotlight's event (matched by
-  `eventId` or shared stream/video URLs) and all sale entries (shown in **On
-  Sale**). Entries are grouped under **Today**, **Tomorrow**, or weekday +
-  date; empty days are omitted. Live and `ongoing` entries stay whatever their
-  start date; today's other started entries remain for three hours
-  after `endsAt` (or `startsAt` when `endsAt` is absent). Ends with **See Full
-  Schedule**; when nothing is scheduled in two weeks, shows "Nothing scheduled
-  in the next two weeks", a calendar subscription control, and up to two
-  recently ended clock-timed dashboard entries (one per event) under
-  **Recently**.
+  days via `CalendarReader` (when the service cannot be read, the days left of
+  the latest [cached range](api-and-caching.md#networking-caching-and-refresh)),
+  omitting the spotlight's event (matched by `eventId` or shared stream/video
+  URLs) and all sale entries (shown in **On Sale**). Entries are grouped under
+  **Today**, **Tomorrow**, or weekday + date; empty days are omitted. Live and
+  `ongoing` entries stay whatever their start date; today's other started
+  entries remain for three hours after `endsAt` (or `startsAt` when `endsAt` is
+  absent). Ends with **See Full Schedule**; when nothing is scheduled in two
+  weeks, shows "Nothing scheduled in the next two weeks", a calendar
+  subscription control, and up to two recently ended clock-timed dashboard
+  entries (one per event) under **Recently**.
 - **EventTicketRow:** Shared ticket row showing the large JST time ("About …"
   or "Time TBA"), relative phrase (clock phrase on today's date or within 12
   hours, otherwise Japan days), title in the content language, and one metadata

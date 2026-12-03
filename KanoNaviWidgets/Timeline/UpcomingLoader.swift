@@ -19,8 +19,9 @@ nonisolated struct UpcomingLoader: Sendable {
     }
 
     /// Today through 13 days ahead, in Japan dates. A failed read returns the
-    /// cached range marked stale with its fetch time; returns `nil` when the
-    /// read fails and nothing is cached.
+    /// cached range, or an earlier day's limited to these days, marked stale
+    /// with its fetch time; returns `nil` when the read fails and neither is
+    /// cached.
     func load(now: Date) async -> WidgetCalendarResult? {
         try? await CalendarReader(client: client).widgetRange(today: JapanDate.date(from: now), now: now)
     }

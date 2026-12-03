@@ -54,4 +54,48 @@ struct UpcomingLoaderTests {
         #expect(schedule.isStale)
         #expect(schedule.fetchedAt == result.fetchedAt)
     }
+
+    /// A directory of its own for the kind of cache the extension uses.
+    private func cacheDirectory() -> URL {
+        FileManager.default.temporaryDirectory
+            .appendingPathComponent(UUID().uuidString, isDirectory: true)
+    }
+
+    @Test func failedReadTheDayAfterShowsTheDaysLeftMarkedStale() async throws {
+        let directory = cacheDirectory()
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let cache = FileResponseCache(directory: directory)
+        _ = try #require(
+            await loader(StubTransport([.success(try page())]), cache: cache).load(now: CalendarFixture.now))
+        let offline = try loader(StubTransport([]), cache: cache)
+        let cachedAt = try #require(
+            await offline.client.cachedFetchedAt(
+                CalendarRequest(from: CalendarFixture.today, to: CalendarFixture.today.addingDays(13))))
+
+        // 00:01 JST on the 11th, still the 10th in UTC and further west.
+        let now = CalendarFixture.date("2026-11-10T15:01:00Z")
+        let result = try #require(await offline.load(now: now))
+
+        #expect(result.isStale)
+        #expect(result.fetchedAt == cachedAt)
+        #expect(result.events.map(\.id) == ["members", "cancelled", "release"])
+        #expect(
+            result.calendarEntries.map(\.startsOn.rawValue) == ["2026-11-11", "2026-11-11", "2026-11-13"])
+        #expect(result.nextTransitionAt == CalendarFixture.date("2026-11-11T11:00:00Z"))
+    }
+
+    @Test func failedReadAfterTheCachedRangeEndsHasNoResult() async throws {
+        let directory = cacheDirectory()
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let cache = FileResponseCache(directory: directory)
+        _ = try #require(
+            await loader(StubTransport([.success(try page())]), cache: cache).load(now: CalendarFixture.now))
+
+        let offline = try loader(StubTransport([]), cache: cache)
+        let lastDay = try #require(
+            await offline.load(now: CalendarFixture.date("2026-11-23T14:59:00Z")))
+
+        #expect(lastDay.isStale)
+        #expect(await offline.load(now: CalendarFixture.date("2026-11-23T15:00:00Z")) == nil)
+    }
 }

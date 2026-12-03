@@ -34,6 +34,8 @@
 - An entry under way without a broadcast, such as an offline event, reads
   In progress in Schedule and Coming Up, stays in Coming Up until it ends,
   and heads the Now spotlight as Happening Now without a countdown.
+- Without a connection, Coming Up keeps listing the saved entries after
+  midnight in Japan instead of going blank.
 
 </details>
 
@@ -64,6 +66,8 @@
   server's data instead of alerting about the difference between servers.
 - The Upcoming widgets keep an entry under way, such as an offline event,
   until it ends, marked In progress with its end time.
+- Without a connection, the Upcoming widgets keep listing the saved entries
+  after midnight in Japan instead of going blank.
 
 </details>
 

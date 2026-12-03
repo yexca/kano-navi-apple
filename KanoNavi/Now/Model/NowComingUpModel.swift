@@ -45,12 +45,14 @@ final class NowComingUpModel {
 
     /// Builds the loaders from the app's calendar reader and reads the
     /// cached range at once.
-    convenience init(calendar: CalendarReader, today: JapanDate = .today) {
+    convenience init(calendar: CalendarReader, today: @escaping () -> JapanDate = { .today }) {
         let lastDay = NowComingUp.dayCount - 1
+        let launchDay = today()
         self.init(
             loader: { today in try await calendar.readResult(from: today, to: today.addingDays(lastDay)) },
             cacheReader: { today in await calendar.cachedResult(from: today, to: today.addingDays(lastDay)) },
-            cached: calendar.cachedResultImmediately(from: today, to: today.addingDays(lastDay)))
+            cached: calendar.cachedResultImmediately(from: launchDay, to: launchDay.addingDays(lastDay)),
+            today: today)
     }
 
     /// The range's events, or `nil` before anything is read.

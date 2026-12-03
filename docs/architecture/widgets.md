@@ -48,8 +48,9 @@
 
 - `UpcomingProvider` queries `/api/calendar` directly via `CalendarReader` for
   today through 13 Japan days ahead from the widget's own server, using the
-  widget extension's own cache directory, requiring no App Group. Failed reads fall back to cached pages
-  marked stale (`isStale`).
+  widget extension's own cache directory, requiring no App Group. Failed reads
+  fall back to cached pages marked stale (`isStale`): today's range, or what is
+  left of an [earlier day's](api-and-caching.md#networking-caching-and-refresh).
 - Timeline entries regenerate at each entry start time and sale open/close
   boundary, requesting reload at the next transition or within 30 minutes,
   whichever comes first.
