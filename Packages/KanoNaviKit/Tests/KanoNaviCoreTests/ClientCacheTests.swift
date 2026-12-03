@@ -71,6 +71,48 @@ struct ClientCacheTests {
         #expect(snapshot.meta.revision == 1)
     }
 
+    /// A cached body the app no longer decodes, as after an update changes a
+    /// model, under the ETag the service still answers with 304.
+    private func cacheUnreadableDashboard() async -> MemoryResponseCache {
+        let cache = MemoryResponseCache()
+        await cache.save(
+            CachedResponse(body: Data("{}".utf8), etag: "old", fetchedAt: .distantPast),
+            key: "https://api.example.com/api/dashboard?days=7")
+        return cache
+    }
+
+    @Test func a304ForAnUnreadableCachedBodyAsksOnceMoreWithoutTheETag() async throws {
+        let cache = await cacheUnreadableDashboard()
+        let transport = SequenceTransport([
+            .success(TransportResponse(data: Data(), statusCode: 304)),
+            .success(
+                TransportResponse(data: try dashboardFixture(), statusCode: 200, headers: ["ETag": "new"])),
+        ])
+
+        let dashboard = try await client(transport: transport, cache: cache).dashboard()
+
+        #expect(dashboard.meta.revision == 1)
+        let requests = await transport.requests
+        #expect(requests.map { $0.value(forHTTPHeaderField: "If-None-Match") } == ["old", nil])
+        let saved = try #require(await cache.load(key: "https://api.example.com/api/dashboard?days=7"))
+        #expect(saved.etag == "new")
+        #expect(saved.body == (try dashboardFixture()))
+    }
+
+    @Test func a304ForAnUnreadableCachedBodyIsNotAskedAgainTwice() async throws {
+        let cache = await cacheUnreadableDashboard()
+        let transport = SequenceTransport([
+            .success(TransportResponse(data: Data(), statusCode: 304)),
+            .success(TransportResponse(data: Data(), statusCode: 304)),
+            .success(TransportResponse(data: try dashboardFixture(), statusCode: 200)),
+        ])
+
+        await #expect(throws: APIError.http(status: 304)) {
+            try await client(transport: transport, cache: cache).dashboard()
+        }
+        #expect(await transport.requestCount() == 2)
+    }
+
     @Test func incompatibleDashboardKeepsNoValue() async throws {
         var object = try #require(
             JSONSerialization.jsonObject(with: dashboardFixture()) as? [String: Any]

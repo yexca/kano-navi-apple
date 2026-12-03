@@ -44,6 +44,10 @@
   actions on the month a swipe brings on screen.
 - Coming Up keeps a stream that is still live after midnight in Japan,
   listed once, until the service ends it.
+- An entry, post, or video with an empty or broken link loads without that
+  link instead of keeping the whole board from loading.
+- Schedule and Coming Up stop reading a calendar listing that never ends
+  and keep the saved copy instead of loading forever.
 
 </details>
 
@@ -135,5 +139,7 @@
 - An image already on screen stays when a sharper copy of it cannot be
   loaded, such as after rotating or resizing a window or in the image
   viewer, instead of turning into Try Again.
+- After an update, saved data the app can no longer read is fetched again
+  instead of failing the refresh.
 
 </details>

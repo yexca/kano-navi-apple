@@ -19,3 +19,17 @@ extension APIError: LocalizedError {
         }
     }
 }
+
+extension Error {
+    /// Whether the error stands for a cancelled task or request rather than a
+    /// failure: `CancellationError`, `APIError.cancelled` or a cancelled
+    /// `URLError`. A cancelled read is never answered from the cache.
+    var isCancellation: Bool {
+        switch self {
+        case is CancellationError: true
+        case let error as APIError: error == .cancelled
+        case let error as URLError: error.code == .cancelled
+        default: false
+        }
+    }
+}

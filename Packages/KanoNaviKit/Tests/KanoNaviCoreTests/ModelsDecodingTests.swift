@@ -34,6 +34,46 @@ struct ModelsDecodingTests {
         _ = try decoder.decode(RevisionResponse.self, from: fixture("revision"))
     }
 
+    /// The contract's optional links: blank, not a URL, or a web address
+    /// without a host each decode as absent, and the record around them and
+    /// the rest of the response still decode.
+    @Test func anUnusableOptionalLinkDecodesAsAbsent() throws {
+        var object = try #require(
+            JSONSerialization.jsonObject(with: fixture("dashboard")) as? [String: Any])
+        var profile = try #require(object["profile"] as? [String: Any])
+        profile["bannerUrl"] = ""
+        object["profile"] = profile
+        var event = try #require((object["events"] as? [[String: Any]])?.first)
+        event["url"] = ""
+        var link = try #require((event["links"] as? [[String: Any]])?.first)
+        link["url"] = "https://example.com bad"
+        event["links"] = [link]
+        object["events"] = [event]
+        var post = try #require((object["posts"] as? [[String: Any]])?.first)
+        post["accountUrl"] = "  "
+        object["posts"] = [post]
+        var video = try #require((object["videos"] as? [[String: Any]])?.first)
+        video["thumbnailUrl"] = "https://"
+        object["videos"] = [video]
+        object["accountAvatars"] = ["x:hidden": NSNull(), "x:blank": "", "x:kept": "/media/avatar"]
+
+        let dashboard = try JSONDecoder.kanoNavi().decode(
+            Dashboard.self, from: JSONSerialization.data(withJSONObject: object))
+
+        #expect(dashboard.profile.bannerURL == nil)
+        #expect(dashboard.profile.avatarURL != nil)
+        let decodedEvent = try #require(dashboard.events.first)
+        #expect(decodedEvent.id == "event-1")
+        #expect(decodedEvent.url == nil)
+        #expect(decodedEvent.links?.map(\.platform) == [.youtube])
+        #expect(decodedEvent.links?.map(\.url) == [nil])
+        #expect(dashboard.posts.map(\.id) == ["post-1"])
+        #expect(dashboard.posts.first?.accountURL == nil)
+        #expect(dashboard.videos.map(\.id) == ["video-1"])
+        #expect(dashboard.videos.first?.thumbnailURL == nil)
+        #expect(dashboard.accountAvatars == ["x:hidden": URL?.none, "x:kept": URL(string: "/media/avatar")])
+    }
+
     @Test func unknownCodesRoundTrip() throws {
         let decoder = JSONDecoder.kanoNavi()
         let status = try decoder.decode(LiveStatus.self, from: Data("\"future\"".utf8))

@@ -26,10 +26,9 @@ public struct CalendarReader: Sendable {
     public func readResult(from: JapanDate, to: JapanDate) async throws -> CalendarReadResult {
         do {
             return try await readOwnResult(from: from, to: to)
-        } catch APIError.cancelled {
-            throw APIError.cancelled
         } catch {
-            guard Task.isCancelled == false, let earlier = await earlierCachedResult(from: from, to: to)
+            if error.isCancellation || Task.isCancelled { throw APIError.cancelled }
+            guard let earlier = await earlierCachedResult(from: from, to: to)
             else { throw error }
             return earlier
         }
@@ -60,12 +59,14 @@ public struct CalendarReader: Sendable {
 
     /// Reads a range from the service, falling back to its own cached pages
     /// only, as a Schedule month does: another range's entries would leave
-    /// days of the month looking empty.
+    /// days of the month looking empty. A cancelled read throws
+    /// `APIError.cancelled` and is never answered from the cache.
     private func readOwnResult(from: JapanDate, to: JapanDate) async throws -> CalendarReadResult {
         do {
             let page = try await readPages(from: from, to: to)
             return CalendarReadResult(page: page, isFromCache: false, fetchedAt: Date())
         } catch {
+            if error.isCancellation || Task.isCancelled { throw APIError.cancelled }
             guard let cached = await ownCachedResult(from: from, to: to) else { throw error }
             return cached
         }
@@ -101,7 +102,9 @@ public struct CalendarReader: Sendable {
         var merger = PageMerger()
         while true {
             let request = CalendarRequest(from: from, to: to, page: merger.nextPage)
-            if let merged = try merger.add(try await client.send(request)) { return merged }
+            if let merged = try merger.add(try await client.send(request), pageSize: request.pageSize) {
+                return merged
+            }
         }
     }
 
@@ -115,7 +118,7 @@ public struct CalendarReader: Sendable {
             guard let cached = await client.cachedValue(request) else { return nil }
             oldest = min(oldest, cached.fetchedAt)
             do {
-                if let merged = try merger.add(cached.value) {
+                if let merged = try merger.add(cached.value, pageSize: request.pageSize) {
                     return CalendarReadResult(page: merged, isFromCache: true, fetchedAt: oldest)
                 }
             } catch {
@@ -134,7 +137,7 @@ public struct CalendarReader: Sendable {
             guard let cached = client.cachedValueImmediately(request) else { return nil }
             oldest = min(oldest, cached.fetchedAt)
             do {
-                if let merged = try merger.add(cached.value) {
+                if let merged = try merger.add(cached.value, pageSize: request.pageSize) {
                     return CalendarReadResult(page: merged, isFromCache: true, fetchedAt: oldest)
                 }
             } catch {
@@ -206,14 +209,24 @@ extension CalendarReadResult {
 
 /// Merges calendar pages in server order and checks their pagination.
 private struct PageMerger {
+    /// The most pages one range is read in, whatever a page claims: far more
+    /// than a range of at most 42 days fills at 100 entries a page.
+    static let pageLimit = 50
+
     private(set) var nextPage = 1
     private var events: [ScheduleEvent] = []
     private var assets: [ScheduleAsset] = []
     private var dayCounts: [JapanDate: Int] = [:]
 
-    /// Adds the page numbered `nextPage`. Returns the merged result after the
-    /// last page, or `nil` when another page follows.
-    mutating func add(_ page: CalendarPage) throws -> CalendarPage? {
+    /// Adds the page numbered `nextPage`, asked for `pageSize` entries at a
+    /// time. Returns the merged result after the last page, or `nil` when
+    /// another page follows.
+    ///
+    /// The last page is `totalPages`, else the one `total` entries fill at
+    /// the page's size, and never beyond `pageLimit`. A page that claims
+    /// another after it throws, so a listing that never ends fails its read
+    /// instead of passing as a complete range.
+    mutating func add(_ page: CalendarPage, pageSize: Int) throws -> CalendarPage? {
         events.append(contentsOf: page.events)
         assets.append(contentsOf: page.scheduleImages)
         for (day, count) in page.dayCounts { dayCounts[day] = count }
@@ -225,9 +238,15 @@ private struct PageMerger {
                 revision: page.revision)
         }
         nextPage += 1
-        if nextPage > (page.totalPages ?? nextPage) + 1 {
+        if nextPage > Self.lastPage(of: page, pageSize: pageSize) {
             throw APIError.decoding("Invalid calendar pagination")
         }
         return nil
+    }
+
+    private static func lastPage(of page: CalendarPage, pageSize: Int) -> Int {
+        let size = max(page.pageSize ?? pageSize, 1)
+        let counted = page.totalPages ?? (max(page.total, 0) + size - 1) / size
+        return min(max(counted, 1), pageLimit)
     }
 }

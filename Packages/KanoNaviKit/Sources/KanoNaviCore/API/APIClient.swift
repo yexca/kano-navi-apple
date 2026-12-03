@@ -43,47 +43,29 @@ public struct APIClient: Sendable {
         self.cache = cache
     }
 
+    /// Sends a request, revalidating its cached response with `If-None-Match`.
+    ///
+    /// A 304 answers with the cached body. When that body no longer decodes,
+    /// as after an app update changes a model, the entry is removed and the
+    /// request is sent once more without `If-None-Match`; its answer replaces
+    /// the entry, and a second 304 fails as an HTTP error.
     public func send<R: APIRequest>(_ request: R) async throws -> R.Response {
         try request.validate()
         let urlRequest = try makeURLRequest(request)
         let key = urlRequest.url?.absoluteString ?? request.path
         let cachedResponse = await cache.load(key: key)
-        var requestWithHeaders = urlRequest
-        if let etag = cachedResponse?.etag {
-            requestWithHeaders.setValue(etag, forHTTPHeaderField: "If-None-Match")
-        }
+        var response = try await exchange(urlRequest, etag: cachedResponse?.etag)
 
-        let response: TransportResponse
-        do {
-            try Task.checkCancellation()
-            response = try await transport.send(requestWithHeaders)
-            try Task.checkCancellation()
-        } catch is CancellationError {
-            throw APIError.cancelled
-        } catch let error as URLError where error.code == .cancelled {
-            throw APIError.cancelled
-        } catch {
-            throw APIError.offline
-        }
-
-        if response.statusCode == 304 {
-            guard let cachedResponse else {
-                throw APIError.http(status: 304)
-            }
-            do {
-                let value = try decodeAndNormalize(cachedResponse.body, as: R.Response.self)
+        if response.statusCode == 304, let cachedResponse {
+            if let value = try? decodeAndNormalize(cachedResponse.body, as: R.Response.self) {
                 await cache.save(
                     CachedResponse(body: cachedResponse.body, etag: cachedResponse.etag, fetchedAt: Date()),
                     key: key
                 )
                 return value
-            } catch let error as APIError {
-                await cache.remove(key: key)
-                throw error
-            } catch {
-                await cache.remove(key: key)
-                throw APIError.decoding(String(describing: error))
             }
+            await cache.remove(key: key)
+            response = try await exchange(urlRequest, etag: nil)
         }
 
         guard (200...299).contains(response.statusCode) else {
@@ -102,6 +84,28 @@ public struct APIClient: Sendable {
             throw error
         } catch {
             throw APIError.decoding(String(describing: error))
+        }
+    }
+
+    /// Sends one request, conditional on `etag` when there is one, mapping
+    /// cancellation to `APIError.cancelled` and any other failure to
+    /// `APIError.offline`.
+    private func exchange(_ urlRequest: URLRequest, etag: String?) async throws -> TransportResponse {
+        var request = urlRequest
+        if let etag {
+            request.setValue(etag, forHTTPHeaderField: "If-None-Match")
+        }
+        do {
+            try Task.checkCancellation()
+            let response = try await transport.send(request)
+            try Task.checkCancellation()
+            return response
+        } catch is CancellationError {
+            throw APIError.cancelled
+        } catch let error as URLError where error.code == .cancelled {
+            throw APIError.cancelled
+        } catch {
+            throw APIError.offline
         }
     }
 
