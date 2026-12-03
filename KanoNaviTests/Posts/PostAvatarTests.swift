@@ -54,6 +54,17 @@ struct PostAvatarTests {
         #expect(avatar == .initial("K"))
     }
 
+    /// A repost is its author's post: without an entry it shows the author's
+    /// initial, never Kano's profile avatar.
+    @Test func repostedPostWithoutAnEntryShowsTheAuthorsInitial() throws {
+        let avatar = try avatar(
+            PostFixtures.json(
+                id: "1", handle: "artist_example", promoted: true, repostedBy: ["kano_example"]),
+            [:])
+
+        #expect(avatar == .initial("A"))
+    }
+
     @Test func promotedPostWithoutAnEntryShowsTheHandlesInitial() throws {
         let avatar = try avatar(PostFixtures.json(id: "1", handle: "agency_example", promoted: true), [:])
 

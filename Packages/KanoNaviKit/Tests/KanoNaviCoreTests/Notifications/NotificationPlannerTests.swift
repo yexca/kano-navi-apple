@@ -22,7 +22,8 @@ struct NotificationPlannerTests {
         source: String = "x",
         publishedAt: String,
         text: String = "Update",
-        promoted: Bool = false
+        promoted: Bool = false,
+        repostedBy: [String] = []
     ) -> [String: Any] {
         [
             "id": id,
@@ -36,6 +37,7 @@ struct NotificationPlannerTests {
             "mediaUrl": NSNull(),
             "mediaStatus": "none",
             "promoted": promoted,
+            "repostedBy": repostedBy,
         ]
     }
 
@@ -199,6 +201,30 @@ struct NotificationPlannerTests {
 
         #expect(diff.immediate.map(\.id) == ["kanonavi.post.x-own", "kanonavi.post.x-promo"])
         #expect(diff.baseline.seenPostIDs.contains("old-backfill"))
+    }
+
+    /// A post Kano's accounts reposted is someone else's words, so the switch
+    /// for other accounts' posts turns it on, not the one for Kano's own X
+    /// posts.
+    @Test(arguments: [true, false])
+    func repostedPostFollowsTheOtherAccountsSwitch(_ promotedPosts: Bool) throws {
+        var object = try baseDashboardObject()
+        var preferences = NotificationPreferences(isEnabled: true)
+        preferences.posts = PostNotificationSettings(
+            ownXPosts: !promotedPosts, bilibiliPosts: !promotedPosts, promotedPosts: promotedPosts)
+        let seeded = NotificationPlanner.evaluate(
+            dashboard: try decodeDashboard(object), baseline: nil, preferences: preferences, now: now)
+
+        object["posts"] = [
+            postJSON(
+                id: "x-repost", source: "x", publishedAt: "2026-11-10T09:06:00Z", promoted: true,
+                repostedBy: ["kano_synthetic"])
+        ]
+        let diff = NotificationPlanner.evaluate(
+            dashboard: try decodeDashboard(object), baseline: seeded.baseline, preferences: preferences,
+            now: now.addingTimeInterval(600))
+
+        #expect(diff.immediate.map(\.id) == (promotedPosts ? ["kanonavi.post.x-repost"] : []))
     }
 
     @Test func deduplicatesYouTubeReservationAgainstDerivedScheduleEventAndHandlesArchiveTransition() throws {

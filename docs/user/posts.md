@@ -7,7 +7,9 @@ collected by the board, grouped by Japan month.
 
 Each post card shows the account's avatar and handle (or platform name on
 bilibili), the Japan timestamp, and a link to the original post on X or
-bilibili. Promoted posts from related accounts carry an **Agency Post** chip.
+bilibili. Posts from related accounts, such as the agency's, carry an
+**Agency Post** chip. A post that Kano reposted shows its own author and
+opens with **Reposted by** and the account of Kano's that reposted it.
 
 - **Translations:** Post text follows your **Content Language** setting.
   Translated posts display a small origin mark and can be switched between the
@@ -19,8 +21,9 @@ bilibili. Promoted posts from related accounts carry an **Agency Post** chip.
   Quoted posts appear nested inside the card with their own thumbnails,
   including deleted or withheld quote notices that keep the link to the
   original post.
-- **Avatars:** Each account shows its own avatar, related accounts included.
-  An account whose avatar the board hides shows its handle's initial.
+- **Avatars:** Each account shows its own avatar, related accounts and
+  reposted authors included. An account whose avatar the board hides, or
+  another account without one, shows its handle's initial.
 
 ## Filtering and Jumping
 

@@ -11,7 +11,7 @@ struct PostCardTests {
 
         #expect(card.account == .x(handle: "kano_example"))
         #expect(card.isBilibili == false)
-        #expect(card.isPromoted == false)
+        #expect(card.mark == nil)
     }
 
     @Test func bilibiliDynamicIsNamedByItsPlatform() throws {
@@ -22,10 +22,34 @@ struct PostCardTests {
         #expect(card.isBilibili)
     }
 
-    @Test func promotedPostIsTheAgencys() throws {
-        let card = try PostFixtures.card(PostFixtures.json(id: "1", handle: "agency", promoted: true))
+    @Test(arguments: [nil, []] as [[String]?])
+    func promotedPostIsTheAgencys(_ repostedBy: [String]?) throws {
+        let card = try PostFixtures.card(
+            PostFixtures.json(id: "1", handle: "agency", promoted: true, repostedBy: repostedBy))
 
-        #expect(card.isPromoted)
+        #expect(card.mark == .agency)
+    }
+
+    /// A promoted post that names the accounts that reposted it is a repost,
+    /// marked with those accounts, not the agency's post.
+    @Test func repostedPostNamesTheAccountsThatRepostedIt() throws {
+        let card = try PostFixtures.card(
+            PostFixtures.json(
+                id: "1", handle: "artist_example", promoted: true, repostedBy: ["kano_example", "@kano_sub"]))
+
+        #expect(card.account == .x(handle: "artist_example"))
+        #expect(card.mark == .reposted(by: ["kano_example", "kano_sub"]))
+    }
+
+    @Test func repostingAccountsReadAsOneListInTheLocalesForm() {
+        let accounts = ["kano_example", "kano_sub"]
+
+        #expect(PostMark.accountList(["kano_example"], locale: Locale(identifier: "en")) == "@kano_example")
+        #expect(
+            PostMark.accountList(accounts, locale: Locale(identifier: "en")) == "@kano_example and @kano_sub")
+        #expect(
+            PostMark.accountList(accounts, locale: Locale(identifier: "zh-Hans")) == "@kano_example和@kano_sub"
+        )
     }
 
     @Test func emptyTextIsLeftOut() throws {

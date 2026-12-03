@@ -2,9 +2,10 @@ import KanoNaviComponents
 import KanoNaviCore
 import SwiftUI
 
-/// One post: its header with the avatar, who wrote it and when, and the
-/// button that opens the original; then its text in the content language,
-/// its images and the post it quotes.
+/// One post: for a repost, the accounts of Kano's that reposted it; its
+/// header with the avatar, who wrote it and when, and the button that opens
+/// the original; then its text in the content language, its images and the
+/// post it quotes.
 struct PostCardView: View {
     let card: PostCard
     /// Opens the viewer over the post's or the quote's images.
@@ -12,6 +13,9 @@ struct PostCardView: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
+            if case .reposted(let accounts) = card.mark {
+                PostRepostLabel(accounts: accounts)
+            }
             PostHeader(card: card)
             if let text = card.text {
                 NowTitle(text: text, switchable: true)

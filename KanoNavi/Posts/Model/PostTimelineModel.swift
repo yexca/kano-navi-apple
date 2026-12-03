@@ -11,7 +11,9 @@ import Observation
 /// posts already listed. When a page was read at another data revision than
 /// the first, or the service reports a new revision, the pages loaded for the
 /// timeline on screen are read again from the first and replace its listing
-/// at once; until then the listing stays as it is.
+/// at once; until then the listing stays as it is. A timeline stays out of
+/// date after a read that started before the change, or that came from the
+/// cache, so it is read again.
 ///
 /// A failed read keeps what was loaded before and records the failure beside
 /// it, so a screen shows both. A read the service could not answer may come
@@ -64,7 +66,8 @@ final class PostTimelineModel {
     /// was created, which the first `loadIfNeeded()` reads again. Their copy
     /// is not called a fallback until that read says so.
     private(set) var launchCopies: Set<PostTimelineKey> = []
-    /// Timelines read before the latest data revision, read again when shown.
+    /// Timelines read before the latest data revision or served from the
+    /// cache, read again when shown.
     private(set) var staleKeys: Set<PostTimelineKey> = []
     /// Counts the reads of a next page that have ended, whatever their
     /// result. A `loadMore()` that found another running and did nothing can
@@ -77,6 +80,11 @@ final class PostTimelineModel {
     @ObservationIgnored private var inFlight: [PostTimelineKey: Task<Void, Never>] = [:]
     @ObservationIgnored private var indexInFlight: Task<Void, Never>?
     @ObservationIgnored private var generation = 0
+    /// Reads of the loaded pages are numbered in the order they start, so a
+    /// read is known to have started before or after a change.
+    @ObservationIgnored private var lastRead = 0
+    /// The last read started before the service last changed.
+    @ObservationIgnored private var lastReadBeforeChange = 0
 
     private let loadMonths: MonthsLoader
     private let loadPage: PageLoader
@@ -174,12 +182,14 @@ final class PostTimelineModel {
     /// - Parameter revision: The new revision, or `nil` when it is unknown
     ///   and every timeline is out of date.
     func reloadAfterChange(revision: Int? = nil) async {
+        lastReadBeforeChange = lastRead
         for (key, listing) in listings where revision == nil || listing.revision != revision {
             staleKeys.insert(key)
         }
         let key = key
         async let months: Void = readIndex()
-        // A read that is running may have started before the change.
+        // A read that is running may have started before the change; it
+        // leaves the timeline out of date.
         if let running = inFlight[key] {
             await running.value
         }
@@ -297,15 +307,24 @@ final class PostTimelineModel {
             await running.value
             return
         }
-        let request = Task { await performRead(key) }
+        lastRead += 1
+        let number = lastRead
+        let request = Task {
+            await performRead(key, number: number)
+            // Cleared before any caller resumes, so one that finds the
+            // timeline still out of date starts a read of its own.
+            inFlight[key] = nil
+            loadingKeys.remove(key)
+        }
         inFlight[key] = request
         loadingKeys.insert(key)
         await request.value
-        inFlight[key] = nil
-        loadingKeys.remove(key)
     }
 
-    private func performRead(_ key: PostTimelineKey) async {
+    /// Reads the loaded pages and shows them. The timeline stays out of date
+    /// when read `number` started before the service last changed or came
+    /// from the cache.
+    private func performRead(_ key: PostTimelineKey, number: Int) async {
         // As many pages as are loaded, so the list keeps its length and the
         // posts on screen stay.
         let pageCount = listings[key]?.page ?? 1
@@ -322,7 +341,11 @@ final class PostTimelineModel {
             pageCounts[key.start] = result.counts
             failures[key] = nil
             moreFailures[key] = nil
-            staleKeys.remove(key)
+            if number <= lastReadBeforeChange || result.listing.isFromCache {
+                staleKeys.insert(key)
+            } else {
+                staleKeys.remove(key)
+            }
         } catch is CancellationError {
             return
         } catch APIError.cancelled {

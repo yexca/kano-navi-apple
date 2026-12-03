@@ -2,9 +2,10 @@ import KanoNaviComponents
 import KanoNaviCore
 import SwiftUI
 
-/// A post's avatar, its account, the agency mark for a promoted post, its
-/// time in Japan time, and the button that opens it in the trailing corner.
-/// A Bilibili button drops its name when the line has no room for it.
+/// A post's avatar, its account, the agency mark for a related account's
+/// post, its time in Japan time, and the button that opens it in the
+/// trailing corner. A Bilibili button drops its name when the line has no
+/// room for it.
 struct PostHeader: View {
     let card: PostCard
 

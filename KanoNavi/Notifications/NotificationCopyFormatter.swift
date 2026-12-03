@@ -33,11 +33,15 @@ enum NotificationCopyFormatter {
                 event, contentLanguage: contentLanguage, interfaceLocale: interfaceLocale)
 
         case .newPost(let post):
-            if post.promoted == true {
+            switch PostMark(post: post) {
+            case .reposted(let accounts):
+                let list = PostMark.accountList(accounts, locale: interfaceLocale)
+                title = localized(.Notifications.bannerRepostedPostTitle(list), locale: interfaceLocale)
+            case .agency:
                 title = localized(.Notifications.bannerPromotedPostTitle, locale: interfaceLocale)
-            } else if post.source == "bilibili" {
+            case nil where post.source == "bilibili":
                 title = localized(.Notifications.bannerNewPostBilibiliTitle, locale: interfaceLocale)
-            } else {
+            case nil:
                 title = localized(.Notifications.bannerNewPostXTitle, locale: interfaceLocale)
             }
             if case .x(let handle) = PostAccount(source: post.source, handle: post.accountHandle) {

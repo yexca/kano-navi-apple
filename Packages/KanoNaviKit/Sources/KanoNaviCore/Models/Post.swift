@@ -18,12 +18,18 @@ public struct Post: Codable, Equatable, Sendable {
     public var translations: Translations?
     public var sourceLanguage: String?
     public var quote: PostQuote?
+    /// Another account's status promoted onto the board, not Kano's own: a
+    /// related account's, or one her accounts reposted.
     public var promoted: Bool?
+    /// The own X accounts that reposted a promoted post, as handles without
+    /// `@`, first sighting first; empty or missing for every other post.
+    public var repostedBy: [String]?
     enum CodingKeys: String, CodingKey {
         case id, source, accountHandle
         case accountURL = "accountUrl"
         case publishedAt, text, url, media
         case mediaURL = "mediaUrl"
-        case mediaStatus, likes, reposts, replies, type, translations, sourceLanguage, quote, promoted
+        case mediaStatus, likes, reposts, replies, type, translations, sourceLanguage, quote, promoted,
+            repostedBy
     }
 }

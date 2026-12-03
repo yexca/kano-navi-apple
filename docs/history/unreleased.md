@@ -63,6 +63,10 @@
   a notice.
 - Loading more at the end of Posts and Videos carries on after a page that
   adds nothing new.
+- A post Kano reposted shows its own author and opens with Reposted by and
+  the account of Kano's that reposted it, instead of an Agency Post chip.
+- Posts reads the timeline again when a read that began before new data
+  arrived, or a saved copy shown offline, left it behind.
 
 </details>
 
@@ -85,6 +89,8 @@
 - An Upcoming widget keeps an entry whose start passes before it next hears
   from the service, marked Started, until the entry ends or for three hours;
   it shows Live once the service confirms the broadcast.
+- An alert for a post Kano reposted is titled Reposted by and that account,
+  and the Agency and Reposts setting turns it on.
 
 </details>
 

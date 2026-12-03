@@ -76,4 +76,20 @@ struct ModelsDecodingTests {
         #expect(try kind(#","kind":"sticker""#) == .unknown("sticker"))
         #expect(try kind("") == nil)
     }
+
+    @Test func postNamesTheAccountsThatRepostedIt() throws {
+        let decoder = JSONDecoder.kanoNavi()
+        func repostedBy(_ field: String) throws -> [String]? {
+            let json =
+                #"{"id":"1","source":"x","accountHandle":"artist_example","publishedAt":"2026-11-10T01:00:00Z","#
+                + #""text":"","url":"https://example.com/post/1","media":[],"mediaStatus":"none","promoted":true"#
+                + field + "}"
+            return try decoder.decode(Post.self, from: Data(json.utf8)).repostedBy
+        }
+
+        #expect(
+            try repostedBy(#","repostedBy":["kano_example","kano_sub"]"#) == ["kano_example", "kano_sub"])
+        #expect(try repostedBy(#","repostedBy":[]"#) == [])
+        #expect(try repostedBy("") == nil)
+    }
 }

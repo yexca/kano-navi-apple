@@ -71,4 +71,27 @@ struct NotificationCopyFormatterTests {
         #expect(jaPayload.subtitle.isEmpty)
         #expect(jaPayload.body == "新しい投稿が公開されました。")
     }
+
+    /// A related account's post is titled as one; a post Kano's accounts
+    /// reposted names those accounts instead, with its author below.
+    @Test func repostedPostNamesTheAccountsThatRepostedIt() throws {
+        func payload(_ json: [String: Any], locale: String) throws -> LocalNotificationPayload {
+            let post = try PostFixtures.post(json)
+            let planned = PlannedNotification(
+                id: "kanonavi.post." + post.id, thread: .posts, route: .posts, kind: .newPost(post))
+            return NotificationCopyFormatter.format(
+                planned, contentLanguage: .ja, interfaceLocale: Locale(identifier: locale))
+        }
+        var repost = PostFixtures.json(id: "1", handle: "artist_example", promoted: true)
+        repost["repostedBy"] = ["kano_example", "kano_sub"]
+        var agency = PostFixtures.json(id: "2", handle: "agency_example", promoted: true)
+        agency["repostedBy"] = [String]()
+
+        let english = try payload(repost, locale: "en")
+        #expect(english.title == "Reposted by @kano_example and @kano_sub")
+        #expect(english.subtitle == "@artist_example")
+        #expect(try payload(repost, locale: "ja").title == "@kano_example、@kano_sub がリポスト")
+        #expect(try payload(agency, locale: "en").title == "Related Account Post")
+        #expect(try payload(agency, locale: "en").subtitle == "@agency_example")
+    }
 }

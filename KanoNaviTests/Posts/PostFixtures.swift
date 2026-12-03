@@ -9,7 +9,7 @@ enum PostFixtures {
     static func json(
         id: String, source: String = "x", handle: String? = "synthetic", text: String = "Synthetic post",
         media: [[String: Any]] = [], mediaURL: String? = nil, mediaStatus: String = "none",
-        quote: [String: Any]? = nil, promoted: Bool? = nil
+        quote: [String: Any]? = nil, promoted: Bool? = nil, repostedBy: [String]? = nil
     ) -> [String: Any] {
         var post: [String: Any] = [
             "id": id,
@@ -26,6 +26,7 @@ enum PostFixtures {
         ]
         post["quote"] = quote
         post["promoted"] = promoted
+        post["repostedBy"] = repostedBy
         return post
     }
 

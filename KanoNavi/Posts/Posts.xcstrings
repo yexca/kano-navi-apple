@@ -50,7 +50,7 @@
       }
     },
     "agencyPost": {
-      "comment": "Chip on a post by a related account (the agency) that the site shows beside Kano's own posts.",
+      "comment": "Chip on a post by a related account (the agency) that the site shows beside Kano's own posts. A post Kano reposted shows repostedBy instead.",
       "extractionState": "manual",
       "localizations": {
         "en": {
@@ -333,6 +333,30 @@
           "stringUnit": {
             "state": "translated",
             "value": "引用的动态已无法查看"
+          }
+        }
+      }
+    },
+    "repostedBy": {
+      "comment": "Muted line above a post that one of Kano's accounts reposted. The argument is the reposting accounts as a list of handles, such as “@a and @b”.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reposted by %@"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ がリポスト"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ 转发了"
           }
         }
       }

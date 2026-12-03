@@ -5,6 +5,7 @@ import Testing
 @testable import KanoNavi
 
 @MainActor
+@Suite(.timeLimit(.minutes(1)))
 struct PostTimelineModelTests {
     private typealias F = ArchiveFixtures
     private typealias P = PostTimelineFixtures
@@ -221,6 +222,7 @@ struct PostTimelineModelTests {
 
         async let reload: Void = model.reloadAfterChange(revision: 2)
         while await stub.pageRequests.count < 2 {
+            try Task.checkCancellation()
             await Task.yield()
         }
 
@@ -228,6 +230,56 @@ struct PostTimelineModelTests {
         await gate.open()
         await reload
         #expect(model.cards.first?.id == "N0")
+    }
+
+    /// A read running since before a new revision may answer with the old
+    /// one; the timeline stays out of date and is read again.
+    @Test func aReadBegunBeforeAChangeLeavesTheTimelineOutOfDate() async throws {
+        let gate = TestGate()
+        let stub = StubPostTimelineLoader(
+            pages: [
+                P.query(): [
+                    .success(try P.page(Self.ids(12))),
+                    // The read begun before the change still sees revision 1.
+                    .success(try P.page(Self.ids(12))),
+                    .success(try P.page(["N0"] + Self.ids(12), revision: 2)),
+                ]
+            ])
+        let model = model(stub)
+        await model.loadIfNeeded()
+        await stub.hold(P.query(), until: gate)
+
+        let refresh = Task.immediate { await model.refresh() }
+        let reload = Task.immediate { await model.reloadAfterChange(revision: 2) }
+        await gate.open()
+        await refresh.value
+        await reload.value
+
+        #expect(model.cards.first?.id == "N0")
+        #expect(model.staleKeys.isEmpty)
+        #expect(await stub.pageRequests == [P.query(), P.query(), P.query()])
+    }
+
+    /// The cache's copy is shown when the service cannot answer, and the
+    /// timeline is read again when it is shown next.
+    @Test func aCachedFallbackLeavesTheTimelineOutOfDate() async throws {
+        let stub = StubPostTimelineLoader(
+            pages: [
+                P.query(): [
+                    .success(try P.page(["N1"], isFromCache: true)), .success(try P.page(["N0", "N1"])),
+                ]
+            ])
+        let model = model(stub)
+        await model.loadIfNeeded()
+
+        #expect(model.notice == .saved(fetchedAt: F.cachedAt))
+        #expect(model.staleKeys == [model.key])
+
+        await model.loadIfNeeded()
+
+        #expect(model.cards.map(\.id) == ["N0", "N1"])
+        #expect(model.notice == nil)
+        #expect(model.staleKeys.isEmpty)
     }
 
     @Test func failedReadAgainKeepsThePostsOnScreen() async throws {

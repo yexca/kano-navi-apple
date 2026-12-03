@@ -414,6 +414,7 @@ public enum NotificationPlanner {
     }
 
     private static func matchesPostPreferences(post: Post, settings: PostNotificationSettings) -> Bool {
+        // A repost is promoted too: someone else's words, not Kano's own.
         if post.promoted == true {
             return settings.promotedPosts
         }

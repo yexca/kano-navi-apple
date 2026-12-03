@@ -303,8 +303,11 @@ naming the topmost visible month:
   own posts or handle initial / person symbol for promoted posts), `@handle` or
   `Bilibili` (never mid), JST time, top-right X logo or Bilibili logo/name
   link, content-language text with **Show Original**, up to four ready images
-  with `+N`, nested quoted posts (including deleted/withheld placeholders with
-  links), and **Agency Post** chip when promoted.
+  with `+N`, and nested quoted posts (including deleted/withheld placeholders
+  with links). A post with `repostedBy` opens with a muted repost line,
+  "Reposted by @account", naming those accounts as one locale list, as the
+  web board does; any other promoted post, a related account's, carries the
+  **Agency Post** chip (`PostMark`).
 - **Images:** A photo opens the image viewer over its post's ready images, or
   its quote's, captioned with its `alt` and an **Open Post** link (platform
   logo). A media item of `kind` `video` or `gif` is the still of something
@@ -320,7 +323,11 @@ naming the topmost visible month:
   unknown/unfollowed accounts fall back to **All**) and trailing **Month** picker over `/api/posts/months`.
 - **Consistency:** Appending pages deduplicates offset shifts; revision changes
   or mismatched page revisions reload loaded pages atomically while anchoring
-  the topmost visible post (or inserting above at the very top).
+  the topmost visible post (or inserting above at the very top). Reads of the
+  loaded pages are numbered as they start (`PostTimelineModel`): a read that
+  started before the service changed, or one served from the cache, leaves
+  the timeline out of date, so a new revision reads it again at once and
+  showing it again reads it too.
 
 ## Videos
 

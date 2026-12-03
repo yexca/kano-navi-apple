@@ -116,7 +116,7 @@
       }
     },
     "bannerPromotedPostTitle": {
-      "comment": "Notification title for a promoted related-account post.",
+      "comment": "Notification title for a related account's post, such as the agency's, promoted onto the board.",
       "extractionState": "manual",
       "localizations": {
         "en": { "stringUnit": { "state": "translated", "value": "Related Account Post" } },
@@ -194,6 +194,15 @@
         "en": { "stringUnit": { "state": "translated", "value": "Starting Now" } },
         "ja": { "stringUnit": { "state": "translated", "value": "開始時刻" } },
         "zh-Hans": { "stringUnit": { "state": "translated", "value": "准点开始提醒" } }
+      }
+    },
+    "bannerRepostedPostTitle": {
+      "comment": "Notification title for a post Kano's accounts reposted. The argument is the reposting accounts as a list of handles, such as “@a and @b”; the subtitle names the post's author.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Reposted by %@" } },
+        "ja": { "stringUnit": { "state": "translated", "value": "%@ がリポスト" } },
+        "zh-Hans": { "stringUnit": { "state": "translated", "value": "%@ 转发了" } }
       }
     },
     "bannerSummaryBody": {
@@ -404,12 +413,12 @@
       }
     },
     "postsPromoted": {
-      "comment": "Toggle for related-account posts promoted onto the board.",
+      "comment": "Toggle for posts by other accounts that the board shows: related accounts' posts, such as the agency's, and posts Kano reposted.",
       "extractionState": "manual",
       "localizations": {
-        "en": { "stringUnit": { "state": "translated", "value": "Related Accounts" } },
-        "ja": { "stringUnit": { "state": "translated", "value": "関連アカウントの再投稿" } },
-        "zh-Hans": { "stringUnit": { "state": "translated", "value": "相关账号转发" } }
+        "en": { "stringUnit": { "state": "translated", "value": "Agency and Reposts" } },
+        "ja": { "stringUnit": { "state": "translated", "value": "事務所とリポスト" } },
+        "zh-Hans": { "stringUnit": { "state": "translated", "value": "事务所与转发" } }
       }
     },
     "postsSectionFooter": {

@@ -4,7 +4,8 @@ import KanoNaviCore
 /// The round image that leads a post's header, resolved from the board's
 /// `accountAvatars` as the web board does: an account's cached avatar; for a
 /// hidden one, the handle's initial; without an entry, Kano's profile avatar
-/// for Kano's own posts and the initial for a promoted post.
+/// for Kano's own posts and the initial for another account's post, a
+/// related account's or a repost.
 enum PostAvatar: Equatable {
     case image(URL)
     /// The handle's first letter or digit, uppercased, on a sunken circle.
@@ -30,7 +31,8 @@ enum PostAvatar: Equatable {
         let badge = letter.map(PostAvatar.initial) ?? .symbol
         if let handle, let entry = accountAvatars?[post.source + ":" + handle] {
             self = entry.map(PostAvatar.image) ?? badge
-        } else if post.promoted == true {
+        } else if PostMark(post: post) != nil {
+            // Another account's post, a related account's or a repost.
             self = badge
         } else {
             self = profileAvatarURL.map(PostAvatar.image) ?? .placeholder

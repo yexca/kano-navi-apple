@@ -37,7 +37,12 @@ browsing advances the baseline silently:
 - **Live Now:** A scheduled entry entering `live` or an unannounced Bilibili
   `liveNow` stream.
 - **Posts:** Individual toggles for Kano's own X posts, Bilibili posts, and
-  promoted related-account posts (`view.promoted`).
+  other accounts' posts promoted onto the board (`promoted`, the
+  `promotedPosts` setting, shown as **Agency and Reposts**). A repost is
+  someone else's words, so it follows that toggle rather than the one for
+  Kano's own X posts, as a related account's post does. Its banner is titled
+  with the reposting accounts from `repostedBy` ("Reposted by @account"); a
+  related account's post is titled as one. Either names its author below.
 - **Videos:** Individual toggles for Works (`work`), Shorts (`short`), and
   Stream Archives (`archive`, off by default). Reservations (`reservation`) are
   skipped because they map to schedule entries.

@@ -6,9 +6,8 @@ struct PostCard: Equatable, Identifiable {
     var id: String
     var account: PostAccount
     var avatar: PostAvatar
-    /// A related account's post promoted onto the board: the agency's, not
-    /// Kano's own.
-    var isPromoted: Bool
+    /// Why the board shows another account's post, or `nil` for Kano's own.
+    var mark: PostMark?
     var publishedAt: Date
     /// The text, or `nil` when the post has none (a Bilibili dynamic of
     /// emoji only, or a bare forward).
@@ -26,7 +25,7 @@ struct PostCard: Equatable, Identifiable {
         id = post.id
         account = PostAccount(source: post.source, handle: post.accountHandle)
         avatar = PostAvatar(post: post, accountAvatars: accountAvatars, profileAvatarURL: profileAvatarURL)
-        isPromoted = post.promoted == true
+        mark = PostMark(post: post)
         publishedAt = post.publishedAt
         text =
             post.text.isEmpty

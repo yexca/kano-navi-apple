@@ -6,7 +6,8 @@ public struct PostNotificationSettings: Codable, Equatable, Sendable {
     public var ownXPosts: Bool
     /// Kano's own dynamics on Bilibili.
     public var bilibiliPosts: Bool
-    /// Related accounts' posts promoted onto the board.
+    /// Other accounts' posts promoted onto the board: a related account's,
+    /// such as the agency's, or one Kano's accounts reposted.
     public var promotedPosts: Bool
 
     public init(
