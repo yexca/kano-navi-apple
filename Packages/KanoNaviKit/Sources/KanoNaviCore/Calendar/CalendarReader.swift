@@ -5,8 +5,8 @@ public struct CalendarReader: Sendable {
     public init(client: APIClient) { self.client = client }
 
     /// Reads every page of a range from the service, falling back to the
-    /// cached pages when the service cannot be read. Use `readResult(from:to:)`
-    /// to learn whether the fallback was used.
+    /// cached pages when the service cannot be read. Use
+    /// `readResult(from:to:needing:)` to learn whether the fallback was used.
     public func read(from: JapanDate, to: JapanDate) async throws -> CalendarPage {
         try await readResult(from: from, to: to).page
     }
@@ -23,12 +23,18 @@ public struct CalendarReader: Sendable {
     /// missing. Such a range is read only on its own first day, so the latest
     /// start is also the latest read. A cancelled read never falls back to
     /// an earlier range.
-    public func readResult(from: JapanDate, to: JapanDate) async throws -> CalendarReadResult {
+    ///
+    /// - Parameter needed: The first day an earlier range must still cover
+    ///   to stand in, `from` when `nil`. A range whose first days only keep
+    ///   entries still under way, such as the widget's, names a later day.
+    public func readResult(from: JapanDate, to: JapanDate, needing needed: JapanDate? = nil)
+        async throws -> CalendarReadResult
+    {
         do {
             return try await readOwnResult(from: from, to: to)
         } catch {
             if error.isCancellation || Task.isCancelled { throw APIError.cancelled }
-            guard let earlier = await earlierCachedResult(from: from, to: to)
+            guard let earlier = await earlierCachedResult(from: from, to: to, needing: needed ?? from)
             else { throw error }
             return earlier
         }
@@ -36,11 +42,12 @@ public struct CalendarReader: Sendable {
 
     /// The range as cached on this device, marked `isFromCache`, without
     /// asking the service: its own pages, else an earlier range's as in
-    /// `readResult(from:to:)`; `nil` when neither is cached completely.
-    /// A screen shows it while its first read of the service runs.
+    /// `readResult(from:to:needing:)`; `nil` when neither is cached
+    /// completely. A screen shows it while its first read of the service
+    /// runs.
     public func cachedResult(from: JapanDate, to: JapanDate) async -> CalendarReadResult? {
         if let own = await ownCachedResult(from: from, to: to) { return own }
-        return await earlierCachedResult(from: from, to: to)
+        return await earlierCachedResult(from: from, to: to, needing: from)
     }
 
     /// The range as cached on this device, like `cachedResult(from:to:)`,
@@ -49,7 +56,7 @@ public struct CalendarReader: Sendable {
     /// cannot answer at once.
     public func cachedResultImmediately(from: JapanDate, to: JapanDate) -> CalendarReadResult? {
         if let own = ownCachedResultImmediately(from: from, to: to) { return own }
-        for range in earlierRanges(from: from, to: to) {
+        for range in earlierRanges(from: from, to: to, needing: from) {
             if let cached = ownCachedResultImmediately(from: range.lowerBound, to: range.upperBound) {
                 return cached.limited(to: from...to)
             }
@@ -73,9 +80,11 @@ public struct CalendarReader: Sendable {
     }
 
     /// The days asked for of the latest complete cached range that started
-    /// earlier; see `readResult(from:to:)`.
-    private func earlierCachedResult(from: JapanDate, to: JapanDate) async -> CalendarReadResult? {
-        for range in earlierRanges(from: from, to: to) {
+    /// earlier; see `readResult(from:to:needing:)`.
+    private func earlierCachedResult(from: JapanDate, to: JapanDate, needing needed: JapanDate) async
+        -> CalendarReadResult?
+    {
+        for range in earlierRanges(from: from, to: to, needing: needed) {
             if let cached = await ownCachedResult(from: range.lowerBound, to: range.upperBound) {
                 return cached.limited(to: from...to)
             }
@@ -84,13 +93,15 @@ public struct CalendarReader: Sendable {
     }
 
     /// The ranges of the same length that start before `from` and still cover
-    /// it, the latest start first.
-    private func earlierRanges(from: JapanDate, to: JapanDate) -> [ClosedRange<JapanDate>] {
+    /// `needed`, the latest start first.
+    private func earlierRanges(from: JapanDate, to: JapanDate, needing needed: JapanDate)
+        -> [ClosedRange<JapanDate>]
+    {
         guard (try? CalendarRequest(from: from, to: to).validate()) != nil else { return [] }
         var ranges: [ClosedRange<JapanDate>] = []
         var start = from.addingDays(-1)
         var end = to.addingDays(-1)
-        while end >= from {
+        while end >= max(needed, from) {
             ranges.append(start...end)
             start = start.addingDays(-1)
             end = end.addingDays(-1)
@@ -155,12 +166,12 @@ public struct CalendarReader: Sendable {
     }
 
     /// The entries of the Japan days `from` through `to`, read as in
-    /// `readResult(from:to:)`, with the next instant after `now` at which one
-    /// changes.
-    public func widgetRange(from: JapanDate, to: JapanDate, now: Date = Date()) async throws
-        -> WidgetCalendarResult
-    {
-        let read = try await readResult(from: from, to: to)
+    /// `readResult(from:to:needing:)`, with the next instant after `now` at
+    /// which one changes.
+    public func widgetRange(
+        from: JapanDate, to: JapanDate, needing needed: JapanDate? = nil, now: Date = Date()
+    ) async throws -> WidgetCalendarResult {
+        let read = try await readResult(from: from, to: to, needing: needed)
         return WidgetCalendarResult(
             events: read.page.events,
             calendarEntries: read.page.events.flatMap { $0.view.calendarEntries },

@@ -12,7 +12,8 @@ import Observation
 @Observable
 final class NowComingUpModel {
     /// Reads the range starting on a Japan date, usually
-    /// `CalendarReader.readResult(from:to:)`, which falls back to the cache.
+    /// `CalendarReader.readResult(from:to:needing:)`, which falls back to the
+    /// cache.
     typealias Loader = @Sendable (JapanDate) async throws -> CalendarReadResult
     /// Reads the cached range starting on a Japan date without the service.
     typealias CacheReader = @Sendable (JapanDate) async -> CalendarReadResult?

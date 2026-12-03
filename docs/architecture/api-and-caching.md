@@ -96,23 +96,27 @@ ETags alone.
   caller's thread at launch so the first frame draws saved data and shows
   "Loading…" only when nothing is cached.
 - `CalendarReader` fetches all pages of a date range in server order and builds
-  Coming Up's 14-day range, the widget's range from yesterday through 13 days
-  ahead, and Schedule's 42-day month grids. The last page is `totalPages`, else
-  the page that `total` entries fill at the page size, and never past 50 pages;
-  a page that claims another after the last fails the read as `decoding`, so a
-  listing that never ends is not taken as a complete range. When the network
+  Coming Up's 14-day range, the widget's range from six days before today
+  through 13 days ahead, and Schedule's 42-day month grids. The last page is
+  `totalPages`, else the page that `total` entries fill at the page size, and
+  never past 50 pages; a page that claims another after the last fails the
+  read as `decoding`, so a listing that never ends is not taken as a complete
+  range. When the network
   fails and all pages in range are cached, it returns the cached pages marked
   stale (`isStale` / `isFromCache`) with the oldest page's `fetchedAt`. A
   cancelled read throws `APIError.cancelled` and is never answered from the
   cache. The widget extension runs `CalendarReader` against its own container
   cache directory. `APIClient.readResult(_:)` provides the same stale-cache
   fallback for single requests.
-- A range that starts today or yesterday moves at Japan midnight, so its cache
-  key changes then. When the range itself is not completely cached,
-  `CalendarReader` uses the complete cached range of the same length with the
-  latest earlier start that still covers the first day asked for, in
-  `cachedResult(from:to:)` and `cachedResultImmediately(from:to:)` as well as
-  after a failed read:
+- A range that starts today, or a set number of days before it, moves at
+  Japan midnight, so its cache key changes then. When the range itself is not
+  completely cached, `CalendarReader` uses the complete cached range of the
+  same length with the latest earlier start that still covers the first day
+  asked for, in `cachedResult(from:to:)` and
+  `cachedResultImmediately(from:to:)` as well as after a failed read. A read
+  whose first days only keep entries still under way names a later day it
+  needs instead (`readResult(from:to:needing:)`): the widget's range needs
+  yesterday, so an earlier range stands in only while it holds yesterday.
   - The range's own cached pages always come first, whatever their age: such
     a range is read only on its first day, so a later start is also a later
     read.
@@ -120,7 +124,8 @@ ETags alone.
     event's `startsOn`, or for a sale its `endsOn`, is in range. The days past
     the cached range's end are missing, and `adjacent` is empty.
   - It is marked stale with the cached range's own `fetchedAt`.
-  - A range that starts later or does not reach the first day is not used.
+  - A range that starts later or does not reach the first day needed is not
+    used.
   - Month grids (`month(containing:)`) use their own cached pages only, so a
     month never shows part of another month's data as if it were complete.
 - While any of the app's scenes is active, `DashboardStore`

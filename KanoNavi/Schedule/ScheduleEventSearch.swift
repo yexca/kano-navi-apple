@@ -13,8 +13,13 @@ struct ScheduleEventSearch {
         case unread
     }
 
-    /// The most later months searched, as far ahead as the schedule browses.
-    static let laterMonths = 24
+    /// The most later months searched. The service has no read of a single
+    /// entry, so each month searched is a read of its own; links name
+    /// entries of the coming days, from notifications, widgets and Now, so a
+    /// few months with entries find what is further ahead, such as a sale
+    /// found at its close, and a link to an entry the service no longer has
+    /// costs only a few reads.
+    static let laterMonths = 4
 
     let id: String
     /// Reads a month by its first day; `nil` when it cannot be read.

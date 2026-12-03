@@ -167,6 +167,26 @@ struct CalendarReaderEarlierRangeTests {
         }
     }
 
+    /// A range that also reads days before the one it needs, for entries
+    /// still in progress, as the widget reads the six days before today.
+    @Test func anEarlierRangeStandsInOnlyWhileItHoldsTheDayNeeded() async throws {
+        let firstDay = cachedDay.addingDays(-6)
+        await seed([try body(dailyEvents(from: cachedDay))], from: firstDay, to: cachedDay.addingDays(13))
+        let reader = try reader()
+        func read(today: JapanDate) async -> [String]? {
+            try? await reader.readResult(
+                from: today.addingDays(-6), to: today.addingDays(13), needing: today.addingDays(-1)
+            ).page.events.map(\.id)
+        }
+
+        // On the 24th the cached range still holds yesterday, the 23rd.
+        let lastDay = cachedDay.addingDays(14)
+        #expect(await read(today: lastDay) == (8..<14).map { cachedDay.addingDays($0).rawValue })
+        // On the 25th it does not, although it still holds the 19th, the
+        // range's first day.
+        #expect(await read(today: lastDay.addingDays(1)) == nil)
+    }
+
     @Test(arguments: Read.allCases)
     func entriesFollowTheServicesRangeRule(_ read: Read) async throws {
         await seed(

@@ -54,14 +54,19 @@
 ## Timeline Provider, Caching, and Deep Links
 
 - `UpcomingProvider` queries `/api/calendar` directly via `CalendarReader` for
-  yesterday through 13 Japan days ahead from the widget's own server, using
-  the widget extension's own cache directory, requiring no App Group. The
-  service lists an entry in a range by its start day, so reading yesterday
-  keeps a stream that began before midnight in Japan, with the server's state,
-  while it is live or started; entries of yesterday that are over drop out as
-  past. One read per reload covers both days. Failed reads fall back to cached
+  the six Japan days before today through 13 days ahead (`UpcomingLoader`),
+  20 days in one read per reload, from the widget's own server, using the
+  widget extension's own cache directory, requiring no App Group. The service
+  lists an entry in a range by its start day, so the days before today keep
+  an entry still under way, with the server's state: a stream that began
+  before midnight in Japan while it is live or started, and an `ongoing`
+  entry such as an exhibition until it ends. Six days always reach back to
+  this week's Monday, as far as **Now**'s Coming Up reaches through the
+  dashboard; an entry under way since an earlier day is not shown. Entries of
+  those days that are over drop out as past. Failed reads fall back to cached
   pages marked stale (`isStale`): the range's own, or what is left of an
-  [earlier day's](api-and-caching.md#networking-caching-and-refresh).
+  [earlier day's](api-and-caching.md#networking-caching-and-refresh) while
+  it still holds yesterday.
 - Timeline entries regenerate at each entry start and end, sale open/close
   boundary, date-only day boundary, and the end of a started entry without an
   `endsAt`, requesting reload at the next transition or within 30 minutes,

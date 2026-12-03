@@ -87,7 +87,11 @@ Top-to-bottom layout (below any failure banner):
   dashboard carries this week's events and every started stream not yet over
   (see the `kano-navi`
   [bounded calendar](https://github.com/yexca/kano-navi/blob/main/docs/architecture/public-api/calendar-and-archives.md)).
-  An event in both is listed once, with the range's state. Today's other started
+  An event in both is listed once, with the range's state. An `ongoing`
+  entry that is not a stream and began before this week's Monday, such as a
+  long exhibition, is in neither, so Coming Up does not list it: the service
+  lists it only in a range that holds its first day, however long ago that
+  was. Today's other started
   entries remain for three hours after `endsAt` (or `startsAt` when `endsAt` is
   absent). Ends with **See Full Schedule**; when nothing is scheduled in two
   weeks, shows "Nothing scheduled in the next two weeks", a calendar
@@ -285,8 +289,14 @@ months after the link arrives, without waiting for reads already running, and
    the event in a loaded month;
 2. the month on screen and the one after it, last month, this month, and next
    month, together;
-3. each later month with entries, following the calendar's `adjacent.next` for
-   up to 24 months. A sale already open is found here by its close.
+3. each later month with entries, following the calendar's `adjacent.next`
+   for up to four months (`ScheduleEventSearch.laterMonths`). A sale already
+   open is found here by its close.
+
+The service has no read of a single entry, so the search reads whole months.
+Links come from notifications, widgets and **Now**, which name entries of the
+coming days, so the walk of step 3 stays short: a link to an entry the service
+no longer has costs at most the months of steps 1 and 2 and four more.
 
 The sheet opens on the event's first calendar day, a sale's opening. An entry
 that no month holds opens nothing.

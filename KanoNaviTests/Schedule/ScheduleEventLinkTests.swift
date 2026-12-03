@@ -235,8 +235,27 @@ struct ScheduleEventLinkTests {
         let found = await model.focusEvent(id: "missing")
 
         #expect(found == nil)
-        // October, November and December, then the later months.
-        #expect(await stub.count == 3 + ScheduleEventSearch.laterMonths)
+        // October, November and December, then four later months with
+        // entries, although every month has entries after it.
+        let reads = await stub.count
+        #expect(reads == 7)
+    }
+
+    @Test func searchForADeletedEntryStaysSmall() async throws {
+        let deleted = try ScheduleFixtures.event(id: "deleted", startsOn: "2026-11-20")
+        let stub = EndlessMonthLoader()
+        let model = ScheduleModel(
+            loader: { await stub.load($0) }, today: { ScheduleFixtures.today },
+            linkPatience: { try? await Task.sleep(for: .seconds(86_400)) })
+
+        let found = await model.focusEvent(id: "deleted", known: copy(deleted))
+
+        #expect(found == nil)
+        #expect(model.selectedDate == ScheduleFixtures.today)
+        // November, where the app knew it, with October and December, then
+        // four later months with entries.
+        let reads = await stub.count
+        #expect(reads == 7)
     }
 
     // MARK: - Without the service

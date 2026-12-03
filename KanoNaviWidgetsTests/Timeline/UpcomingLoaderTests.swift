@@ -71,7 +71,7 @@ struct UpcomingLoaderTests {
         let cachedAt = try #require(
             await offline.client.cachedFetchedAt(
                 CalendarRequest(
-                    from: CalendarFixture.today.addingDays(-1), to: CalendarFixture.today.addingDays(13))))
+                    from: CalendarFixture.today.addingDays(-6), to: CalendarFixture.today.addingDays(13))))
 
         // 00:01 JST on the 11th, still the 10th in UTC and further west.
         let now = CalendarFixture.date("2026-11-10T15:01:00Z")
@@ -79,12 +79,14 @@ struct UpcomingLoaderTests {
 
         #expect(result.isStale)
         #expect(result.fetchedAt == cachedAt)
-        // The 10th is now yesterday, still read for what is live across
-        // midnight; the sale that opened on the 9th is left out.
-        #expect(result.events.map(\.id) == ["later", "live", "done", "members", "cancelled", "release"])
+        // The days from the 5th are still read, for what is in progress; the
+        // range cached on the 10th holds every entry of the fixture.
+        #expect(
+            result.events.map(\.id) == ["later", "sale", "live", "done", "members", "cancelled", "release"])
         #expect(
             result.calendarEntries.map(\.startsOn.rawValue) == [
-                "2026-11-10", "2026-11-10", "2026-11-10", "2026-11-11", "2026-11-11", "2026-11-13",
+                "2026-11-10", "2026-11-09", "2026-11-12", "2026-11-10", "2026-11-10", "2026-11-11",
+                "2026-11-11", "2026-11-13",
             ])
         #expect(result.nextTransitionAt == CalendarFixture.date("2026-11-11T11:00:00Z"))
     }
@@ -96,8 +98,10 @@ struct UpcomingLoaderTests {
         _ = try #require(
             await loader(StubTransport([.success(try page())]), cache: cache).load(now: CalendarFixture.now))
 
-        // Read on the 10th, the range runs from the 9th to the 23rd, which
-        // is yesterday until the 24th ends in Japan.
+        // Read on the 10th, the range runs from the 4th to the 23rd. A
+        // cached range stands in while it still holds yesterday, until the
+        // 24th ends in Japan, although its first days would still cover the
+        // six days before a later today.
         let offline = try loader(StubTransport([]), cache: cache)
         let lastDay = try #require(
             await offline.load(now: CalendarFixture.date("2026-11-24T14:59:00Z")))

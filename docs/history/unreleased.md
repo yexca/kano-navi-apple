@@ -50,6 +50,8 @@
   and keep the saved copy instead of loading forever.
 - Live and upcoming entries change state on time when an update brings the
   next change closer.
+- Opening a link to an entry that no longer exists reads a few months of the
+  schedule at most instead of up to two years.
 
 </details>
 
@@ -112,6 +114,8 @@
   rebuilds reminders leaves none of the previous server's reminders.
 - Timed reminders cover the 48 nearest upcoming times, leaving room for the
   alerts of a check.
+- The Upcoming widgets keep an entry under way that began earlier in the
+  week, such as an exhibition, until it ends.
 
 </details>
 

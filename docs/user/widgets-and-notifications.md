@@ -14,7 +14,8 @@ Kano Navi includes **Upcoming** widgets for the Home Screen and desktop
   without an end time, for three hours. It shows as **Live** once the service
   confirms the broadcast.
 - A stream that began before midnight in Japan stays while it is live or
-  started, until it ends.
+  started, until it ends. An entry under way that began in the six days
+  before today, such as an exhibition, stays until it ends.
 - Large and Extra Large add a seven-day Japan week strip with tag-colored dots
   and the week's schedule entries.
 - Each widget lets you configure its **Content Language** and its **Server**

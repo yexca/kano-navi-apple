@@ -39,7 +39,7 @@ another `ResponseCache` in tests.
 `CalendarReader` loads all pages of a range, merges them in server order,
 builds the widget range, and returns a Monday-first six-week month grid. When
 the service cannot be read and every page of the range is cached, it returns
-the cached pages and says so: `readResult(from:to:)` returns a
+the cached pages and says so: `readResult(from:to:needing:)` returns a
 `CalendarReadResult` with `isFromCache` and `fetchedAt` (the end of a fresh
 read, or the oldest cached page's fetch time), and `month(containing:)` and
 `widgetRange(today:now:)` carry the same facts as `isStale` and `fetchedAt` in
