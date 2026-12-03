@@ -11,15 +11,16 @@ The app uses a sidebar-adaptable `TabView` in two presentations:
   **Archive**: Settings and About open in windows of their own (see
   [Targets and platforms](targets-and-platforms.md)).
 
-`AppRouter` follows the presentation the tabs report through `tabBarPlacement`
-and builds the tab list from it. When an iPad switches presentations, a
-selected tab the new one does not list moves to the same screen: a sidebar tab
-to More opened at that screen, and More to the sidebar tab of the screen it
-shows (**Journey** while it shows its list). Only that root screen carries
-over. Deep links and cross-tab buttons select tabs uniformly; the notification
-settings link opens Settings ▸ Notifications in either presentation, waiting
-for the first report when it arrives before the first frame. On macOS it opens
-the Settings window on its **Notifications** pane instead.
+Each window's `AppRouter` follows the presentation its tabs report through
+`tabBarPlacement` and builds the tab list from it. When an iPad switches
+presentations, a selected tab the new one does not list moves to the same
+screen: a sidebar tab to More opened at that screen, and More to the sidebar tab
+of the screen it shows (**Journey** while it shows its list). Only that root
+screen carries over. Deep links and cross-tab buttons select tabs uniformly; the
+notification settings link opens Settings ▸ Notifications in either
+presentation, waiting for the first report when it arrives before the first
+frame. On macOS it opens the Settings window on its **Notifications** pane
+instead.
 
 On wide iPad and Mac windows, reading-focused views (`Now`, `Posts`, `Videos`,
 entry details, `Journey` timeline/milestones, `Works` releases/participation,

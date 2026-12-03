@@ -32,6 +32,9 @@ the tab bar into a sidebar, the sidebar lists More's screens directly instead:
 **Settings** and **About** under **App**. On Mac, **Settings…** (`⌘,`) and
 **About Kano Navi** are in the app menu and open windows of their own.
 
+On iPad you can open Kano Navi in more than one window. Each window keeps its
+own tab and screen, and every window on screen stays up to date.
+
 - **Languages:** The interface supports English, Japanese, and Simplified
   Chinese through your system's per-app language setting (Language & Region on
   Mac). A separate **Content Language** setting under **Settings** chooses the

@@ -129,11 +129,16 @@ e -l objc -- (void)[[BGTaskScheduler sharedScheduler] _simulateLaunchForTaskWith
 - `kanonavi://schedule?date=<YYYY-MM-DD>`
 - `kanonavi://settings/notifications`
 
-On iOS cold launches, `AppDelegate` extracts launch URL contexts or tapped
-notification `routeURL` payloads during scene configuration so the first frame
-opens directly on the target tab and focus; `AppRouter` deduplicates the
-subsequent SwiftUI `onOpenURL` delivery once and clears that guard when leaving
-the foreground. How Schedule finds a linked entry is in
+Each window has its own `AppRouter` (see
+[Windows](targets-and-platforms.md#windows)). A link opened in a window goes to
+that window's router through `onOpenURL`; a tapped notification goes to the
+window that was active last. When a scene connects on iOS, `AppDelegate`
+extracts its URL contexts or tapped notification `routeURL` payload during
+scene configuration, and `SceneRouters` hands that route to the router of the
+window the scene opens, so its first frame opens directly on the target tab and
+focus. That router deduplicates the subsequent `onOpenURL` or notification
+delivery once and clears that guard when its scene enters the background. How
+Schedule finds a linked entry is in
 [Entry links](board-and-timelines.md#entry-links).
 
 ## Related Docs

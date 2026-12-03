@@ -112,5 +112,8 @@
   without a second capsule behind it.
 - Release builds always read the built-in servers; a machine's local server
   override applies to Debug builds only.
+- On iPad, each Kano Navi window keeps its own tab and screen, and every
+  window on screen keeps updating while another goes to Slide Over or the
+  background.
 
 </details>

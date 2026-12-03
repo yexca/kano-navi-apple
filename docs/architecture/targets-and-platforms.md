@@ -45,6 +45,17 @@ provides the counterpart so screens carry no platform checks of their own:
 | `SystemSettingsURL`                                 | App settings and notification settings    | Language & Region, and the app's Notifications settings      |
 | `refreshableScreen(action:)`                        | Pull to refresh and View ▸ Refresh (`⌘R`) | View ▸ Refresh (`⌘R`)                                        |
 
+## Windows
+
+On iPad the app can show several windows at once. Each window (`SceneRoot`)
+has its own `AppRouter`, made by the app-wide `SceneRouters`, so each keeps its
+own tab, navigation, and presentation. The windows share `AppSession`: one
+`DashboardStore` serves them all, and `SceneActivity` runs its live refresh
+while any window's scene is active and stops it once none is. A window that
+goes inactive or into the background leaves the refresh running for a window
+still on screen. Links and notifications open in a window as described in
+[Notifications](notifications.md#deep-links).
+
 On macOS:
 
 - The app opens in one window (minimum 720 × 520 points, default 1100 × 760

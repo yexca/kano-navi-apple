@@ -2,7 +2,8 @@ import Foundation
 import KanoNaviCore
 import Observation
 
-/// The selected tab and pending deep-link targets.
+/// One window's selected tab and pending deep-link targets. Each window has
+/// its own, from `SceneRouters`.
 ///
 /// Widgets and local notifications open `kanonavi://` URLs targeting tabs,
 /// schedule entries or dates, and the notification settings screen.
@@ -31,10 +32,10 @@ final class AppRouter {
     /// Whether Settings and About open in windows of their own rather than
     /// as screens in the tabs.
     let usesAppWindows: Bool
-    /// The pane the Settings window shows.
+    /// The pane a link asks the Settings window to show.
     var settingsPane = SettingsPane.general
-    /// Whether a link asked for the Settings window; the main window opens
-    /// it and clears this.
+    /// Whether a link asked for the Settings window; the window opens it on
+    /// `settingsPane` and clears this.
     var settingsWindowRequested = false
     /// The screen More shows at its root, `nil` while it shows its list.
     @ObservationIgnored var moreRoot: MoreDestination?

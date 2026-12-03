@@ -1,8 +1,8 @@
 import SwiftUI
 
 extension View {
-    /// Opens the Mac's Settings window when the router asks for it. Does
-    /// nothing elsewhere.
+    /// Opens the Mac's Settings window on the pane the window's router asks
+    /// for. Does nothing elsewhere.
     func opensSettingsWindowOnRequest() -> some View {
         modifier(SettingsWindowOpener())
     }
@@ -11,6 +11,7 @@ extension View {
 private struct SettingsWindowOpener: ViewModifier {
     #if os(macOS)
         @Environment(AppRouter.self) private var router
+        @Environment(SceneRouters.self) private var routers: SceneRouters?
         @Environment(\.openSettings) private var openSettings
     #endif
 
@@ -20,6 +21,7 @@ private struct SettingsWindowOpener: ViewModifier {
                 .onChange(of: router.settingsWindowRequested, initial: true) { _, requested in
                     guard requested else { return }
                     router.settingsWindowRequested = false
+                    routers?.settingsPane = router.settingsPane
                     openSettings()
                 }
         #else

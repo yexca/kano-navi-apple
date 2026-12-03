@@ -45,7 +45,7 @@ selected server. `SessionEnvironment` puts them in each scene's environment.
 Selecting another server:
 
 - stops the last dashboard store and builds new services and a new store, which
-  `RootView` starts while the scene is active;
+  `AppSession` starts at once while a scene is active;
 - restarts each screen that reads the services (`.id` on the client's base
   URL), so Now, Schedule, Posts, Videos, Journey, Works, and LINE BLOG open on
   the new server's saved copy;

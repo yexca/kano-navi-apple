@@ -8,15 +8,16 @@
     /// SwiftUI (`onOpenURL`, the notification delegate) only after the first
     /// frame, which would draw the Now tab and then cross-fade away from it. The
     /// scene's connection options carry the same target earlier: this delegate
-    /// reads them while the scene is configured and seeds the router, which then
-    /// ignores the later delivery of the same target once.
+    /// reads them while the scene is configured and hands them to the router of
+    /// the window that scene opens, which then ignores the later delivery of
+    /// the same target once.
     ///
     /// macOS has no scene connection options; there a link or notification
     /// that launches the app arrives through `onOpenURL` and the
     /// notification delegate alone.
     final class AppDelegate: NSObject, UIApplicationDelegate {
-        /// The app's router, set by `KanoNaviApp` before any scene connects.
-        var router: AppRouter?
+        /// The app's routers, set by `KanoNaviApp` before any scene connects.
+        var routers: SceneRouters?
 
         func application(
             _ application: UIApplication, configurationForConnecting connectingSceneSession: UISceneSession,
@@ -26,7 +27,7 @@
                 openedURLs: options.urlContexts.map(\.url),
                 notificationUserInfo: options.notificationResponse?.notification.request.content.userInfo)
             if let route {
-                router?.openAtLaunch(route)
+                routers?.openAtLaunch(route)
             }
             return UISceneConfiguration(
                 name: connectingSceneSession.configuration.name, sessionRole: connectingSceneSession.role)

@@ -38,7 +38,6 @@ final class NotificationController {
     private let backgroundScheduler: any BackgroundRefreshScheduler
     private let defaults: UserDefaults
 
-    @ObservationIgnored private var delegateProxy: NotificationCenterDelegateProxy?
     @ObservationIgnored private var latestDashboard: DashboardRead?
     @ObservationIgnored private var latestCalendar: ScheduleEventRead?
     @ObservationIgnored private var preferenceSyncTask: Task<Void, Never>?
@@ -94,16 +93,6 @@ final class NotificationController {
 
     var backgroundTaskIdentifier: String {
         backgroundScheduler.taskIdentifier
-    }
-
-    /// Installs the `UNUserNotificationCenter` delegate at launch so notification
-    /// taps and iOS's "Configure in Kano Navi" button route into `AppRouter`.
-    func installDelegate(router: AppRouter) {
-        let proxy = NotificationCenterDelegateProxy { [weak router] route in
-            router?.open(route)
-        }
-        delegateProxy = proxy
-        UNUserNotificationCenter.current().delegate = proxy
     }
 
     func refreshSystemStatus() async {

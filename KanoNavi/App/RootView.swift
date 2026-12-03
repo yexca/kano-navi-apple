@@ -6,19 +6,23 @@ import SwiftUI
 /// Schedule, Posts, Videos and More; a sidebar shows the first four, then
 /// More's screens as tabs in two sections, or on Mac, where Settings and
 /// About open in windows of their own, the archives alone. Each tab owns its
-/// own navigation stack.
+/// own navigation stack. Each window has its own router (`SceneRoot`).
 ///
-/// The dashboard store refreshes only while the scene is active. Timed
-/// reminders are rebuilt from a fresh calendar read when the scene becomes
-/// active or enters the background, where the next background refresh is also
-/// scheduled if enabled.
+/// The view reports its scene's phase to the session, whose dashboard store
+/// refreshes while any scene is active, and tells the app's routers when its
+/// scene becomes active. Timed reminders are rebuilt from a fresh calendar
+/// read when the scene becomes active or enters the background, where the
+/// next background refresh is also scheduled if enabled.
 struct RootView: View {
     @Environment(AppRouter.self) private var router
+    @Environment(SceneRouters.self) private var routers: SceneRouters?
+    @Environment(AppSession.self) private var session: AppSession?
     @Environment(DashboardStore.self) private var dashboard
     @Environment(NotificationController.self) private var notifications: NotificationController?
     @Environment(\.scenePhase) private var scenePhase
     @Environment(\.locale) private var locale
     @AppStorage(AppSettings.contentLanguageKey) private var contentLanguage: ContentLanguage = .system
+    @State private var sceneID = UUID()
 
     var body: some View {
         @Bindable var router = router
@@ -110,31 +114,29 @@ struct RootView: View {
             router.open(url)
         }
         .onChange(of: scenePhase, initial: true) { _, phase in
+            session?.setScene(sceneID, isActive: phase == .active)
             switch phase {
             case .active:
-                dashboard.start()
+                routers?.sceneBecameActive(router)
                 Task {
                     await notifications?.refreshSystemStatus()
                     await notifications?.refreshReminders(interfaceLocale: locale)
                 }
             case .background:
-                dashboard.stop()
                 router.forgetLaunchRoute()
                 Task {
                     await notifications?.handleDidEnterBackground(interfaceLocale: locale)
                 }
-            case .inactive:
-                dashboard.stop()
-            @unknown default:
-                dashboard.stop()
+            default:
+                break
             }
         }
-        .onChange(of: ObjectIdentifier(dashboard)) { _, _ in
-            // Another server was selected: its store takes over while the
-            // scene is active.
-            if scenePhase == .active {
-                dashboard.start()
-            }
+        .onAppear {
+            session?.setScene(sceneID, isActive: scenePhase == .active)
+        }
+        .onDisappear {
+            // A closed window may not pass through the background first.
+            session?.setScene(sceneID, isActive: false)
         }
         .onChange(of: dashboard.snapshot, initial: true) { _, snapshot in
             guard let snapshot else { return }

@@ -1,14 +1,14 @@
 import SwiftUI
 
 /// The Mac's Settings window: the language, notification, and server
-/// settings as panes, on the pane the router names. The window takes each
+/// settings as panes, on the pane `SceneRouters` names. The window takes each
 /// pane's height.
 struct SettingsWindow: View {
-    @Environment(AppRouter.self) private var router
+    @Environment(SceneRouters.self) private var routers
 
     var body: some View {
-        @Bindable var router = router
-        TabView(selection: $router.settingsPane) {
+        @Bindable var routers = routers
+        TabView(selection: $routers.settingsPane) {
             Tab(value: SettingsPane.general) {
                 SettingsView(isSettingsWindowPane: true)
                     .frame(height: 170)

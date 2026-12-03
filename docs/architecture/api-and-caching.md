@@ -89,7 +89,8 @@ ETags alone.
     a cancelled read is not answered from an earlier range.
   - Month grids (`month(containing:)`) use their own cached pages only, so a
     month never shows part of another month's data as if it were complete.
-- While a scene is active, `DashboardStore` (`@MainActor @Observable`):
+- While any of the app's scenes is active, `DashboardStore`
+  (`@MainActor @Observable`):
   - opens an SSE connection (`URLSessionRevisionStream` + `SSEDecoder`) to
     `/api/dashboard/events`, waits a random 0–3 second jitter when a pushed
     revision differs from the current snapshot before reloading, and falls back
@@ -100,13 +101,13 @@ ETags alone.
   - schedules a reload at `projection.nextTransitionAt` for time-dependent
     transitions without a revision bump;
   - revalidates every minute via ETag;
-  - reloads on foreground entry and pull to refresh.
-- Streaming and polling stop when the scene leaves the foreground. While
-  immediate alerts or timed reminders are on, `BackgroundRefreshScheduler`
-  queues a `BGAppRefreshTask` (`<bundle-id>.refresh`) on iOS or an
-  `NSBackgroundActivityScheduler` activity on macOS, as
-  [Notifications](notifications.md#background-refresh) describes; widgets
-  refresh on their own timeline.
+  - reloads when a scene becomes active while none was, and on pull to refresh.
+- Streaming and polling stop once no scene is active (see
+  [Windows](targets-and-platforms.md#windows)). While immediate alerts or timed
+  reminders are on, `BackgroundRefreshScheduler` queues a `BGAppRefreshTask`
+  (`<bundle-id>.refresh`) on iOS or an `NSBackgroundActivityScheduler` activity
+  on macOS, as [Notifications](notifications.md#background-refresh) describes;
+  widgets refresh on their own timeline.
 - `DashboardStore` exposes `snapshot`, `phase` (`idle`, `loading`,
   `refreshing`, `failed(error)`), `fetchedAt`, and `source` (`cache` until a
   refresh succeeds, then `network`). A refresh that returns an equal dashboard

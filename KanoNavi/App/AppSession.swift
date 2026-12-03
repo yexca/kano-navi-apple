@@ -7,6 +7,9 @@ import Observation
 /// Selecting another server builds new services and a new dashboard store
 /// for it, and points notifications at it. The screens that read the
 /// services start over with the new server's saved copy.
+///
+/// The dashboard store refreshes while any of the app's scenes is active;
+/// each scene reports its phase through `setScene(_:isActive:)`.
 @Observable
 final class AppSession {
     private(set) var servers: ServerList
@@ -15,6 +18,7 @@ final class AppSession {
     let notifications: NotificationController
 
     @ObservationIgnored private let store: ServerListStore
+    @ObservationIgnored private let activity: SceneActivity
 
     /// - Parameter makeNotifications: Builds the notification controller for
     ///   the first server's services.
@@ -27,11 +31,19 @@ final class AppSession {
     ) {
         let servers = store.load(builtIn: configuration.builtInServers)
         let services = AppServices.live(server: servers.selected)
+        let dashboard = Self.makeDashboard(for: services)
         self.servers = servers
         self.services = services
-        self.dashboard = Self.makeDashboard(for: services)
+        self.dashboard = dashboard
         self.notifications = makeNotifications(services)
         self.store = store
+        self.activity = SceneActivity(refreshing: dashboard)
+    }
+
+    /// Records whether `scene` is active. The dashboard store refreshes while
+    /// any scene is.
+    func setScene(_ scene: UUID, isActive: Bool) {
+        activity.setScene(scene, isActive: isActive)
     }
 
     /// Reads a listed server instead of the selected one.
@@ -63,9 +75,9 @@ final class AppSession {
     }
 
     private func connect() {
-        dashboard.stop()
         services = AppServices.live(server: servers.selected)
         dashboard = Self.makeDashboard(for: services)
+        activity.replaceTarget(with: dashboard)
         notifications.switchService(client: services.client, calendar: services.calendar)
     }
 

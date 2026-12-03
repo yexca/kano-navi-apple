@@ -48,9 +48,9 @@ flowchart LR
 2. On launch, launch-visible screens and widgets draw cached JSON snapshots on
    their first frame and revalidate in the background. When the service cannot
    be reached, cached data stays on screen with its saved JST timestamp.
-3. While a scene is active, `DashboardStore` subscribes to the dashboard SSE
-   revision stream (falling back to 30-second revision polling on repeated
-   errors or HTTP 503), revalidates once a minute, and reloads at
+3. While any of the app's scenes is active, `DashboardStore` subscribes to the
+   dashboard SSE revision stream (falling back to 30-second revision polling on
+   repeated errors or HTTP 503), revalidates once a minute, and reloads at
    `projection.nextTransitionAt`.
 4. Media files are loaded from the same service origin through
    `MediaImageLoader`, resized via the service's `w` query parameter, decoded

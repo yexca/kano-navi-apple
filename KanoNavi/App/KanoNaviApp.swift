@@ -7,7 +7,7 @@ struct KanoNaviApp: App {
         @UIApplicationDelegateAdaptor(AppDelegate.self) private var appDelegate
     #endif
     @State private var session: AppSession
-    @State private var router: AppRouter
+    @State private var routers: SceneRouters
 
     init() {
         // Reading the configuration here makes a build with a missing or
@@ -16,18 +16,19 @@ struct KanoNaviApp: App {
         #if os(macOS)
             // A Mac window always shows the tabs in a sidebar, and Settings
             // and About open in windows of their own.
-            let router = AppRouter(showsSidebar: true, usesAppWindows: true)
+            let routers = SceneRouters(showsSidebar: true, usesAppWindows: true)
         #else
-            let router = AppRouter()
+            let routers = SceneRouters()
         #endif
-        session.notifications.installDelegate(router: router)
+        routers.routeNotificationTaps()
 
         _session = State(initialValue: session)
-        _router = State(initialValue: router)
+        _routers = State(initialValue: routers)
         #if os(iOS)
-            // The delegate seeds the router from the launch's URL or notification
-            // while the first scene is configured, before anything is drawn.
-            appDelegate.router = router
+            // The delegate hands a launch's URL or notification to the window
+            // its scene opens, while the scene is configured, before anything
+            // is drawn.
+            appDelegate.routers = routers
         #endif
     }
 
@@ -36,9 +37,9 @@ struct KanoNaviApp: App {
             let notifications = session.notifications
         #endif
         WindowGroup {
-            RootView()
+            SceneRoot(routers: routers)
                 .sessionEnvironment(session)
-                .environment(router)
+                .environment(routers)
                 #if os(macOS)
                     .frame(minWidth: 720, minHeight: 520)
                     // One window: a link or notification opens in it
@@ -67,7 +68,7 @@ struct KanoNaviApp: App {
             Settings {
                 SettingsWindow()
                     .sessionEnvironment(session)
-                    .environment(router)
+                    .environment(routers)
             }
 
             Window(Text(.More.aboutWindowTitle), id: AboutCommands.windowID) {

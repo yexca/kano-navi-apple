@@ -29,7 +29,7 @@ native layout and does not mirror the web board page by page.
    immediately.
 2. `APIClient` sends conditional requests (`If-None-Match`) to the service over
    HTTPS. An HTTP `304` preserves the cached body and updates fetch metadata.
-3. While a scene is active, `DashboardStore` subscribes to
+3. While any of the app's scenes is active, `DashboardStore` subscribes to
    `/api/dashboard/events` (SSE), jitters 0–3 seconds on a new revision before
    reloading, falls back to `/api/dashboard/revision` polling every 30 seconds
    when the stream fails three times or returns `503`, and revalidates at
