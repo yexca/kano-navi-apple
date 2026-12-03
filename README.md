@@ -110,6 +110,9 @@ make test-package
 # App, widget, and UI tests on iOS Simulator
 make test-ios
 
+# UI tests on an iPad simulator
+make test-ipad
+
 # Native macOS app, widget, and unit tests
 make test-mac
 ```

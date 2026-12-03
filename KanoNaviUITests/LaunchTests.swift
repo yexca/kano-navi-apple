@@ -7,11 +7,16 @@ final class LaunchTests: XCTestCase {
 
     @MainActor
     func testLaunchShowsTabsAndSwitchesToSchedule() throws {
-        let app = XCUIApplication()
-        app.launchArguments += ["-AppleLanguages", "(en)", "-AppleLocale", "en_US"]
+        let app = XCUIApplication.kanoNavi()
         app.launch()
 
         XCTAssertTrue(app.navigationBars["こんまほ〜"].waitForExistence(timeout: 10))
+        // The board the app's recorded fixtures serve (`TestLaunchFixtures`):
+        // its next stream, which nothing on screen shows without it.
+        let stream = app.descendants(matching: .any).matching(
+            NSPredicate(format: "label CONTAINS %@", "Fixture Stream")
+        ).firstMatch
+        XCTAssertTrue(stream.waitForExistence(timeout: 10), "The Now tab shows no fixture stream")
 
         // In order along the tab bar, the iPad's bar at the top or its
         // sidebar, which lists More's screens instead of More.

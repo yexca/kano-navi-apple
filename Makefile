@@ -4,10 +4,11 @@ PYTHON ?= python3
 SWIFT ?= swift
 XCODEBUILD ?= xcodebuild
 IOS_DESTINATION ?= platform=iOS Simulator,name=iPhone 17e
+IPAD_DESTINATION ?= platform=iOS Simulator,name=iPad Pro 13-inch (M5)
 MAC_DESTINATION ?= platform=macOS,arch=arm64
 
 .PHONY: help format format-check docs-check check-docs sensitive-check check-sensitive privacy-check test-checks
-.PHONY: test-package test-ios test-mac ci-fast check
+.PHONY: test-package test-ios test-ipad test-mac ci-fast check
 
 help:
 	@echo "Targets:"
@@ -19,6 +20,7 @@ help:
 	@echo "  test-checks      Run unit tests for Tools check scripts"
 	@echo "  test-package     Run KanoNaviKit Swift package tests"
 	@echo "  test-ios         Run KanoNavi scheme tests on iOS Simulator"
+	@echo "  test-ipad        Run the UI tests on an iPad simulator"
 	@echo "  test-mac         Run KanoNaviMac scheme tests on macOS"
 	@echo "  check            Run ci-fast and package/app tests"
 
@@ -47,9 +49,12 @@ test-package:
 test-ios:
 	$(XCODEBUILD) test -project KanoNavi.xcodeproj -scheme KanoNavi -destination '$(IOS_DESTINATION)'
 
+test-ipad:
+	$(XCODEBUILD) test -project KanoNavi.xcodeproj -scheme KanoNavi -destination '$(IPAD_DESTINATION)' -only-testing:KanoNaviUITests
+
 test-mac:
 	$(XCODEBUILD) test -project KanoNavi.xcodeproj -scheme KanoNaviMac -destination '$(MAC_DESTINATION)'
 
 ci-fast: format-check docs-check test-checks sensitive-check
 
-check: ci-fast test-package test-ios test-mac
+check: ci-fast test-package test-ios test-ipad test-mac

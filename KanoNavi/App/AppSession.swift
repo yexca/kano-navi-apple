@@ -19,24 +19,30 @@ final class AppSession {
 
     @ObservationIgnored private let store: ServerListStore
     @ObservationIgnored private let activity: SceneActivity
+    @ObservationIgnored private let makeServices: (ServiceServer) -> AppServices
 
-    /// - Parameter makeNotifications: Builds the notification controller for
-    ///   the first server's services.
+    /// - Parameters:
+    ///   - makeNotifications: Builds the notification controller for the
+    ///     first server's services.
+    ///   - makeServices: Builds the services for a server, at first and
+    ///     each time another server is selected.
     init(
         configuration: AppConfiguration = .main,
         store: ServerListStore = ServerListStore(),
         makeNotifications: (AppServices) -> NotificationController = {
             NotificationController(client: $0.client, calendar: $0.calendar)
-        }
+        },
+        makeServices: @escaping (ServiceServer) -> AppServices = { AppServices.live(server: $0) }
     ) {
         let servers = store.load(builtIn: configuration.builtInServers)
-        let services = AppServices.live(server: servers.selected)
+        let services = makeServices(servers.selected)
         let dashboard = Self.makeDashboard(for: services)
         self.servers = servers
         self.services = services
         self.dashboard = dashboard
         self.notifications = makeNotifications(services)
         self.store = store
+        self.makeServices = makeServices
         self.activity = SceneActivity(refreshing: dashboard)
     }
 
@@ -75,7 +81,7 @@ final class AppSession {
     }
 
     private func connect() {
-        services = AppServices.live(server: servers.selected)
+        services = makeServices(servers.selected)
         dashboard = Self.makeDashboard(for: services)
         activity.replaceTarget(with: dashboard)
         notifications.switchService(client: services.client, calendar: services.calendar)
@@ -84,7 +90,7 @@ final class AppSession {
     private static func makeDashboard(for services: AppServices) -> DashboardStore {
         DashboardStore(
             client: services.client,
-            stream: URLSessionRevisionStream(baseURL: services.client.baseURL)
+            stream: services.revisions
         )
     }
 }

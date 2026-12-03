@@ -21,11 +21,11 @@
 ## Before Committing
 
 Run `make ci-fast` and the affected Xcode/Swift test targets (`make test-package`,
-`make test-ios`, `make test-mac`), verify `make sensitive-check` passes, and
-review `git diff --cached` manually. Stage only files within the requested
-scope. Never stage `Config/Local.xcconfig`, `Tools/local-backend/.state/`,
-signing material, `xcuserdata/`, `DerivedData/`, build output, `.DS_Store`, or
-unrelated user changes.
+`make test-ios`, `make test-ipad`, `make test-mac`), verify
+`make sensitive-check` passes, and review `git diff --cached` manually. Stage
+only files within the requested scope. Never stage `Config/Local.xcconfig`,
+`Tools/local-backend/.state/`, signing material, `xcuserdata/`, `DerivedData/`,
+build output, `.DS_Store`, or unrelated user changes.
 
 Agents create commits and push only on an explicit user request. Keep the
 configured Git commit signing path (`commit.gpgsign`) enabled when committing;

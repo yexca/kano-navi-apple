@@ -20,9 +20,10 @@ simulator or device.
 | Scan for secrets, private paths, and unapproved hosts| `make sensitive-check` | Runs `Tools/check-sensitive.py` against `Tools/privacy-allowlist.json` |
 | Unit tests for check tools                           | `make test-checks`   | Runs `Tools/test_checks.py`                                       |
 | Shared package unit tests (`KanoNaviCore` & `Components`) | `make test-package` | `swift test --package-path Packages/KanoNaviKit`                 |
-| App, widget, unit, and UI tests on iOS Simulator     | `make test-ios`      | `xcodebuild test -project KanoNavi.xcodeproj -scheme KanoNavi ...` |
+| App, widget, unit, and UI tests on iOS Simulator     | `make test-ios`      | `xcodebuild test -project KanoNavi.xcodeproj -scheme KanoNavi ...` on an iPhone |
+| UI tests on an iPad simulator                        | `make test-ipad`     | `KanoNaviUITests` on an iPad, where the sidebar tests run          |
 | App, widget, and unit tests on macOS                 | `make test-mac`      | `xcodebuild test -project KanoNavi.xcodeproj -scheme KanoNaviMac ...` |
-| Full local validation suite                          | `make check`         | Runs `ci-fast`, `test-package`, `test-ios`, and `test-mac`        |
+| Full local validation suite                          | `make check`         | Runs `ci-fast`, `test-package`, `test-ios`, `test-ipad`, and `test-mac` |
 
 For `Packages/KanoNaviKit` on iOS Simulator specifically, run:
 
@@ -57,8 +58,10 @@ Choose the lowest sufficient test layer that protects the contract:
     content language intent handling, deep links, and rendering layouts (Home,
     Lock Screen, Monochrome).
 - **UI tests** (`KanoNaviUITests`, iOS/iPadOS only) use **XCTest**: launch
-  smoke, tab navigation, iPad sidebar tabs, Schedule mode switching, and
-  notification settings flows.
+  smoke with the fixture board, tab navigation, iPad sidebar tabs, Schedule
+  mode switching, and notification settings flows. `make test-ios` runs them
+  on an iPhone, where the iPad sidebar tests skip; `make test-ipad` runs them
+  on an iPad, where the phone layout's Schedule mode tests skip.
 
 A test that waits for another task to finish polls with `Eventually.wait`
 (`KanoNaviCoreTests/Support`), which is bounded by time rather than by a count
@@ -67,6 +70,42 @@ is scheduled.
 
 Do not add tests for prose changes or purely visual styling without an
 observable contract or interaction rule.
+
+## Test Launches
+
+Debug builds of the app recognize two ways a test runs them
+(`KanoNavi/App/TestLaunch.swift`). Release builds compile that file and every
+call to it out, so a Release app has no test hooks.
+
+- **Unit-test host.** `KanoNaviTests` runs inside the app (`TEST_HOST`). The
+  app recognizes the XCTest environment variables `XCTestConfigurationFilePath`
+  and `XCTestBundlePath` and draws no screens, so it starts no dashboard
+  refresh, notification sync, or background scheduling. Its session reads
+  servers at `example.invalid` through a transport that stops the run at the
+  first request.
+- **UI tests.** Every UI test launches the app with
+  `XCUIApplication.kanoNavi(language:locale:)`, which sets the launch
+  environment value `KANO_NAVI_TEST_LAUNCH=ui-test`. The app then reads
+  servers at `jp.example.invalid` and `cn.example.invalid`, whose responses are
+  recorded fixtures served inside the app (`TestLaunchFixtures`): the dashboard
+  with its times moved to the launch, the revision, and 404 for every other
+  path. Responses are kept in memory only, the notification baseline is kept
+  in memory, and the app's saved settings are removed at launch, so no test
+  sees the simulator's earlier cache or settings.
+
+Either launch sends every API request through that in-app transport, which
+stops the app unless the request names a reserved domain and logs it in the
+`test-launch` category of the app's subsystem. The revision stream stays idle,
+and media addresses resolve against the reserved server. To list what a run
+asked for, read the simulator's log:
+
+```bash
+xcrun simctl spawn booted log show --last 15m --predicate 'subsystem == "com.yexca.kanonavi" AND category == "test-launch"'
+```
+
+A UI test that launches the app without `XCUIApplication.kanoNavi` reads the
+configured server and the simulator's saved copy, so new UI tests always use
+it.
 
 ## Local Integration Verification
 

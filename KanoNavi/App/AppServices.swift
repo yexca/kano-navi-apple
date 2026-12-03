@@ -6,6 +6,17 @@ import SwiftUI
 struct AppServices {
     let client: APIClient
     let calendar: CalendarReader
+    /// The server's stream of dashboard revisions, which the session's
+    /// dashboard store follows.
+    let revisions: any RevisionStreamSource
+
+    /// - Parameter revisions: The server's revision stream; by default the
+    ///   one `client`'s server sends over HTTPS.
+    init(client: APIClient, calendar: CalendarReader, revisions: (any RevisionStreamSource)? = nil) {
+        self.client = client
+        self.calendar = calendar
+        self.revisions = revisions ?? URLSessionRevisionStream(baseURL: client.baseURL)
+    }
 
     /// Services for the running app, reading `server` and caching responses
     /// in the app's caches directory. Cached responses are keyed by URL, so

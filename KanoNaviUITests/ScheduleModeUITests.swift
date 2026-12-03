@@ -1,8 +1,14 @@
 import XCTest
 
 final class ScheduleModeUITests: XCTestCase {
+    // XCTest runs a synchronous setUp on the main thread.
     override func setUpWithError() throws {
         continueAfterFailure = false
+        try MainActor.assumeIsolated {
+            try XCTSkipIf(
+                UIDevice.current.userInterfaceIdiom == .pad,
+                "The View menu is the phone layout's; an iPad's Schedule switches Month and List")
+        }
     }
 
     override func tearDownWithError() throws {
@@ -15,10 +21,8 @@ final class ScheduleModeUITests: XCTestCase {
     func testSwitchesAcrossAllModesInLightAppearance() throws {
         XCUIDevice.shared.appearance = .light
 
-        let app = XCUIApplication()
+        let app = XCUIApplication.kanoNavi()
         app.launchArguments += [
-            "-AppleLanguages", "(en)",
-            "-AppleLocale", "en_US",
             "-scheduleMode", "list",
         ]
         app.launch()
@@ -36,10 +40,8 @@ final class ScheduleModeUITests: XCTestCase {
     func testSwitchesModesInDarkAppearanceAtLargestAccessibilitySize() throws {
         XCUIDevice.shared.appearance = .dark
 
-        let app = XCUIApplication()
+        let app = XCUIApplication.kanoNavi()
         app.launchArguments += [
-            "-AppleLanguages", "(en)",
-            "-AppleLocale", "en_US",
             "-scheduleMode", "list",
             "-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL",
         ]

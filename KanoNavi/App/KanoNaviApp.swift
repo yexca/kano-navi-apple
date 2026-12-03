@@ -12,7 +12,12 @@ struct KanoNaviApp: App {
     init() {
         // Reading the configuration here makes a build with a missing or
         // invalid API base URL fail at launch, not on its first request.
-        let session = AppSession()
+        #if DEBUG
+            // A test run reads reserved servers instead (`TestLaunch`).
+            let session = TestLaunch.current?.makeSession() ?? AppSession()
+        #else
+            let session = AppSession()
+        #endif
         #if os(macOS)
             // A Mac window always shows the tabs in a sidebar, and Settings
             // and About open in windows of their own.
@@ -37,15 +42,16 @@ struct KanoNaviApp: App {
             let notifications = session.notifications
         #endif
         WindowGroup {
-            SceneRoot(routers: routers)
-                .sessionEnvironment(session)
-                .environment(routers)
-                #if os(macOS)
-                    .frame(minWidth: 720, minHeight: 520)
-                    // One window: a link or notification opens in it
-                    // instead of in a new one.
-                    .handlesExternalEvents(preferring: ["*"], allowing: ["*"])
-                #endif
+            #if DEBUG
+                if TestLaunch.current?.drawsScreens == false {
+                    // The unit-test host: nothing on screen starts any work.
+                    Color.clear
+                } else {
+                    sceneRoot
+                }
+            #else
+                sceneRoot
+            #endif
         }
         .commands {
             RefreshCommands()
@@ -85,5 +91,17 @@ struct KanoNaviApp: App {
             // A link opens in the main window, never here.
             .handlesExternalEvents(matching: [])
         #endif
+    }
+
+    private var sceneRoot: some View {
+        SceneRoot(routers: routers)
+            .sessionEnvironment(session)
+            .environment(routers)
+            #if os(macOS)
+                .frame(minWidth: 720, minHeight: 520)
+                // One window: a link or notification opens in it
+                // instead of in a new one.
+                .handlesExternalEvents(preferring: ["*"], allowing: ["*"])
+            #endif
     }
 }

@@ -15,8 +15,7 @@ final class NotificationSettingsUITests: XCTestCase {
     func testNotificationSettingsLightAndExpandedControls() throws {
         XCUIDevice.shared.appearance = .light
 
-        let app = XCUIApplication()
-        app.launchArguments += ["-AppleLanguages", "(en)", "-AppleLocale", "en_US"]
+        let app = XCUIApplication.kanoNavi()
         app.launch()
 
         openNotificationSettings(in: app)
@@ -35,10 +34,8 @@ final class NotificationSettingsUITests: XCTestCase {
     func testNotificationSettingsDarkAndLargestAccessibilitySize() throws {
         XCUIDevice.shared.appearance = .dark
 
-        let app = XCUIApplication()
+        let app = XCUIApplication.kanoNavi(language: "zh-Hans", locale: "zh_CN")
         app.launchArguments += [
-            "-AppleLanguages", "(zh-Hans)",
-            "-AppleLocale", "zh_CN",
             "-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL",
         ]
         app.launch()

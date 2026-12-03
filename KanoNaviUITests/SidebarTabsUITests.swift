@@ -4,10 +4,20 @@ import XCTest
 /// open screen carries over when the person switches between the sidebar
 /// and the bar at the top.
 final class SidebarTabsUITests: XCTestCase {
+    // XCTest runs a synchronous setUp and tearDown on the main thread.
     override func setUpWithError() throws {
         continueAfterFailure = false
-        try XCTSkipUnless(UIDevice.current.userInterfaceIdiom == .pad, "The sidebar is an iPad presentation")
-        XCUIDevice.shared.orientation = .landscapeLeft
+        try MainActor.assumeIsolated {
+            try XCTSkipUnless(
+                UIDevice.current.userInterfaceIdiom == .pad, "The sidebar is an iPad presentation")
+            XCUIDevice.shared.orientation = .landscapeLeft
+        }
+    }
+
+    override func tearDownWithError() throws {
+        MainActor.assumeIsolated {
+            XCUIDevice.shared.orientation = .portrait
+        }
     }
 
     @MainActor
@@ -37,24 +47,26 @@ final class SidebarTabsUITests: XCTestCase {
     @MainActor
     func testNotificationSettingsLinkOpensInEitherPresentation() throws {
         let app = launch()
+        // The system opens the link in the running window, as a widget or
+        // Safari would. `XCUIApplication.open(_:)` opens it in a new iPad
+        // window, which has its own tabs.
         let link = try XCTUnwrap(URL(string: "kanonavi://settings/notifications"))
 
         showSidebar(true, in: app)
-        app.open(link)
+        XCUIDevice.shared.system.open(link)
         XCTAssertTrue(app.navigationBars["Notifications"].waitForExistence(timeout: 10))
         XCTAssertTrue(app.cells["Settings"].firstMatch.isSelected)
 
         app.cells["Now"].firstMatch.tap()
         showSidebar(false, in: app)
-        app.open(link)
+        XCUIDevice.shared.system.open(link)
         XCTAssertTrue(app.navigationBars["Notifications"].waitForExistence(timeout: 10))
         XCTAssertTrue(app.buttons["More"].firstMatch.isSelected)
     }
 
     @MainActor
     private func launch() -> XCUIApplication {
-        let app = XCUIApplication()
-        app.launchArguments += ["-AppleLanguages", "(en)", "-AppleLocale", "en_US"]
+        let app = XCUIApplication.kanoNavi()
         app.launch()
         XCTAssertTrue(app.tabButton("Now").waitForExistence(timeout: 10))
         return app
