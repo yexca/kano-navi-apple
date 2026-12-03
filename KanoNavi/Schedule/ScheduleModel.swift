@@ -13,6 +13,12 @@ final class ScheduleModel {
     /// Reads the six-week grid of the month containing a date, usually
     /// `CalendarReader.month(containing:)`.
     typealias MonthLoader = @Sendable (JapanDate) async throws -> ScheduleMonthResult
+    typealias LinkPatience = @Sendable () async -> Void
+
+    private struct MonthRead {
+        let number: Int
+        let task: Task<ScheduleMonthResult?, Never>
+    }
 
     /// The first day of the month on screen.
     private(set) var displayedMonth: JapanDate {
@@ -39,14 +45,30 @@ final class ScheduleModel {
     /// The last failure per month, cleared by a successful load.
     private(set) var failures: [JapanDate: any Error] = [:]
     private(set) var loadingMonths: Set<JapanDate> = []
-    @ObservationIgnored private var inFlight: [JapanDate: Task<Void, Never>] = [:]
+    /// The newest read running for each month.
+    @ObservationIgnored private var inFlight: [JapanDate: MonthRead] = [:]
+    /// Reads are numbered in the order they start, so a read is known to have
+    /// started before or after a change or a link, and before or after the
+    /// read a month shows.
+    @ObservationIgnored private var lastRead = 0
+    /// The last read started before the service last changed.
+    @ObservationIgnored private var lastReadBeforeChange = 0
+    /// The read each loaded month shows.
+    @ObservationIgnored private var shownReads: [JapanDate: Int] = [:]
 
     private let loader: MonthLoader
     private let todayProvider: () -> JapanDate
+    private let linkPatience: LinkPatience
 
-    init(loader: @escaping MonthLoader, today: @escaping () -> JapanDate = { .today }) {
+    /// - Parameter linkPatience: Returns once a link that has a copy of its
+    ///   entry to open has waited long enough for the service.
+    init(
+        loader: @escaping MonthLoader, today: @escaping () -> JapanDate = { .today },
+        linkPatience: @escaping LinkPatience = { try? await Task.sleep(for: .seconds(5)) }
+    ) {
         self.loader = loader
         self.todayProvider = today
+        self.linkPatience = linkPatience
         let today = today()
         displayedMonth = today.firstOfMonth
         selectedDate = today
@@ -161,20 +183,23 @@ final class ScheduleModel {
     /// The months to read when `month` is in view, nearest first: it, the
     /// months after and before it, then those two away, so a month drag or
     /// scroll finds its neighbours read and indexed. Months loaded and
-    /// current, or loading, are left out.
+    /// current, or loading since the service last changed, are left out.
     func monthsToLoad(around month: JapanDate) -> [JapanDate] {
         let center = month.firstOfMonth
         let nearest = [0, 1, -1, 2, -2].map { center.addingMonths($0) }
         return nearest.filter {
-            (months[$0] == nil || staleMonths.contains($0)) && inFlight[$0] == nil
+            (months[$0] == nil || staleMonths.contains($0))
+                && running($0, startedAfter: lastReadBeforeChange) == nil
         }
     }
 
     /// Marks every loaded month out of date after the service changed or the
     /// app came back, then reads the month on screen and the months beside it
     /// again; the others are read again when shown. What is on screen, the
-    /// selection and the scroll position stay until each read returns.
+    /// selection and the scroll position stay until each read returns. A read
+    /// running since before the change leaves its month out of date.
     func reloadAfterChange() async {
+        lastReadBeforeChange = lastRead
         staleMonths = Set(months.keys)
         await loadMonths(around: displayedMonth)
     }
@@ -202,21 +227,41 @@ final class ScheduleModel {
 
     /// Loads a month by its first day. A load that starts while another of
     /// the same month runs waits for that request instead of sending its own,
-    /// so every caller sees the result when it returns.
+    /// so every caller sees the result when it returns, unless the service
+    /// changed since that request was sent.
     func load(_ month: JapanDate) async {
-        if let running = inFlight[month] {
-            await running.value
-            return
-        }
-        let request = Task { await perform(month) }
-        inFlight[month] = request
-        loadingMonths.insert(month)
-        await request.value
-        inFlight[month] = nil
-        loadingMonths.remove(month)
+        _ = await read(month, after: lastReadBeforeChange)
     }
 
-    private func perform(_ month: JapanDate) async {
+    /// The read of `month` running now, if it started after read `number`.
+    private func running(_ month: JapanDate, startedAfter number: Int) -> MonthRead? {
+        guard let running = inFlight[month], running.number > number else { return nil }
+        return running
+    }
+
+    /// Reads a month and returns what it shows, or `nil` when it could not be
+    /// read. It waits for a request already running only when that one
+    /// started after read `number`.
+    private func read(_ month: JapanDate, after number: Int) async -> ScheduleMonthResult? {
+        if let running = running(month, startedAfter: number) {
+            return await running.task.value
+        }
+        lastRead += 1
+        let number = lastRead
+        let request = MonthRead(number: number, task: Task { await perform(month, number: number) })
+        inFlight[month] = request
+        loadingMonths.insert(month)
+        let result = await request.task.value
+        if inFlight[month]?.number == number {
+            inFlight[month] = nil
+            loadingMonths.remove(month)
+        }
+        return result
+    }
+
+    /// Reads a month and shows it, unless a read started later is shown
+    /// already.
+    private func perform(_ month: JapanDate, number: Int) async -> ScheduleMonthResult? {
         do {
             let result = try await loader(month)
             // Indexed away from the main actor, so a month drag never waits
@@ -224,56 +269,122 @@ final class ScheduleModel {
             let days = await Task.detached(priority: .userInitiated) {
                 ScheduleMonthDays(month: month, events: result.events)
             }.value
+            guard number > shownReads[month, default: 0] else { return months[month] }
+            shownReads[month] = number
             months[month] = result
             monthDays[month] = days
             // Written only when they change, so views reading them are not
             // redrawn by every load.
-            if staleMonths.contains(month) {
-                staleMonths.remove(month)
+            let isOutOfDate = number <= lastReadBeforeChange
+            if staleMonths.contains(month) != isOutOfDate {
+                if isOutOfDate {
+                    staleMonths.insert(month)
+                } else {
+                    staleMonths.remove(month)
+                }
             }
             if failures[month] != nil {
                 failures[month] = nil
             }
+            return result
         } catch is CancellationError {
-            return
+            return nil
         } catch APIError.cancelled {
-            return
+            return nil
         } catch {
-            failures[month] = error
+            if number > shownReads[month, default: 0] {
+                failures[month] = error
+            }
+            return nil
         }
     }
 
-    /// Finds an event for a deep link: in the loaded months, then in the
-    /// month on screen and the month after it, then in this month and the
-    /// next. Selects the event's first calendar day and returns the event.
-    func focusEvent(id: String) async -> ScheduleEvent? {
-        if let event = loadedEvent(id: id) {
-            select(Self.calendarDay(of: event))
-            return event
+    /// Finds an event for a deep link by reading the service, so the event
+    /// is as the service has it now, selects its first calendar day and
+    /// returns it. See ``ScheduleEventSearch`` for the months read. Reads
+    /// running since before the link are not waited for.
+    ///
+    /// When the service cannot be read, or does not answer in time, the copy
+    /// received last opens instead: `known`, a loaded month's, or one from a
+    /// month the search read from the cache. Nothing is selected for a link
+    /// that is cancelled.
+    ///
+    /// - Parameter known: The event as known outside the schedule, such as in
+    ///   the dashboard.
+    func focusEvent(id: String, known: ScheduleEventCopy? = nil) async -> ScheduleEvent? {
+        let copies = [known].compactMap { $0 } + loadedCopies(id: id)
+        let knownMonths = copies.map { Self.calendarDay(of: $0.event).firstOfMonth }
+        let lastReadBeforeLink = lastRead
+        let search = Task {
+            await searchEvent(id: id, knownMonths: knownMonths, after: lastReadBeforeLink)
         }
-        let candidates = [
-            displayedMonth, displayedMonth.addingMonths(1), today.firstOfMonth,
-            today.firstOfMonth.addingMonths(1),
-        ]
-        for month in candidates where months[month] == nil {
-            await load(month)
-            if Task.isCancelled { return nil }
-            if let event = loadedEvent(id: id) {
-                select(Self.calendarDay(of: event))
-                return event
+        let outcome = await outcome(of: search, isLimited: copies.isEmpty == false)
+        search.cancel()
+        if Task.isCancelled { return nil }
+        let event: ScheduleEvent? =
+            switch outcome {
+            case .found(let event): event
+            case .missing: nil
+            case .unread, nil: ScheduleEventCopy.latest(copies + loadedCopies(id: id))?.event
             }
+        guard let event else { return nil }
+        select(Self.calendarDay(of: event))
+        return event
+    }
+
+    private func searchEvent(
+        id: String, knownMonths: [JapanDate], after number: Int
+    ) async -> ScheduleEventSearch.Outcome {
+        var search = ScheduleEventSearch(id: id) { [weak self] in await self?.read($0, after: number) }
+        let outcome = await search.run(
+            known: knownMonths, displayed: displayedMonth, current: today.firstOfMonth)
+        // The event can be found in the weeks another month's read shares
+        // with its own month, which then lists it once read again.
+        if case .found(let event) = outcome, Task.isCancelled == false {
+            let month = Self.calendarDay(of: event).firstOfMonth
+            if let shown = months[month], shown.events.contains(event) == false {
+                _ = await read(month, after: number)
+            }
+        }
+        return outcome
+    }
+
+    /// What a search found, or `nil` when the link is cancelled or a limited
+    /// search takes too long.
+    private func outcome(
+        of search: Task<ScheduleEventSearch.Outcome, Never>, isLimited: Bool
+    ) async -> ScheduleEventSearch.Outcome? {
+        let (outcomes, continuation) = AsyncStream.makeStream(of: ScheduleEventSearch.Outcome.self)
+        let answer = Task {
+            continuation.yield(await search.value)
+            continuation.finish()
+        }
+        let limit: Task<Void, Never>? =
+            if isLimited {
+                Task { [linkPatience] in
+                    await linkPatience()
+                    continuation.finish()
+                }
+            } else {
+                nil
+            }
+        defer {
+            answer.cancel()
+            limit?.cancel()
+        }
+        for await outcome in outcomes {
+            return outcome
         }
         return nil
     }
 
-    private func loadedEvent(id: String) -> ScheduleEvent? {
-        let ordered = [displayedMonth] + months.keys.sorted().filter { $0 != displayedMonth }
-        for month in ordered {
-            if let event = months[month]?.events.first(where: { $0.id == id }) {
-                return event
+    /// An event's copies in the loaded months.
+    private func loadedCopies(id: String) -> [ScheduleEventCopy] {
+        months.values.compactMap { month in
+            month.events.first { $0.id == id }.map {
+                ScheduleEventCopy(event: $0, fetchedAt: month.fetchedAt)
             }
         }
-        return nil
     }
 
     /// The day an event is shown on when it is opened from a link: its first

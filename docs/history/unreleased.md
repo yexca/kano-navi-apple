@@ -36,6 +36,10 @@
   and heads the Now spotlight as Happening Now without a countdown.
 - Without a connection, Coming Up keeps listing the saved entries after
   midnight in Japan instead of going blank.
+- Opening an entry from Now, a notification, or a widget shows it with its
+  current time, including entries just added, rescheduled, or months ahead,
+  and sales that opened months ago; when the service cannot be read, the
+  copy received last opens.
 
 </details>
 

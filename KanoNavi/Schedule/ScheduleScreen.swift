@@ -46,6 +46,8 @@ struct ScheduleScreen: View {
     let feedURL: URL
     /// The dashboard's revision, which changes when the service's data does.
     let revision: Int?
+    /// The dashboard's copy of an event, so a link finds its month.
+    let knownEvent: (String) -> ScheduleEventCopy?
 
     @Environment(AppRouter.self) private var router
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
@@ -57,11 +59,15 @@ struct ScheduleScreen: View {
     @AppStorage(AppSettings.scheduleGridLevelKey) private var savedLevel: Int?
     @AppStorage(AppSettings.scheduleWideModeKey) private var wideMode = ScheduleWideMode.defaultMode
 
-    init(loader: @escaping ScheduleModel.MonthLoader, feedURL: URL, revision: Int? = nil) {
+    init(
+        loader: @escaping ScheduleModel.MonthLoader, feedURL: URL, revision: Int? = nil,
+        knownEvent: @escaping (String) -> ScheduleEventCopy? = { _ in nil }
+    ) {
         _model = State(initialValue: ScheduleModel(loader: loader))
         _zoom = State(initialValue: ScheduleGridZoom(level: .restored(from: .standard)))
         self.feedURL = feedURL
         self.revision = revision
+        self.knownEvent = knownEvent
     }
 
     var body: some View {
@@ -306,7 +312,7 @@ struct ScheduleScreen: View {
         case .date(let date):
             model.select(date)
         case .event(let id):
-            let event = await model.focusEvent(id: id)
+            let event = await model.focusEvent(id: id, known: knownEvent(id))
             guard Task.isCancelled == false else { return }
             presented = event.map(PresentedEvent.init)
         }

@@ -13,7 +13,12 @@ struct ScheduleView: View {
                     try await calendar.month(containing: month)
                 },
                 feedURL: services.client.calendarSubscriptionURL,
-                revision: dashboard?.snapshot?.meta.revision
+                revision: dashboard?.snapshot?.meta.revision,
+                knownEvent: { [dashboard] id in
+                    dashboard?.snapshot?.event(id: id).map {
+                        ScheduleEventCopy(event: $0, fetchedAt: dashboard?.fetchedAt)
+                    }
+                }
             )
             // Another server starts the screen over.
             .id(services.client.baseURL)

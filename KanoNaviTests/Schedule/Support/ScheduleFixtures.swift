@@ -49,10 +49,10 @@ enum ScheduleFixtures {
 
     static func month(
         containing date: JapanDate, events: [ScheduleEvent], dayCounts: [JapanDate: Int] = [:],
-        isStale: Bool = false, fetchedAt: Date? = nil
+        adjacent: ArchiveAdjacent = ArchiveAdjacent(), isStale: Bool = false, fetchedAt: Date? = nil
     ) -> ScheduleMonthResult {
         ScheduleMonthResult(
-            dates: date.monthGrid, events: events, dayCounts: dayCounts, adjacent: ArchiveAdjacent(),
+            dates: date.monthGrid, events: events, dayCounts: dayCounts, adjacent: adjacent,
             isStale: isStale, fetchedAt: fetchedAt)
     }
 }

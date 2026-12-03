@@ -61,6 +61,10 @@ Tapping an entry opens a detail sheet (a popover on Mac and wide iPad) with its 
 **Auto-detected** or **Confirmed** label, sale window, platform links, and a
 link to the original announcement.
 
+Opening an entry from **Now**, a notification, or a widget shows it with its
+current time, also when it is months ahead or a sale that opened months ago.
+When the service cannot be read, the copy the app has opens instead.
+
 ## Calendar Subscription
 
 The calendar subscription menu lets you subscribe in your Calendar app

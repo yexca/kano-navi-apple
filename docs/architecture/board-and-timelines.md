@@ -186,7 +186,8 @@ The phone layout follows iPhone Calendar:
   detail sheet showing title, JST time, state, type/tag, platforms/links,
   **Confirmed** (when `provenance == "manual"` or `manualLocked` is set) vs.
   **Auto-detected**, sale window, and announcement link. Deep links select
-  List for the target date and open the entry sheet when an event ID is given.
+  List for the target date and open the entry sheet when an event ID is given
+  (see [Entry Links](#entry-links)).
 
 ### Wide Layout
 
@@ -262,6 +263,33 @@ regular-width iPad:
   clicking a day with entries opens its popover. Switching modes
   cross-fades, and scrolling by command or control jumps without animation
   under Reduce Motion.
+
+### Entry Links
+
+A link to an entry (a notification, a widget, or a row on **Now**) opens the
+entry as the service has it. `ScheduleModel.focusEvent(id:known:)` reads
+months after the link arrives, without waiting for reads already running, and
+`ScheduleEventSearch` looks in turn at:
+
+1. the months of the copies the app has: the dashboard snapshot's event, and
+   the event in a loaded month;
+2. the month on screen and the one after it, last month, this month, and next
+   month, together;
+3. each later month with entries, following the calendar's `adjacent.next` for
+   up to 24 months. A sale already open is found here by its close.
+
+The sheet opens on the event's first calendar day, a sale's opening. An entry
+that no month holds opens nothing.
+
+When the service cannot be read, or the answer takes over five seconds while
+the app has a copy, the copy received from the service last opens instead: the
+dashboard's, a loaded month's, or that of a month read from the cache. A month
+of step 1 that cannot be read ends the search. A newer link cancels the one
+before it, which then selects and opens nothing.
+
+Reads of a month are numbered as they start (`ScheduleModel`): a month never
+goes back from a later read to an earlier one, and a read that started before
+the service changed leaves its month out of date, to be read again.
 
 ## Posts
 

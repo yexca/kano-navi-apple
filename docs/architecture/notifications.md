@@ -122,7 +122,8 @@ On iOS cold launches, `AppDelegate` extracts launch URL contexts or tapped
 notification `routeURL` payloads during scene configuration so the first frame
 opens directly on the target tab and focus; `AppRouter` deduplicates the
 subsequent SwiftUI `onOpenURL` delivery once and clears that guard when leaving
-the foreground.
+the foreground. How Schedule finds a linked entry is in
+[Entry links](board-and-timelines.md#entry-links).
 
 ## Related Docs
 

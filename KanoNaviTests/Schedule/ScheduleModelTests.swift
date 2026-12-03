@@ -400,4 +400,56 @@ struct ScheduleModelTests {
         #expect(model.notice == .updateFailed)
         #expect(model.staleMonths.contains(november))
     }
+
+    @Test(.timeLimit(.minutes(1))) func readStartedBeforeAChangeLeavesItsMonthOutOfDate() async throws {
+        let old = try ScheduleFixtures.event(id: "old", startsOn: "2026-11-10")
+        let new = try ScheduleFixtures.event(id: "new", startsOn: "2026-11-10")
+        let held = HeldMonthLoader()
+        let model = ScheduleModel(loader: { try await held.load($0) }, today: { ScheduleFixtures.today })
+        let before = Task { await model.load(november) }
+        await held.waitForRequests(1)
+
+        let reload = Task { await model.reloadAfterChange() }
+        // The month on screen is asked for again beside its four neighbours.
+        await held.waitForRequests(6)
+        let again = try #require(await held.requests.lastIndex(of: november))
+        #expect(again > 0)
+        await held.answer(
+            0, with: .success(ScheduleFixtures.month(containing: november, events: [old])))
+        await held.value(of: before)
+
+        #expect(model.entries(on: ScheduleFixtures.today).map(\.event.id) == ["old"])
+        #expect(model.staleMonths == [november])
+
+        await held.answer(
+            again, with: .success(ScheduleFixtures.month(containing: november, events: [new])))
+        await held.cancelRest()
+        await held.value(of: reload)
+
+        #expect(model.entries(on: ScheduleFixtures.today).map(\.event.id) == ["new"])
+        #expect(model.staleMonths.isEmpty)
+        #expect(model.isLoading == false)
+    }
+
+    @Test(.timeLimit(.minutes(1))) func readStartedBeforeAChangeDoesNotReplaceTheOneAfterIt() async throws {
+        let new = try ScheduleFixtures.event(id: "new", startsOn: "2026-11-10")
+        let held = HeldMonthLoader()
+        let model = ScheduleModel(loader: { try await held.load($0) }, today: { ScheduleFixtures.today })
+        let before = Task { await model.load(november) }
+        await held.waitForRequests(1)
+
+        let reload = Task { await model.reloadAfterChange() }
+        await held.waitForRequests(6)
+        let again = try #require(await held.requests.lastIndex(of: november))
+        await held.answer(
+            again, with: .success(ScheduleFixtures.month(containing: november, events: [new])))
+        await held.cancelRest(except: 0)
+        await held.value(of: reload)
+        await held.answer(0, with: .failure(.offline))
+        await held.value(of: before)
+
+        #expect(model.entries(on: ScheduleFixtures.today).map(\.event.id) == ["new"])
+        #expect(model.staleMonths.isEmpty)
+        #expect(model.failure == nil)
+    }
 }
