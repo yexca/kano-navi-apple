@@ -127,9 +127,10 @@ release when a [version tag](#version-source) is pushed. To release:
 
 The workflow runs on GitHub's `xcode-27` runner with Xcode 27.0. It stops
 unless the tag points to a commit on `main` and `docs/history/<tag>.md`
-exists, runs `make ci-fast test-package`, builds the assets with
-`Tools/package-release.sh`, and creates the release with that note as its
-text. Simulator tests do not run there, so step 1 covers them.
+exists, runs `make ci-fast test-package` and `make test-ios-unit` on an
+available iPhone simulator, builds the assets with `Tools/package-release.sh`,
+and creates the release with that note as its text. The UI tests and the
+macOS tests do not run there, so step 1 covers them.
 
 ## Related Docs
 

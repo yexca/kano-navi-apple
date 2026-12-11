@@ -1,5 +1,6 @@
-# Runs the fast checks, the package tests, and a warnings-as-errors build on
-# every pull request and every push to main. See
+# Runs the fast checks, the package tests, a warnings-as-errors build of the
+# apps and their tests, and the app and widget unit tests on every pull request
+# and every push to main. See
 # docs/development/testing.md#continuous-integration.
 name: CI
 
@@ -17,9 +18,9 @@ concurrency:
 
 jobs:
   check:
-    name: Checks, package tests, and strict build
+    name: Checks, strict build, and tests
     runs-on: xcode-27
-    timeout-minutes: 45
+    timeout-minutes: 60
     permissions:
       contents: read
     steps:
@@ -39,5 +40,36 @@ jobs:
       - name: Run package tests
         run: make test-package
 
-      - name: Build the apps with warnings as errors
+      - name: Build the apps and their tests with warnings as errors
         run: make build-strict
+
+      # The runner's simulators change with its image, so the step takes an
+      # available iPhone on the newest iOS runtime instead of naming one.
+      - name: Pick an iPhone simulator
+        shell: python3 -I {0}
+        run: |
+          import json, os, re, subprocess, sys
+
+          listing = subprocess.run(
+              ["xcrun", "simctl", "list", "devices", "available", "--json"],
+              check=True, capture_output=True, text=True).stdout
+          devices = json.loads(listing)["devices"]
+
+          def version(runtime):
+              match = re.search(r"\.iOS-([0-9-]+)$", runtime)
+              return tuple(int(part) for part in match.group(1).split("-")) if match else None
+
+          for runtime in sorted((r for r in devices if version(r)), key=version, reverse=True):
+              phones = [d for d in devices[runtime] if d.get("isAvailable") and d["name"].startswith("iPhone")]
+              if phones:
+                  phone = phones[0]
+                  break
+          else:
+              sys.exit("no available iPhone simulator")
+
+          print(f"{phone['name']} ({runtime}): {phone['udid']}")
+          with open(os.environ["GITHUB_ENV"], "a") as env:
+              env.write(f"IOS_DESTINATION=platform=iOS Simulator,id={phone['udid']}\n")
+
+      - name: Run the app and widget unit tests
+        run: make test-ios-unit IOS_DESTINATION="$IOS_DESTINATION"

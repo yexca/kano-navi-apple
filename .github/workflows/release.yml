@@ -17,7 +17,7 @@ jobs:
   release:
     name: Build and publish
     runs-on: xcode-27
-    timeout-minutes: 60
+    timeout-minutes: 75
     permissions:
       contents: write
     env:
@@ -47,6 +47,37 @@ jobs:
 
       - name: Run fast checks and package tests
         run: make ci-fast test-package
+
+      # The runner's simulators change with its image, so the step takes an
+      # available iPhone on the newest iOS runtime instead of naming one.
+      - name: Pick an iPhone simulator
+        shell: python3 -I {0}
+        run: |
+          import json, os, re, subprocess, sys
+
+          listing = subprocess.run(
+              ["xcrun", "simctl", "list", "devices", "available", "--json"],
+              check=True, capture_output=True, text=True).stdout
+          devices = json.loads(listing)["devices"]
+
+          def version(runtime):
+              match = re.search(r"\.iOS-([0-9-]+)$", runtime)
+              return tuple(int(part) for part in match.group(1).split("-")) if match else None
+
+          for runtime in sorted((r for r in devices if version(r)), key=version, reverse=True):
+              phones = [d for d in devices[runtime] if d.get("isAvailable") and d["name"].startswith("iPhone")]
+              if phones:
+                  phone = phones[0]
+                  break
+          else:
+              sys.exit("no available iPhone simulator")
+
+          print(f"{phone['name']} ({runtime}): {phone['udid']}")
+          with open(os.environ["GITHUB_ENV"], "a") as env:
+              env.write(f"IOS_DESTINATION=platform=iOS Simulator,id={phone['udid']}\n")
+
+      - name: Run the app and widget unit tests
+        run: make test-ios-unit IOS_DESTINATION="$IOS_DESTINATION"
 
       - name: Build release assets
         run: Tools/package-release.sh "$TAG"

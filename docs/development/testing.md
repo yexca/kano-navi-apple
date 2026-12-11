@@ -20,11 +20,12 @@ simulator or device.
 | Scan for secrets, private paths, and unapproved hosts| `make sensitive-check` | Runs `Tools/check-sensitive.py` against `Tools/privacy-allowlist.json` |
 | Check code boundaries                                | `make boundary-check` | Runs `Tools/check-boundaries.py` against `Tools/boundary-allowlist.json`; see [Boundary check](#boundary-check) |
 | Unit tests for check tools                           | `make test-checks`   | Runs `Tools/test_checks.py`                                       |
-| Shared package unit tests (`KanoNaviCore` & `Components`) | `make test-package` | `swift test --package-path Packages/KanoNaviKit`                 |
+| Shared package unit tests (`KanoNaviCore` & `Components`) | `make test-package` | `swift test --package-path Packages/KanoNaviKit` in the [test time zone](#test-time-zone) |
 | App, widget, unit, and UI tests on iOS Simulator     | `make test-ios`      | `xcodebuild test -project KanoNavi.xcodeproj -scheme KanoNavi ...` on an iPhone |
+| App and widget unit tests on iOS Simulator           | `make test-ios-unit` | `KanoNaviTests` and `KanoNaviWidgetsTests` on an iPhone, without the UI tests; CI runs it |
 | UI tests on an iPad simulator                        | `make test-ipad`     | `KanoNaviUITests` on an iPad, where the sidebar tests run          |
 | App, widget, and unit tests on macOS                 | `make test-mac`      | `xcodebuild test -project KanoNavi.xcodeproj -scheme KanoNaviMac ...` |
-| Build both apps with warnings as errors              | `make build-strict`  | `xcodebuild build` for the iOS Simulator and macOS with `SWIFT_TREAT_WARNINGS_AS_ERRORS=YES` |
+| Build both apps and their tests with warnings as errors | `make build-strict` | `xcodebuild build-for-testing` for the iOS Simulator and macOS with `SWIFT_TREAT_WARNINGS_AS_ERRORS=YES` |
 | Full local validation suite                          | `make check`         | Runs `ci-fast`, `test-package`, `build-strict`, `test-ios`, `test-ipad`, and `test-mac` |
 | Release assets                                       | `make release-package` | Runs `Tools/package-release.sh`; see [Release distribution](commit-and-release.md#release-distribution) |
 
@@ -35,6 +36,10 @@ xcodebuild test -scheme KanoNaviKit-Package -destination 'platform=iOS Simulator
 ```
 
 from `Packages/KanoNaviKit`.
+
+The iPhone and iPad targets name a simulator through `IOS_DESTINATION` and
+`IPAD_DESTINATION`; override one for a machine whose simulators differ, for
+example `make test-ios-unit IOS_DESTINATION='platform=iOS Simulator,id=<udid>'`.
 
 If a first UI-test launch fails with "Busy / preflight", re-run:
 
@@ -68,11 +73,23 @@ screen-level checks go away as those views move their differences into
 platform helpers. The check also fails when a file has fewer checks than its
 entry allows, so the entry is lowered or removed in the same change.
 
+## Test Time Zone
+
+Every test run uses `TZ=America/Los_Angeles`, whose date differs from Japan's
+for most of the day. The Test action of the `KanoNavi` and `KanoNaviMac`
+schemes sets it for the unit tests, both those hosted in the app and those
+that run on their own, and `make test-package` sets it for the package tests. A test that expects a Japan
+time or date therefore fails when the code reads the device's zone instead of
+`Asia/Tokyo`, on any machine and in CI. The UI tests' runner gets the zone but
+the app it launches does not.
+
 ## Continuous Integration
 
 The `CI` workflow (`.github/workflows/ci.yml`) runs on every pull request and
 every push to `main`, on GitHub's `xcode-27` runner: `make ci-fast`,
-`make test-package`, and `make build-strict`. Simulator tests do not run
+`make test-package`, `make build-strict`, and `make test-ios-unit` on an
+available iPhone simulator of the newest iOS runtime, which the workflow picks
+and passes as `IOS_DESTINATION`. The UI tests and the macOS tests do not run
 there; run `make test-ios`, `make test-ipad`, and `make test-mac` locally for
 changes they cover.
 
