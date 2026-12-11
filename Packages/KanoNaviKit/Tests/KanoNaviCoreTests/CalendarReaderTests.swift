@@ -110,6 +110,28 @@ struct CalendarReaderTests {
         #expect(second.nextTransitionAt == expectedNextDay)
     }
 
+    @Test func aTransitionAtTheMomentOfReadingIsAlreadyPast() async throws {
+        let body = try page(
+            events: [
+                event(id: "date", day: "2026-11-10", startsAt: nil),
+                event(
+                    id: "live", day: "2026-11-10", startsAt: "2026-11-10T00:00:00Z",
+                    endsAt: "2026-11-10T02:00:00Z"),
+            ], page: 1, hasNext: false)
+        let api = try APIClient(
+            baseURL: try #require(URL(string: "https://api.example.com")),
+            transport: FixtureTransport(response: TransportResponse(data: body, statusCode: 200)),
+            cache: MemoryResponseCache()
+        )
+        let today = try #require(JapanDate(rawValue: "2026-11-10"))
+
+        let range = try await CalendarReader(client: api).widgetRange(
+            today: today, now: try date("2026-11-10T02:00:00Z"))
+
+        // The end at exactly `now` has happened; the next is Japan midnight.
+        #expect(range.nextTransitionAt == (try date("2026-11-10T15:00:00Z")))
+    }
+
     // MARK: - Where the data came from
 
     private let baseURL = "https://api.example.com"
@@ -119,9 +141,9 @@ struct CalendarReaderTests {
     }
 
     /// Caches a two-page range as an earlier read would have: page 1 fetched
-    /// at `newer`, page 2 at `older`.
+    /// at `firstAt`, page 2 at `secondAt`.
     private func seedTwoPages(
-        _ cache: MemoryResponseCache, from: JapanDate, to: JapanDate, newer: Date, older: Date
+        _ cache: MemoryResponseCache, from: JapanDate, to: JapanDate, firstAt: Date, secondAt: Date
     ) async throws {
         let bodies = [
             try page(
@@ -131,7 +153,7 @@ struct CalendarReaderTests {
                 events: [event(id: "second", day: "2026-11-11", startsAt: "2026-11-11T01:00:00Z")],
                 page: 2, hasNext: false),
         ]
-        for (index, (body, fetchedAt)) in zip(bodies, [newer, older]).enumerated() {
+        for (index, (body, fetchedAt)) in zip(bodies, [firstAt, secondAt]).enumerated() {
             let key =
                 "\(baseURL)/api/calendar?from=\(from.rawValue)&to=\(to.rawValue)&page=\(index + 1)&pageSize=100"
             await cache.save(CachedResponse(body: body, etag: nil, fetchedAt: fetchedAt), key: key)
@@ -183,7 +205,7 @@ struct CalendarReaderTests {
         let newer = try date("2026-11-09T12:00:00Z")
         let older = try date("2026-11-09T11:59:00Z")
         let cache = MemoryResponseCache()
-        try await seedTwoPages(cache, from: from, to: to, newer: newer, older: older)
+        try await seedTwoPages(cache, from: from, to: to, firstAt: older, secondAt: newer)
         let reader = CalendarReader(client: try client(SequenceTransport([]), cache: cache))
 
         let month = try await reader.month(containing: november)
@@ -198,7 +220,7 @@ struct CalendarReaderTests {
         let newer = try date("2026-11-09T12:00:00Z")
         let older = try date("2026-11-09T11:59:00Z")
         let cache = MemoryResponseCache()
-        try await seedTwoPages(cache, from: today, to: today.addingDays(13), newer: newer, older: older)
+        try await seedTwoPages(cache, from: today, to: today.addingDays(13), firstAt: older, secondAt: newer)
         let reader = CalendarReader(client: try client(SequenceTransport([]), cache: cache))
 
         let range = try await reader.widgetRange(today: today, now: try date("2026-11-09T00:00:00Z"))
@@ -213,7 +235,7 @@ struct CalendarReaderTests {
         let to = today.addingDays(13)
         let cache = MemoryResponseCache()
         let fetchedAt = try date("2026-11-09T12:00:00Z")
-        try await seedTwoPages(cache, from: today, to: to, newer: fetchedAt, older: fetchedAt)
+        try await seedTwoPages(cache, from: today, to: to, firstAt: fetchedAt, secondAt: fetchedAt)
         let reader = CalendarReader(client: try client(SequenceTransport([]), cache: cache))
 
         let page = try await reader.read(from: today, to: to)
@@ -229,7 +251,7 @@ struct CalendarReaderTests {
         let cache = MemoryResponseCache()
         let newer = try date("2026-11-09T12:00:00Z")
         let older = try date("2026-11-09T11:59:00Z")
-        try await seedTwoPages(cache, from: today, to: to, newer: newer, older: older)
+        try await seedTwoPages(cache, from: today, to: to, firstAt: newer, secondAt: older)
         // An empty transport fails any request, so a result can only come
         // from the cache.
         let reader = CalendarReader(client: try client(SequenceTransport([]), cache: cache))
@@ -247,7 +269,7 @@ struct CalendarReaderTests {
         let cache = MemoryResponseCache()
         let older = try date("2026-11-09T11:59:00Z")
         try await seedTwoPages(
-            cache, from: today, to: to, newer: try date("2026-11-09T12:00:00Z"), older: older)
+            cache, from: today, to: to, firstAt: try date("2026-11-09T12:00:00Z"), secondAt: older)
         let reader = CalendarReader(client: try client(SequenceTransport([]), cache: cache))
 
         let result = try #require(reader.cachedResultImmediately(from: today, to: to))
@@ -263,7 +285,7 @@ struct CalendarReaderTests {
         let to = today.addingDays(13)
         let cache = MemoryResponseCache()
         let fetchedAt = try date("2026-11-09T12:00:00Z")
-        try await seedTwoPages(cache, from: today, to: to, newer: fetchedAt, older: fetchedAt)
+        try await seedTwoPages(cache, from: today, to: to, firstAt: fetchedAt, secondAt: fetchedAt)
         await cache.remove(
             key: "\(baseURL)/api/calendar?from=\(today.rawValue)&to=\(to.rawValue)&page=2&pageSize=100")
         let reader = CalendarReader(client: try client(SequenceTransport([]), cache: cache))
@@ -290,7 +312,7 @@ struct CalendarReaderTests {
         let to = today.addingDays(13)
         let cache = MemoryResponseCache()
         let fetchedAt = try date("2026-11-09T12:00:00Z")
-        try await seedTwoPages(cache, from: today, to: to, newer: fetchedAt, older: fetchedAt)
+        try await seedTwoPages(cache, from: today, to: to, firstAt: fetchedAt, secondAt: fetchedAt)
         await cache.remove(
             key: "\(baseURL)/api/calendar?from=\(today.rawValue)&to=\(to.rawValue)&page=2&pageSize=100")
         let reader = CalendarReader(client: try client(SequenceTransport([]), cache: cache))

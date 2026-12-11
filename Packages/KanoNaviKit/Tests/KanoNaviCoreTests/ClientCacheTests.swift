@@ -71,13 +71,42 @@ struct ClientCacheTests {
         #expect(snapshot.meta.revision == 1)
     }
 
+    private let dashboardKey = "https://api.example.com/api/dashboard?days=7"
+
+    @Test func a304SavesTheCachedBodyAgainWithANewFetchTime() async throws {
+        let cache = MemoryResponseCache()
+        let body = try dashboardFixture()
+        await cache.save(
+            CachedResponse(body: body, etag: "etag-1", fetchedAt: .distantPast), key: dashboardKey)
+        let startedAt = Date()
+        let api = try client(
+            transport: SequenceTransport([.success(TransportResponse(data: Data(), statusCode: 304))]),
+            cache: cache)
+
+        _ = try await api.dashboard()
+
+        let saved = try #require(await cache.load(key: dashboardKey))
+        #expect(saved.fetchedAt >= startedAt)
+        #expect(saved.fetchedAt <= Date())
+        #expect(saved.etag == "etag-1")
+        #expect(saved.body == body)
+    }
+
+    @Test func readingAnUnreadableCachedEntryRemovesIt() async throws {
+        let cache = await cacheUnreadableDashboard()
+        let api = try client(transport: SequenceTransport([]), cache: cache)
+
+        #expect(await api.cached(DashboardRequest()) == nil)
+        #expect(await cache.load(key: dashboardKey) == nil)
+    }
+
     /// A cached body the app no longer decodes, as after an update changes a
     /// model, under the ETag the service still answers with 304.
     private func cacheUnreadableDashboard() async -> MemoryResponseCache {
         let cache = MemoryResponseCache()
         await cache.save(
             CachedResponse(body: Data("{}".utf8), etag: "old", fetchedAt: .distantPast),
-            key: "https://api.example.com/api/dashboard?days=7")
+            key: dashboardKey)
         return cache
     }
 
@@ -94,7 +123,7 @@ struct ClientCacheTests {
         #expect(dashboard.meta.revision == 1)
         let requests = await transport.requests
         #expect(requests.map { $0.value(forHTTPHeaderField: "If-None-Match") } == ["old", nil])
-        let saved = try #require(await cache.load(key: "https://api.example.com/api/dashboard?days=7"))
+        let saved = try #require(await cache.load(key: dashboardKey))
         #expect(saved.etag == "new")
         #expect(saved.body == (try dashboardFixture()))
     }

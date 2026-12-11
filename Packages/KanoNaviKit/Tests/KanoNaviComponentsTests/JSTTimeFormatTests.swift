@@ -34,6 +34,26 @@ struct JSTTimeFormatTests {
         #expect(JSTTimeFormat.dateTime(instant, locale: english) == "Thu 12 Nov 21:00 JST")
     }
 
+    #if os(macOS)
+        /// The tests above pass by chance on a host whose zone is Japan's, so
+        /// this formats in a process whose zone is west or east of Japan.
+        @Test(arguments: ["Pacific/Honolulu", "Pacific/Kiritimati"])
+        func timeAndDayAreJapansWhateverTheDeviceZone(zone: String) async {
+            await #expect(processExitsWith: .success) { [zone] in
+                setenv("TZ", zone, 1)
+                NSTimeZone.resetSystemTimeZone()
+                try #require(TimeZone.current.identifier == zone)
+                // 2026-11-12 21:00 in Japan.
+                let instant = Date(timeIntervalSince1970: 1_794_484_800)
+                let english = Locale(identifier: "en_GB")
+                #expect(JSTTimeFormat.dateTime(instant, locale: english) == "Thu 12 Nov 21:00 JST")
+                #expect(
+                    JSTTimeFormat.day(JapanDate(year: 2026, month: 11, day: 12), locale: english)
+                        == "Thu 12 Nov")
+            }
+        }
+    #endif
+
     @Test func dayFollowsTheInterfaceLanguage() {
         let day = JapanDate(year: 2026, month: 11, day: 12)
 

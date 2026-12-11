@@ -243,8 +243,13 @@ struct CalendarReaderEarlierRangeTests {
         #expect(page.adjacent == ArchiveAdjacent())
     }
 
-    @Test(arguments: Read.allCases)
-    func everyPageIsReadAndTheOldestFetchTimeKept(_ read: Read) async throws {
+    /// Which of a range's two cached pages was fetched first.
+    enum OldestPage: CaseIterable, Sendable {
+        case first, last
+    }
+
+    @Test(arguments: Read.allCases, OldestPage.allCases)
+    func everyPageIsReadAndTheOldestFetchTimeKept(_ read: Read, oldest: OldestPage) async throws {
         let older = fetchedAt.addingTimeInterval(-60)
         await seed(
             [
@@ -252,7 +257,7 @@ struct CalendarReaderEarlierRangeTests {
                     [event("yesterday", on: "2026-11-10"), event("first", on: "2026-11-11")],
                     hasNext: true),
                 try body([event("second", on: "2026-11-12")]),
-            ], from: cachedDay, fetchedAt: [fetchedAt, older])
+            ], from: cachedDay, fetchedAt: oldest == .first ? [older, fetchedAt] : [fetchedAt, older])
 
         let shown = await show(read, today: cachedDay.addingDays(1), with: try reader())
 

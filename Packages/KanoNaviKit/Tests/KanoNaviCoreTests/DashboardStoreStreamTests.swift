@@ -34,8 +34,8 @@ struct DashboardStoreStreamTests {
     }
 
     private func waitForSnapshot(_ store: DashboardStore) async throws {
-        await Eventually.wait { store.snapshot != nil && store.phase == .idle }
-        _ = try #require(store.snapshot)
+        let settled = await Eventually.wait { store.snapshot != nil && store.phase == .idle }
+        try #require(settled, "No snapshot with an idle phase; the phase is \(store.phase)")
     }
 
     private func waitForRevision(_ store: DashboardStore, _ revision: Int) async {
@@ -192,6 +192,56 @@ struct DashboardStoreStreamTests {
 
         store.stop()
         #expect(store.phase == .idle)
+    }
+
+    @Test func aRetryAfterLongerThanTheFallbackKeepsTheStreamClosedThatLong() async throws {
+        let start = try #require(KanoNaviDateCoding.date(from: "2026-11-10T00:00:00Z"))
+        let clock = ManualRefreshClock(now: start)
+        let server = RevisionServer(dashboards: [1: try dashboardData(revision: 1)])
+        let stream = ControlledRevisionStream(steps: [
+            .fail(RevisionStreamError.unavailable(retryAfter: 600)),
+            .open,
+        ])
+        let store = DashboardStore(
+            client: try api(transport: server), clock: clock, stream: stream, pushJitter: { 0 })
+
+        store.start()
+        try await waitForSnapshot(store)
+        await waitForConnectCount(stream, atLeast: 1)
+
+        // The stream waits out the server's 600 seconds, not the usual 300.
+        await waitForSleeper(clock, until: start.addingTimeInterval(600))
+        #expect(clock.hasSleeper(until: start.addingTimeInterval(300)) == false)
+        #expect(stream.connectCount == 1)
+
+        clock.advance(to: start.addingTimeInterval(600))
+        await waitForConnectCount(stream, atLeast: 2)
+        store.stop()
+    }
+
+    @Test func aStreamRetryIsNeverShorterThanATenthOfASecond() async throws {
+        let start = try #require(KanoNaviDateCoding.date(from: "2026-11-10T00:00:00Z"))
+        let clock = ManualRefreshClock(now: start)
+        let transport = SequenceTransport([
+            .success(TransportResponse(data: try dashboardData(revision: 1), statusCode: 200))
+        ])
+        let stream = ControlledRevisionStream(steps: [.open, .open])
+        let store = DashboardStore(
+            client: try api(transport: transport), clock: clock, stream: stream, pushJitter: { 0 })
+
+        store.start()
+        try await waitForSnapshot(store)
+        await waitForActiveStream(stream)
+
+        // The server asks for a 10-millisecond retry, then the stream ends.
+        stream.send(.retry(milliseconds: 10))
+        stream.dropCurrent(error: nil)
+
+        await waitForSleeper(clock, until: start.addingTimeInterval(0.1))
+        #expect(stream.connectCount == 1)
+        clock.advance(by: 0.1)
+        await waitForConnectCount(stream, atLeast: 2)
+        store.stop()
     }
 }
 

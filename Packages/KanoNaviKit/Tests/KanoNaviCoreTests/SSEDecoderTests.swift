@@ -48,6 +48,25 @@ struct SSEDecoderTests {
         )
     }
 
+    @Test func anIDContainingNULIsIgnoredAndTheLastIDKept() throws {
+        var decoder = SSEDecoder()
+        let stream = "id: 7\ndata: 1\n\nid: 8\u{0}9\ndata: 2\n\n"
+
+        let events = try decoder.feed(Array(stream.utf8))
+
+        #expect(events == [SSEEvent(data: "1", id: "7"), SSEEvent(data: "2", id: "7")])
+    }
+
+    @Test(arguments: ["+5000", "-5000", "5000ms", "5e3", ""])
+    func aRetryThatIsNotOnlyDigitsIsIgnored(value: String) throws {
+        var decoder = SSEDecoder()
+        let stream = "retry: \(value)\ndata: 1\n\n"
+
+        let events = try decoder.feed(Array(stream.utf8))
+
+        #expect(events == [SSEEvent(data: "1")])
+    }
+
     @Test func rejectsOversizedLine() throws {
         var decoder = SSEDecoder(maxBufferBytes: 16)
         let oversized = Array("data: 01234567890123456789\n\n".utf8)

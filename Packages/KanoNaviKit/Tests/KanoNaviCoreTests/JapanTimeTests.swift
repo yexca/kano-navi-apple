@@ -11,6 +11,25 @@ struct JapanTimeTests {
         #expect(JapanDate.date(from: after).rawValue == "2026-11-10")
     }
 
+    #if os(macOS)
+        /// The test above passes by chance on a host whose zone is Japan's, so
+        /// this runs it in a process whose zone is west or east of Japan: the
+        /// first instant of a Japan day is still the day before in Honolulu,
+        /// and its last instant already the day after in Kiritimati.
+        @Test(arguments: ["Pacific/Honolulu", "Pacific/Kiritimati"])
+        func dateUsesTokyoWhateverTheDeviceZone(zone: String) async {
+            await #expect(processExitsWith: .success) { [zone] in
+                setenv("TZ", zone, 1)
+                NSTimeZone.resetSystemTimeZone()
+                try #require(TimeZone.current.identifier == zone)
+                let before = try #require(KanoNaviDateCoding.date(from: "2026-11-09T14:59:59Z"))
+                let after = try #require(KanoNaviDateCoding.date(from: "2026-11-09T15:00:00Z"))
+                #expect(JapanDate.date(from: before).rawValue == "2026-11-09")
+                #expect(JapanDate.date(from: after).rawValue == "2026-11-10")
+            }
+        }
+    #endif
+
     @Test(arguments: [
         "2026-02-29", "2026-02-30", "2026-04-31", "1900-02-29", "2026-13-01", "2026-00-10", "2026-11-00",
     ])

@@ -64,11 +64,24 @@ struct ReadResultTests {
     }
 
     @Test func invalidRequestIsNotAnsweredFromTheCache() async throws {
-        let api = try client(SequenceTransport([]), cache: MemoryResponseCache())
+        let request = VideosRequest(category: "video")
+        // A readable page cached under the request's own address, which only
+        // the validation keeps from being read.
+        var components = try #require(URLComponents(string: "https://api.example.com/api/videos"))
+        components.queryItems = request.queryItems
+        let key = try #require(components.url?.absoluteString)
+        let fixture = try #require(Bundle.module.url(forResource: "videos-page", withExtension: "json"))
+        let cache = MemoryResponseCache()
+        await cache.save(
+            CachedResponse(body: try Data(contentsOf: fixture), etag: nil, fetchedAt: .distantPast), key: key)
+        let transport = SequenceTransport([])
+        let api = try client(transport, cache: cache)
+        try #require(await api.cached(request) != nil)
 
         await #expect(throws: RequestValidationError.invalidCategory) {
-            try await api.readResult(VideosRequest(category: "video"))
+            try await api.readResult(request)
         }
+        #expect(await transport.requestCount() == 0)
     }
 
     @Test func quotedPostMediaResolvesAgainstTheBaseURL() async throws {

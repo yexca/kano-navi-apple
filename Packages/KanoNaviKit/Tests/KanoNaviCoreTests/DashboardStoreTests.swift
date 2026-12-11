@@ -34,15 +34,13 @@ struct DashboardStoreTests {
     }
 
     private func waitForSnapshot(_ store: DashboardStore) async throws {
-        if await Eventually.wait(until: { store.snapshot != nil && store.phase == .idle }) {
-            // Lets the store finish the turn that published the snapshot.
-            for _ in 0..<20 {
-                await Task.yield()
-            }
-            try await Task.sleep(for: .milliseconds(1))
-            return
+        let settled = await Eventually.wait { store.snapshot != nil && store.phase == .idle }
+        try #require(settled, "No snapshot with an idle phase; the phase is \(store.phase)")
+        // Lets the store finish the turn that published the snapshot.
+        for _ in 0..<20 {
+            await Task.yield()
         }
-        _ = try #require(store.snapshot)
+        try await Task.sleep(for: .milliseconds(1))
     }
 
     private func waitForRevision(_ store: DashboardStore, _ revision: Int) async throws {
@@ -57,6 +55,14 @@ struct DashboardStoreTests {
         if await Eventually.wait(until: { await transport.requestCount() >= count }) == false {
             Issue.record("Timed out waiting for \(count) requests")
         }
+    }
+
+    /// Waits until the store's loop sleeps until `deadline`, so that
+    /// advancing the clock past it wakes the loop instead of moving its
+    /// deadline.
+    private func waitForSleeper(_ clock: ManualRefreshClock, until deadline: Date) async {
+        await Eventually.wait { clock.hasSleeper(until: deadline) }
+        #expect(clock.hasSleeper(until: deadline))
     }
 
     private func waitForPhase(_ store: DashboardStore, _ expected: DashboardPhase) async {
@@ -138,25 +144,33 @@ struct DashboardStoreTests {
     @Test func transitionAndRevalidationReload() async throws {
         let start = try #require(KanoNaviDateCoding.date(from: "2026-11-10T00:00:00Z"))
         let clock = ManualRefreshClock(now: start)
-        let data = try dashboardData(transition: "2026-11-10T00:00:10Z")
+        // The transition comes before the first revision poll, so only it
+        // can ask for the second dashboard.
         let sequence = SequenceTransport([
-            .success(TransportResponse(data: data, statusCode: 200)),
-            .success(TransportResponse(data: Data("{\"revision\":1}".utf8), statusCode: 200)),
-            .success(TransportResponse(data: data, statusCode: 200)),
+            .success(
+                TransportResponse(
+                    data: try dashboardData(revision: 1, transition: "2026-11-10T00:00:10Z"), statusCode: 200)
+            ),
+            .success(TransportResponse(data: try dashboardData(revision: 2), statusCode: 200)),
         ])
         let store = DashboardStore(client: try api(transport: sequence), clock: clock)
         store.start()
         try await waitForRequests(sequence, count: 1)
         try await waitForSnapshot(store)
+        await waitForSleeper(clock, until: start.addingTimeInterval(10))
         clock.advance(by: 10)
-        try await waitForRequests(sequence, count: 2)
+        try await waitForRevision(store, 2)
+        #expect(await sequence.requests.map { $0.url?.path } == ["/api/dashboard", "/api/dashboard"])
+        #expect(store.source == .network)
         store.stop()
 
+        // The poll at 60 seconds finds the revision unchanged, so only the
+        // revalidation due then reads the dashboard again.
         let revalidationClock = ManualRefreshClock(now: start)
         let revalidationTransport = SequenceTransport([
-            .success(TransportResponse(data: data, statusCode: 200)),
+            .success(TransportResponse(data: try dashboardData(revision: 1), statusCode: 200)),
             .success(TransportResponse(data: Data("{\"revision\":1}".utf8), statusCode: 200)),
-            .success(TransportResponse(data: data, statusCode: 200)),
+            .success(TransportResponse(data: try dashboardData(revision: 2), statusCode: 200)),
         ])
         let revalidationStore = DashboardStore(
             client: try api(transport: revalidationTransport),
@@ -165,8 +179,12 @@ struct DashboardStoreTests {
         revalidationStore.start()
         try await waitForRequests(revalidationTransport, count: 1)
         try await waitForSnapshot(revalidationStore)
+        await waitForSleeper(revalidationClock, until: start.addingTimeInterval(30))
         revalidationClock.advance(by: 60)
-        try await waitForRequests(revalidationTransport, count: 3)
+        try await waitForRevision(revalidationStore, 2)
+        #expect(
+            await revalidationTransport.requests.map { $0.url?.path }
+                == ["/api/dashboard", "/api/dashboard/revision", "/api/dashboard"])
         revalidationStore.stop()
     }
 
