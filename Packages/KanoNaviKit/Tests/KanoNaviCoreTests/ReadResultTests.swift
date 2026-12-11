@@ -89,7 +89,7 @@ struct ReadResultTests {
         let page = try await api.posts(PostsRequest())
 
         #expect(
-            page.items.first?.quote?.media.first?.url?.absoluteString
+            page.items.first?.post?.quote?.media.first?.url?.absoluteString
                 == "https://api.example.com/media/quote?v=1")
     }
 }

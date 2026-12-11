@@ -454,6 +454,40 @@ def main() -> int:
             video_file(conn, data_root, now, url, content, owner)
     conn.execute("UPDATE posts SET upstream_deleted_at=?,shown_at=? WHERE id='900000000003'", (now, now))
 
+    # Post archive kinds: pooled statuses by other accounts, an own reply to
+    # one of them, a reply to one the pool does not hold, an own thread of
+    # three posts, three reposts by one account in a row, one by the other
+    # account, and a self repost of the thread's first post.
+    def pooled(status_id: str, handle: str, name: str, text: str, at: dt.datetime) -> None:
+        conn.execute("INSERT INTO x_statuses(id,author_handle,author_name,text,published_at,url,raw_json,first_seen_at,updated_at) VALUES(?,?,?,?,?,?,?,?,?)", (status_id, handle, name, text, iso(at), f"https://x.com/{handle}/status/{status_id}", "{}", now, now))
+    pooled("900000000501", "synth_friend", "Synthetic Friend", "Synthetic friend: are you coming to the event?", now_dt - dt.timedelta(hours=2))
+    media(conn, data_root, now, "https://example.com/synthetic/status-friend.png", "x", 170, ("x_status", "900000000501", "status-image", 0), size=(640, 480))
+    pooled("900000000502", "synthetic_artist", "Synthetic Artist", "Synthetic artist: the new song is out today", now_dt - dt.timedelta(days=400))
+    media(conn, data_root, now, "https://example.com/synthetic/status-artist.png", "x", 171, ("x_status", "900000000502", "status-image", 0), size=(640, 640))
+    pooled("900000000503", "synthetic_studio", "Synthetic Studio", "Synthetic studio: behind the scenes of the recording, with a longer note that runs past two lines on a phone", now_dt - dt.timedelta(hours=26))
+    pooled("900000000504", "synth_friend", "Synthetic Friend", "Synthetic friend: thank you for coming", now_dt - dt.timedelta(hours=27))
+    pooled("900000000505", "synthetic_artist", "Synthetic Artist", "Synthetic artist: tour dates", now_dt - dt.timedelta(hours=30))
+    archive_posts = [
+        ("900000000020", "@synth_friend Synthetic reply: of course, see you there!", now_dt - dt.timedelta(minutes=30), "reply", "900000000501", "synth_friend"),
+        ("900000000021", "Synthetic thread: part one", now_dt - dt.timedelta(hours=10), "top_level", None, None),
+        ("900000000022", "@kano_2525 Synthetic thread: part two", now_dt - dt.timedelta(hours=9, minutes=50), "self_reply", "900000000021", "kano_2525"),
+        ("900000000023", "@kano_2525 Synthetic thread: part three", now_dt - dt.timedelta(hours=9, minutes=40), "self_reply", "900000000022", "kano_2525"),
+        ("900000000024", "@missing_friend Synthetic reply to a missing post", now_dt - dt.timedelta(hours=11), "reply", "900000000599", "missing_friend"),
+    ]
+    for post_id, text, at, kind, parent, parent_handle in archive_posts:
+        conn.execute(
+            "INSERT INTO posts(id,source,account_handle,type,text,published_at,url,raw_json,upstream_kind,reply_to_status_id,reply_to_handle,conversation_id) VALUES(?,?,?,?,?,?,?,?,?,?,?,?)",
+            (post_id, "x", "kano_2525", "daily", text, iso(at), f"https://x.com/kano_2525/status/{post_id}", "{}", kind, parent, parent_handle, "900000000021" if kind == "self_reply" else parent),
+        )
+    for status_id, account, at in (
+        ("900000000502", "kano_2525", now_dt - dt.timedelta(minutes=20)),
+        ("900000000503", "kano_2525", now_dt - dt.timedelta(minutes=25)),
+        ("900000000504", "kano_2525", now_dt - dt.timedelta(minutes=35)),
+        ("900000000505", "_Kanotic", now_dt - dt.timedelta(minutes=40)),
+        ("900000000021", "_Kanotic", now_dt - dt.timedelta(hours=5)),
+    ):
+        conn.execute("INSERT INTO x_reposts(status_id,account_handle,first_seen_at,reposted_at) VALUES(?,?,?,?)", (status_id, account, iso(at), iso(at)))
+
     # Account avatars: uploaded files for both own X accounts and the related
     # account, and a hidden one, keyed by lowercase handle.
     for k, (handle, mode) in enumerate((("kano_2525", "manual"), ("_Kanotic", "manual"), ("synthetic_agency", "manual"), ("synthetic_hidden", "hidden"))):

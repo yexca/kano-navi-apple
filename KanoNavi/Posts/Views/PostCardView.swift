@@ -4,10 +4,14 @@ import SwiftUI
 
 /// One post: for a repost, the accounts of Kano's that reposted it; its
 /// header with the avatar, who wrote it and when, and the button that opens
-/// the original; then its text in the content language, its images and the
-/// post it quotes.
+/// the original, or for a later post of an own thread only its time; then
+/// its text in the content language, its images, the post it quotes and the
+/// own accounts' reposts of it.
 struct PostCardView: View {
     let card: PostCard
+    /// When the thread this post continues began, or `nil` for a post that
+    /// opens its block.
+    var threadStart: Date?
     /// Opens the viewer over the post's or the quote's images.
     let openImage: (PostGallery, PostImage) -> Void
 
@@ -16,7 +20,11 @@ struct PostCardView: View {
             if case .reposted(let accounts) = card.mark {
                 PostRepostLabel(accounts: accounts)
             }
-            PostHeader(card: card)
+            if let threadStart {
+                PostThreadFollowHeader(card: card, threadStart: threadStart)
+            } else {
+                PostHeader(card: card)
+            }
             if let text = card.text {
                 NowTitle(text: text, switchable: true)
             }
@@ -24,6 +32,7 @@ struct PostCardView: View {
             if let quote = card.quote {
                 PostQuoteView(quote: quote, openImage: openImage)
             }
+            PostOwnRepostsView(lines: card.ownReposts, reference: card.publishedAt)
         }
         .padding(.vertical, 6)
         // Take the height the content needs; a List row placed at a smaller

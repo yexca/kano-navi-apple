@@ -55,6 +55,20 @@ struct PostsRequestTests {
         }
     }
 
+    /// Posts, the default kind, leave `kind` out, as the web board does.
+    @Test(
+        arguments: [
+            (PostArchiveKind.post, nil), (.reply, "reply"), (.repost, "repost"), (.all, "all"),
+        ] as [(PostArchiveKind, String?)])
+    func kindIsSentUnlessItIsPosts(kind: PostArchiveKind, value: String?) {
+        let page = PostsRequest(page: 1, pageSize: 50, kind: kind)
+        let months = PostsMonthsRequest(kind: kind)
+
+        #expect(page.queryItems.first { $0.name == "kind" }?.value == value)
+        #expect(months.queryItems.first { $0.name == "kind" }?.value == value)
+        #expect(months.queryItems.count == (value == nil ? 0 : 1))
+    }
+
     @Test(arguments: [0, 51])
     func pageSizeOutsideTheAPIsLimitIsRejected(pageSize: Int) {
         #expect(throws: RequestValidationError.invalidPageSize) {

@@ -53,7 +53,11 @@ URLs, posts, events, videos, translations and PNG media. The posts include
 photos beside an X video's and a GIF's stills (media `kind`) with their MP4
 files when ffmpeg is on `PATH` (`videoUrl`), a post X no longer has
 (`deletedOnX`) whose quote has a video still without a file, a post of six
-photos, and promoted related-account posts; the
+photos, promoted related-account posts, and for the archive's kinds an own
+reply to a pooled status with an image, a reply to a status the pool lacks,
+an own thread of three posts that one own account reposted, and reposts of
+pooled statuses, three by one account in a row (one a year old) and one by
+the other; the
 own X accounts and one related account have uploaded account avatars in
 distinct colors, and another related account's avatar is hidden. `reseed` rebuilds
 those records relative to the current Japan time while preserving the server's

@@ -1,14 +1,14 @@
 import KanoNaviCore
 import SwiftUI
 
-/// The timeline's posts by Japan month, each in its own card, or why there
+/// The timeline's blocks by Japan month, each in its own card, or why there
 /// are none, and the row that reads the next page, for a scroll target lazy
 /// stack. The first month has no header, since the navigation subtitle
 /// names the month at the top; each later one opens with its name, which
-/// scrolls with the posts. Each card is identified by its `TimelineSlot`.
+/// scrolls with the cards. Each card is identified by its `TimelineSlot`.
 struct PostTimelineItems: View {
     let model: PostTimelineModel
-    /// Opens the viewer over a post's or a quote's images.
+    /// Opens the viewer over a post's, a quote's or a status's images.
     let openImage: (PostGallery, PostImage) -> Void
 
     @Environment(\.locale) private var locale
@@ -18,9 +18,9 @@ struct PostTimelineItems: View {
             let sections = model.sections
             ForEach(sections) { section in
                 Section {
-                    ForEach(section.cards) { card in
-                        PostTimelineCard(card: card, openImage: openImage)
-                            .id(TimelineSlot(sectionID: section.id, itemID: card.id))
+                    ForEach(section.blocks) { block in
+                        PostTimelineCard(block: block, openImage: openImage)
+                            .id(TimelineSlot(sectionID: section.id, itemID: block.id))
                     }
                 } header: {
                     if section.id != sections.first?.id {
@@ -29,7 +29,7 @@ struct PostTimelineItems: View {
                 }
             }
             if listing.items.isEmpty {
-                note(model.account == nil ? .Posts.timelineEmpty : .Posts.accountEmpty)
+                note(model.kind.emptyNote(forAccount: model.account != nil))
             }
             if listing.hasNext {
                 ArchiveMoreRow(
@@ -48,7 +48,7 @@ struct PostTimelineItems: View {
         }
     }
 
-    /// A month's name, set apart from the posts before it.
+    /// A month's name, set apart from the cards before it.
     private func header(for section: PostTimelineSection) -> some View {
         Text(verbatim: section.month.first.monthTitle(locale: locale))
             .font(.title3.bold())

@@ -1,7 +1,8 @@
 import Foundation
 
 public struct PostArchivePage: Codable, Equatable, Sendable {
-    public var items: [Post]
+    /// Posts and reposts, in the timeline's order.
+    public var items: [PostArchiveItem]
     public var adjacent: ArchiveAdjacent
     public var total: Int
     public var page: Int
@@ -14,7 +15,7 @@ public struct PostArchivePage: Codable, Equatable, Sendable {
     /// ``Dashboard/accountAvatars``.
     public var accountAvatars: [String: URL?]
     public init(
-        items: [Post], adjacent: ArchiveAdjacent = ArchiveAdjacent(), total: Int, page: Int,
+        items: [PostArchiveItem], adjacent: ArchiveAdjacent = ArchiveAdjacent(), total: Int, page: Int,
         pageSize: Int? = nil, totalPages: Int? = nil, hasNext: Bool, revision: Int,
         accountCounts: [String: Int] = [:], accountAvatars: [String: URL?] = [:]
     ) {

@@ -1,7 +1,8 @@
 import KanoNaviCore
 import SwiftUI
 
-/// The post timeline: every post newest first, each in its own card, by
+/// The post timeline: every post, reply or repost newest first, as the kind
+/// menu chooses, each post, own thread or run of reposts in its own card, by
 /// Japan month, paged as it scrolls, narrowed by the account menu and started
 /// at a month chosen in the month picker. The navigation subtitle names the
 /// month at the top, abbreviated at accessibility text sizes. A failed read
@@ -71,7 +72,7 @@ struct PostTimelineScreen: View {
             else { return }
             topSectionID = id
         }
-        // Each start and account is its own timeline, shown from its top,
+        // Each kind, start and account is its own timeline, shown from its top,
         // even when its pages were read before.
         .id(model.key)
         // The images at the top are drawn on the first frame when the disk
@@ -92,7 +93,8 @@ struct PostTimelineScreen: View {
         .navigationTitle(.tabPosts)
         .navigationSubtitle(subtitle ?? Text(verbatim: ""))
         .toolbar {
-            ToolbarItem(placement: .barLeading) {
+            ToolbarItemGroup(placement: .barLeading) {
+                PostKindMenu(selection: $model.kind)
                 ArchiveFilterMenu(
                     options: filterOptions, selection: $model.account, title: .Posts.accountFilter
                 )
@@ -135,7 +137,7 @@ struct PostTimelineScreen: View {
 
     /// The accounts the filter offers.
     private var accounts: [PostFilterAccount] {
-        PostAccountFilter.accounts(model.index?.postAccounts)
+        PostAccountFilter.accounts(model.accountIndex?.postAccounts)
     }
 
     private var filterOptions: [ArchiveFilterOption] {

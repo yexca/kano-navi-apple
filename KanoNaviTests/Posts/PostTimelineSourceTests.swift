@@ -28,6 +28,13 @@ struct PostTimelineSourceTests {
         #expect(request.queryItems.map(\.name) == ["until", "page", "pageSize", "account"])
     }
 
+    @Test func kindOtherThanPostsIsSent() throws {
+        let request = PostTimelineSource.request(for: PostTimelineFixtures.query(kind: .reply))
+
+        #expect(request.kind == .reply)
+        #expect(request.queryItems.first { $0.name == "kind" }?.value == "reply")
+    }
+
     @Test func pageEntriesCarryThePagesResolvedAvatarsAndRevision() async throws {
         let page: [String: Any] = [
             "items": [PostFixtures.json(id: "1", handle: "kano_example")],
@@ -44,7 +51,7 @@ struct PostTimelineSourceTests {
         let loaded = try await PostTimelineSource.page(client: client)(PostTimelineFixtures.query())
         let entry = try #require(loaded.items.first)
 
-        #expect(entry.post.id == "1")
+        #expect(entry.item.post?.id == "1")
         #expect(loaded.revision == 7)
         #expect(loaded.counts == ["kano_example": 1])
         #expect(

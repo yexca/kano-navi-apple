@@ -313,9 +313,16 @@ the service changed leaves its month out of date, to be read again.
 
 ## Posts
 
-Reverse-chronological timeline of all posts from `/api/posts` (`until` cursor,
-50 posts per page), grouped by Japan month with a dynamic navigation subtitle
-naming the topmost visible month:
+Reverse-chronological timeline from `/api/posts` (`until` cursor, 50 items
+per page) of one `kind`: posts (the default, sent without `kind`), own
+replies to other accounts, own accounts' reposts, or all of them, where a
+repost takes its place at the repost. Items show in blocks, grouped by Japan
+month with a dynamic navigation subtitle naming the topmost visible month.
+Blocks follow the web board (`PostTimelineBlock`): a post joins the block
+after it when that block's first post answers it (`replyToStatusId`) from the
+same account, neither promoted, so an own thread reads oldest first, keyed by
+its newest post and placed at its first post's time; a repost joins the block
+after it when the same account reposted on the same Japan day.
 
 - **Cards:** Grouped inset style with account avatar (resolved from
   `accountAvatars` then dashboard entries, falling back to profile avatar for
@@ -331,6 +338,28 @@ naming the topmost visible month:
   place of its X button and links nowhere on X; its quote keeps its own
   link. A quote with `deletedOnX: true` carries the same chip after its
   time and offers no **Open Quoted Post** button.
+- **Replies and threads:** A reply (`kind: "reply"`) opens with its
+  `replyTo` status above it, joined to the reply's avatar by a connector: a
+  24 pt avatar, name, `@handle`, time, two lines of content-language text
+  and up to four 52 pt thumbnails, with its own X button or **Deleted**
+  chip. An unavailable `replyTo` is one **Replying to @handle** link to where
+  it was. A reply's text and translations drop the @handles they open with
+  (`PostMentions`, handles of 1–15 characters); an own thread's post drops
+  only its own account's. A thread's later posts show a dot and their time
+  (with the date once the thread runs past its first Japan day), set in on
+  the connector. `ownReposts` are muted lines under the post: the repeat
+  mark, "@account reposted", the time and a **Deleted** chip for a repost X
+  no longer has.
+- **Reposts:** A run of reposts opens with "@account reposted", or "@account
+  reposted N posts" and the Japan date with the span of times. Each reposted
+  `status` is a compact row: a 32 pt avatar (its `authorAvatarUrl`, else the
+  handle's initial), name, `@handle`, original time, two lines of text, the
+  X button, and the first image at the trailing edge (stacked under the
+  avatar and image at accessibility sizes). The first two rows show; **Show
+  N More** reveals the rest. A reposted status's `quote` is not shown. A
+  status X deleted carries the **Deleted** chip and links nowhere; a repost
+  X deleted carries the chip ("Repost deleted from X"). A shown status's
+  time names its year when it is not its post's or repost's.
 - **Images:** A tile opens the image viewer over its post's ready images, or
   its quote's, captioned with its `alt` and an **Open Post** link (platform
   logo). A media item of `kind` `video` or `gif` is a still and carries a
@@ -343,10 +372,15 @@ naming the topmost visible month:
   reaches the images it hides. An unknown `kind` shows as a photo. VoiceOver
   reads `alt` (after "Video" or "GIF" for a still) or the kind, with a hint
   saying what the tile does.
-- **Controls:** Leading **Filter** menu (**All**, then the month index's
-  `accounts.x` and `accounts.bilibili`, which include archive-only X accounts,
-  with `accountCounts` totals; only **All** until the index loads;
-  unknown/unfollowed accounts fall back to **All**) and trailing **Month** picker over `/api/posts/months`.
+- **Controls:** Leading **Type** menu (**Posts**, **Replies**, **Reposts**,
+  **All**; its icon is the chosen kind's) and **Filter** menu (**All**, then
+  the month index's `accounts.x` and `accounts.bilibili`, which include
+  archive-only X accounts and are the same for every kind, with the kind's
+  `accountCounts` totals; only **All** until an index loads; unknown/unfollowed
+  accounts fall back to **All**), and trailing **Month** picker over the
+  kind's `/api/posts/months`. Each kind, start month and account is a
+  timeline of its own, and each kind has its own month index. The kind starts
+  at **Posts** on launch. An empty timeline names its kind.
 - **Consistency:** Appending pages deduplicates offset shifts; revision changes
   or mismatched page revisions reload loaded pages atomically while anchoring
   the topmost visible post (or inserting above at the very top). Reads of the

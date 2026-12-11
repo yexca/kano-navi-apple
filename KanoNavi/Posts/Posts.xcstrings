@@ -49,6 +49,54 @@
         }
       }
     },
+    "accountRepliesEmpty": {
+      "comment": "Shown when the chosen account has no replies in the timeline.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No replies from this account."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "このアカウントの返信はありません。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "此账号没有回复。"
+          }
+        }
+      }
+    },
+    "accountRepostsEmpty": {
+      "comment": "Shown when the chosen account has no reposts in the timeline.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No reposts from this account."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "このアカウントのリポストはありません。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "此账号没有转发。"
+          }
+        }
+      }
+    },
     "agencyPost": {
       "comment": "Chip on a post by a related account (the agency) that the site shows beside Kano's own posts. A post Kano reposted shows repostedBy instead.",
       "extractionState": "manual",
@@ -165,6 +213,102 @@
           "stringUnit": {
             "state": "translated",
             "value": "图片"
+          }
+        }
+      }
+    },
+    "kind": {
+      "comment": "Name of the Posts timeline's menu that chooses posts, replies, reposts or all of them.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Type"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "種類"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "类型"
+          }
+        }
+      }
+    },
+    "kindPosts": {
+      "comment": "Kind menu item: Kano's own posts, without replies to others.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Posts"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ポスト"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "动态"
+          }
+        }
+      }
+    },
+    "kindReplies": {
+      "comment": "Kind menu item: Kano's own replies to other accounts.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Replies"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "返信"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "回复"
+          }
+        }
+      }
+    },
+    "kindReposts": {
+      "comment": "Kind menu item: posts Kano's accounts reposted.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reposts"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "リポスト"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "转发"
           }
         }
       }
@@ -433,6 +577,126 @@
         }
       }
     },
+    "repliesEmpty": {
+      "comment": "Shown when the service stores no replies.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No replies are stored yet."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "保存された返信はまだありません。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "尚未保存任何回复。"
+          }
+        }
+      }
+    },
+    "replyingTo": {
+      "comment": "Line above a reply when the post it answers is not stored. %@ is that post's author, such as “@name”.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Replying to %@"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ への返信"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "回复 %@"
+          }
+        }
+      }
+    },
+    "replyingToPost": {
+      "comment": "Line above a reply when the post it answers is not stored and its author is unknown.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Replying to a post"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ポストへの返信"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "回复一条动态"
+          }
+        }
+      }
+    },
+    "repostDeletedFromX": {
+      "comment": "Spoken and pointer help for the Deleted mark of a repost that X no longer has.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Repost deleted from X"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "リポストは X から削除済み"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已从 X 删除转发"
+          }
+        }
+      }
+    },
+    "reposted": {
+      "comment": "Muted line naming the account of Kano's that reposted a post. %@ is the account, such as “@name”.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ reposted"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ がリポスト"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ 转发了"
+          }
+        }
+      }
+    },
     "repostedBy": {
       "comment": "Muted line above a post that one of Kano's accounts reposted. The argument is the reposting accounts as a list of handles, such as “@a and @b”.",
       "extractionState": "manual",
@@ -457,6 +721,102 @@
         }
       }
     },
+    "repostedCount": {
+      "comment": "Muted line over several reposts one account of Kano's made in a row. %1$@ is the account, such as “@name”; %2$lld is how many posts it reposted, always two or more.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ reposted %2$lld posts"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ が %2$lld 件リポスト"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ 转发了 %2$lld 条"
+          }
+        }
+      }
+    },
+    "repostsEmpty": {
+      "comment": "Shown when the service stores no reposts.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No reposts are stored yet."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "保存されたリポストはまだありません。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "尚未保存任何转发。"
+          }
+        }
+      }
+    },
+    "showFewer": {
+      "comment": "Button under a group of reposts that hides all but the first ones again.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Show Fewer"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "折りたたむ"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "收起"
+          }
+        }
+      }
+    },
+    "showMore": {
+      "comment": "Button under a group of reposts that shows the rest. %lld is how many are hidden.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Show %lld More"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "さらに %lld 件表示"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "再显示 %lld 条"
+          }
+        }
+      }
+    },
     "sourceX": {
       "comment": "The platform name X: an X post's account when the post does not name its handle, and the button that opens a post on X.",
       "extractionState": "manual",
@@ -477,6 +837,30 @@
           "stringUnit": {
             "state": "translated",
             "value": "X"
+          }
+        }
+      }
+    },
+    "statusUnavailable": {
+      "comment": "Shown in place of a reposted post that is deleted or withheld.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Post unavailable"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "表示できないポスト"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "动态已无法查看"
           }
         }
       }

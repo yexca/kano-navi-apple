@@ -19,7 +19,7 @@ struct PostTimelineModelTests {
 
         #expect(model.start == nil)
         #expect(model.index?.keys == [F.november, F.october])
-        #expect(model.cards.map(\.id) == Self.ids(12))
+        #expect(model.items.map(\.id) == Self.ids(12))
         #expect(model.notice == nil)
         #expect(await stub.pageRequests == [P.query()])
     }
@@ -31,7 +31,36 @@ struct PostTimelineModelTests {
         await model.loadIfNeeded()
 
         #expect(model.sections.map(\.id) == ["2026-11", "2026-10"])
-        #expect(model.sections.map { $0.cards.map(\.id) } == [["N1", "N2"], ["O1"]])
+        #expect(model.sections.map { $0.blocks.flatMap(\.itemIDs) } == [["N1", "N2"], ["O1"]])
+    }
+
+    @Test func eachKindHasItsOwnPagesIndexAndCounts() async throws {
+        let repost = try PostFixtures.item(PostFixtures.repost(status: PostFixtures.status(id: "A")))
+        let stub = StubPostTimelineLoader(
+            months: [.success(F.index())],
+            pages: [
+                P.query(): [.success(try P.page(["N1"], counts: ["kano_example": 7]))],
+                P.query(kind: .repost): [.success(P.page(items: [repost], counts: ["kano_example": 3]))],
+            ])
+        let model = model(stub)
+        await model.loadIfNeeded()
+
+        model.kind = .repost
+        #expect(model.accountIndex != nil)
+        await model.loadIfNeeded()
+
+        #expect(model.items.map(\.id) == ["repost-kano_example-A"])
+        #expect(model.counts == ["kano_example": 3])
+        #expect(model.allCount == 1)
+        #expect(await stub.monthKinds == [.post, .repost])
+
+        // Posts keep their pages and counts.
+        model.kind = .post
+        await model.loadIfNeeded()
+
+        #expect(model.items.map(\.id) == ["N1"])
+        #expect(model.counts == ["kano_example": 7])
+        #expect(await stub.pageRequests == [P.query(), P.query(kind: .repost)])
     }
 
     @Test func startMonthReadsOnOrBeforeItsLastJapanDate() async throws {
@@ -47,7 +76,7 @@ struct PostTimelineModelTests {
         model.start = F.october
         await model.loadIfNeeded()
 
-        #expect(model.cards.first?.id == "O1")
+        #expect(model.items.first?.id == "O1")
         let request = PostTimelineSource.request(for: P.query(F.october))
         #expect(request.until == JapanDate(year: 2026, month: 10, day: 31))
 
@@ -55,7 +84,7 @@ struct PostTimelineModelTests {
         model.start = nil
         await model.loadIfNeeded()
 
-        #expect(model.cards.first?.id == "N1")
+        #expect(model.items.first?.id == "N1")
         #expect(await stub.pageRequests == [P.query(), P.query(F.october)])
     }
 
@@ -71,7 +100,7 @@ struct PostTimelineModelTests {
         model.account = "_sub"
         await model.loadIfNeeded()
 
-        #expect(model.cards.map(\.id) == ["N1", "O1"])
+        #expect(model.items.map(\.id) == ["N1", "O1"])
         #expect(model.counts == ["kano_example": 3, "_sub": 2])
         // All counts the timeline of every account.
         #expect(model.allCount == 12)
@@ -89,7 +118,7 @@ struct PostTimelineModelTests {
 
         await model.loadIfNeeded()
 
-        #expect(model.cards.count == 12)
+        #expect(model.items.count == 12)
         #expect(model.canLoadMore)
         #expect(await stub.pageRequests == [P.query(), P.query(page: 2)])
     }
@@ -105,7 +134,7 @@ struct PostTimelineModelTests {
 
         await model.loadMore()
 
-        #expect(model.cards.map(\.id) == Self.ids(12) + ["O1"])
+        #expect(model.items.map(\.id) == Self.ids(12) + ["O1"])
         #expect(model.canLoadMore == false)
         await model.loadMore()
         #expect(await stub.pageRequests == [P.query(), P.query(page: 2)])
@@ -124,7 +153,7 @@ struct PostTimelineModelTests {
 
         await model.loadMore()
 
-        #expect(model.cards.map(\.id) == Self.ids(12) + ["O1"])
+        #expect(model.items.map(\.id) == Self.ids(12) + ["O1"])
         #expect(await stub.pageRequests == [P.query(), P.query(page: 2)])
     }
 
@@ -142,7 +171,7 @@ struct PostTimelineModelTests {
 
         await model.loadMore()
 
-        #expect(model.cards.map(\.id) == ["N0"] + Self.ids(12) + ["O1"])
+        #expect(model.items.map(\.id) == ["N0"] + Self.ids(12) + ["O1"])
         #expect(model.listing?.revision == 2)
         #expect(model.listing?.isMixed == false)
         #expect(
@@ -169,7 +198,7 @@ struct PostTimelineModelTests {
 
         await model.reloadAfterChange(revision: 2)
 
-        #expect(model.cards.map(\.id) == Self.withoutN3 + ["O1", "O2"])
+        #expect(model.items.map(\.id) == Self.withoutN3 + ["O1", "O2"])
         #expect(model.listing?.page == 2)
         #expect(model.notice == nil)
         #expect(await stub.pageRequests == [P.query(), P.query(page: 2)])
@@ -204,7 +233,7 @@ struct PostTimelineModelTests {
         model.start = F.october
         await model.loadIfNeeded()
 
-        #expect(model.cards.map(\.id) == ["O0", "O1"])
+        #expect(model.items.map(\.id) == ["O0", "O1"])
     }
 
     @Test func theLoadedPostsStayUntilTheReadsReturn() async throws {
@@ -226,10 +255,10 @@ struct PostTimelineModelTests {
             await Task.yield()
         }
 
-        #expect(model.cards.map(\.id) == Self.ids(12))
+        #expect(model.items.map(\.id) == Self.ids(12))
         await gate.open()
         await reload
-        #expect(model.cards.first?.id == "N0")
+        #expect(model.items.first?.id == "N0")
     }
 
     /// A read running since before a new revision may answer with the old
@@ -255,7 +284,7 @@ struct PostTimelineModelTests {
         await refresh.value
         await reload.value
 
-        #expect(model.cards.first?.id == "N0")
+        #expect(model.items.first?.id == "N0")
         #expect(model.staleKeys.isEmpty)
         #expect(await stub.pageRequests == [P.query(), P.query(), P.query()])
     }
@@ -277,7 +306,7 @@ struct PostTimelineModelTests {
 
         await model.loadIfNeeded()
 
-        #expect(model.cards.map(\.id) == ["N0", "N1"])
+        #expect(model.items.map(\.id) == ["N0", "N1"])
         #expect(model.notice == nil)
         #expect(model.staleKeys.isEmpty)
     }
@@ -290,7 +319,7 @@ struct PostTimelineModelTests {
 
         await model.refresh()
 
-        #expect(model.cards.map(\.id) == Self.ids(12))
+        #expect(model.items.map(\.id) == Self.ids(12))
         #expect(model.notice == .updateFailed)
     }
 
@@ -313,7 +342,7 @@ struct PostTimelineModelTests {
 
         await model.reloadAfterReconnect()
 
-        #expect(model.cards.map(\.id) == ["N0", "N1"])
+        #expect(model.items.map(\.id) == ["N0", "N1"])
         #expect(model.notice == nil)
         #expect(model.index?.keys == [F.november, F.october])
     }
@@ -331,7 +360,7 @@ struct PostTimelineModelTests {
 
         await model.reloadAfterReconnect()
 
-        #expect(model.cards.map(\.id) == ["N0", "N1"])
+        #expect(model.items.map(\.id) == ["N0", "N1"])
         #expect(model.notice == nil)
     }
 
@@ -362,7 +391,7 @@ struct PostTimelineModelTests {
         await model.reloadAfterReconnect()
 
         #expect(model.moreFailure == nil)
-        #expect(model.cards.map(\.id) == Self.ids(12) + ["O1"])
+        #expect(model.items.map(\.id) == Self.ids(12) + ["O1"])
         #expect(await stub.pageRequests == [P.query(), P.query(page: 2), P.query(page: 2)])
     }
 
@@ -391,7 +420,7 @@ struct PostTimelineModelTests {
         await model.loadMore()
 
         #expect(model.moreFailure != nil)
-        #expect(model.cards.count == 12)
+        #expect(model.items.count == 12)
         #expect(model.canLoadMore)
         #expect(model.notice == nil)
     }
@@ -409,16 +438,16 @@ struct PostTimelineModelTests {
     @Test func cachedNewestPageIsThereBeforeTheFirstRead() async throws {
         let stub = StubPostTimelineLoader(pages: [P.query(): [.success(try P.page(["N0", "N1"]))]])
         let model = PostTimelineModel(
-            months: { try await stub.months() }, page: { query in try await stub.page(query) },
+            months: { kind in try await stub.months(kind) }, page: { query in try await stub.page(query) },
             cachedFirstPage: try P.page(["N1"], isFromCache: true))
 
-        #expect(model.cards.map(\.id) == ["N1"])
+        #expect(model.items.map(\.id) == ["N1"])
         #expect(model.notice == nil)
 
         await model.loadIfNeeded()
 
         #expect(await stub.pageRequests == [P.query()])
-        #expect(model.cards.map(\.id) == ["N0", "N1"])
+        #expect(model.items.map(\.id) == ["N0", "N1"])
         #expect(model.notice == nil)
     }
 
@@ -426,7 +455,7 @@ struct PostTimelineModelTests {
         let stub = StubPostTimelineLoader(
             pages: [P.query(): [.success(try P.page(["N1"], isFromCache: true))]])
         let model = PostTimelineModel(
-            months: { try await stub.months() }, page: { query in try await stub.page(query) },
+            months: { kind in try await stub.months(kind) }, page: { query in try await stub.page(query) },
             cachedFirstPage: try P.page(["N1"], isFromCache: true))
 
         #expect(model.notice == nil)
@@ -451,20 +480,20 @@ struct PostTimelineModelTests {
             accountAvatars: ["x:kano_example": subAvatar, "x:_sub": subAvatar], profileAvatarURL: profile)
 
         await model.loadIfNeeded()
-        #expect(model.cards.first?.avatar == .image(pageAvatar))
+        #expect(model.postCards.first?.avatar == .image(pageAvatar))
 
         model.account = "_sub"
         await model.loadIfNeeded()
-        #expect(model.cards.first?.avatar == .image(subAvatar))
+        #expect(model.postCards.first?.avatar == .image(subAvatar))
 
         // Kano's own post without an avatar entry shows the profile avatar,
         // also when the dashboard's avatars arrive later.
         model.account = "other"
         model.avatarFallback = PostAvatarFallback()
         await model.loadIfNeeded()
-        #expect(model.cards.first?.avatar == .placeholder)
+        #expect(model.postCards.first?.avatar == .placeholder)
         model.avatarFallback = PostAvatarFallback(accountAvatars: nil, profileAvatarURL: profile)
-        #expect(model.cards.first?.avatar == .image(profile))
+        #expect(model.postCards.first?.avatar == .image(profile))
     }
 
     @Test func aReadThatStartsWhileTheSameReadRunsWaitsForIt() async throws {
@@ -478,7 +507,7 @@ struct PostTimelineModelTests {
         await gate.open()
         _ = await (first, second)
 
-        #expect(model.cards.count == 12)
+        #expect(model.items.count == 12)
         #expect(await stub.pageRequests == [P.query()])
     }
 
@@ -502,13 +531,14 @@ struct PostTimelineModelTests {
         await running.value
 
         // The item count did not change, but the row still tries again.
-        #expect(model.cards.count == 12)
+        #expect(model.items.count == 12)
         #expect(model.finishedMoreReads != before)
         #expect(model.canLoadMore)
     }
 
     private func model(_ stub: StubPostTimelineLoader) -> PostTimelineModel {
-        PostTimelineModel(months: { try await stub.months() }, page: { query in try await stub.page(query) })
+        PostTimelineModel(
+            months: { kind in try await stub.months(kind) }, page: { query in try await stub.page(query) })
     }
 
     /// The first page of `ids(12)` after N3 was removed and N0 added.

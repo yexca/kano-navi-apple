@@ -1,7 +1,9 @@
 # Posts
 
 The **Posts** tab presents a unified reverse-chronological timeline of posts
-collected by the board, grouped by Japan month.
+collected by the board, grouped by Japan month. The **Type** menu switches it
+between **Posts**, Kano's **Replies** to other accounts, the **Reposts** her
+accounts made, and **All** of them together.
 
 ## Reading Posts
 
@@ -29,6 +31,24 @@ opens with **Reposted by** and the account of Kano's that reposted it.
   reposted authors included. An account whose avatar the board hides, or
   another account without one, shows its handle's initial.
 
+## Replies, Threads, and Reposts
+
+- **Replies:** A reply shows the post it answers above it, with its author,
+  time, the first two lines and small thumbnails, joined to the reply by a
+  line. When the board does not have that post, a **Replying to @handle**
+  link takes its place. The reply's own text leaves out the @handles it
+  opens with.
+- **Threads:** Posts in which Kano continues her own post read as one card,
+  oldest first; each later post shows only its time.
+- **Reposts:** Reposts one account made in a row on one day share a card
+  that names the account, how many posts it reposted and when. Each reposted
+  post is a compact row with its author, time, two lines and its first
+  image; the first two show, and **Show N More** reveals the rest. A post
+  Kano reposted from her own account shows "@account reposted" and the time
+  under it. A reposted post, or a repost, that X deleted carries the
+  **Deleted** mark.
+- An older post shown with a reply or a repost names its year.
+
 ## Staying Current
 
 The timeline updates when the board's data changes and keeps your place in the
@@ -38,7 +58,10 @@ once the app reaches the service again.
 
 ## Filtering and Jumping
 
-- **Account filter:** The leading menu filters the timeline to **All** or a
+- **Type:** The first leading menu chooses **Posts**, **Replies**,
+  **Reposts**, or **All**, and its icon shows the choice. Each type keeps its
+  own months and counts.
+- **Account filter:** The second leading menu filters the timeline to **All** or a
   specific X or bilibili account, including accounts whose posts appear only
   in the archive, showing post counts for each option.
 - **Month picker:** The trailing calendar button opens a grid of years and

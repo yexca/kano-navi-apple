@@ -1,7 +1,8 @@
 import Foundation
 
 /// `GET /api/posts`: a range of the post archive, or the post timeline
-/// newest first, optionally on or before `until`, for one account.
+/// newest first, optionally on or before `until`, for one account, of one
+/// kind.
 public struct PostsRequest: APIRequest {
     public typealias Response = PostArchivePage
     public let from: JapanDate?
@@ -10,6 +11,8 @@ public struct PostsRequest: APIRequest {
     public let page: Int
     public let pageSize: Int
     public let account: String?
+    /// What the archive lists; `post`, the default, sends no `kind`.
+    public let kind: PostArchiveKind
     public let path = "/api/posts"
     public var queryItems: [URLQueryItem] {
         var items = [URLQueryItem]()
@@ -19,11 +22,12 @@ public struct PostsRequest: APIRequest {
         items.append(.init(name: "page", value: String(page)))
         items.append(.init(name: "pageSize", value: String(pageSize)))
         if let account { items.append(.init(name: "account", value: account)) }
+        if kind != .post { items.append(.init(name: "kind", value: kind.rawValue)) }
         return items
     }
     public init(
         from: JapanDate? = nil, to: JapanDate? = nil, until: JapanDate? = nil, page: Int = 1,
-        pageSize: Int = 30, account: String? = nil
+        pageSize: Int = 30, account: String? = nil, kind: PostArchiveKind = .post
     ) {
         self.from = from
         self.to = to
@@ -31,6 +35,7 @@ public struct PostsRequest: APIRequest {
         self.page = page
         self.pageSize = pageSize
         self.account = account
+        self.kind = kind
     }
     /// A range of at most 42 Japan dates (`from` and `to`) reads part of the
     /// archive; without one, `until` (or nothing, for the newest post) reads

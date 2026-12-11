@@ -6,12 +6,20 @@ import SwiftUI
 /// names the account.
 struct PostAvatarView: View {
     let avatar: PostAvatar
+    /// The diameter at the default text size, 40 for a post's header.
+    private let baseDiameter: CGFloat
 
-    @ScaledMetric(relativeTo: .subheadline) private var scaledDiameter = 40
+    @ScaledMetric private var scaledDiameter: CGFloat
+
+    init(avatar: PostAvatar, diameter: CGFloat = 40) {
+        self.avatar = avatar
+        baseDiameter = diameter
+        _scaledDiameter = ScaledMetric(wrappedValue: diameter, relativeTo: .subheadline)
+    }
 
     /// The diameter, kept small enough at accessibility sizes to leave the
     /// header room.
-    private var diameter: CGFloat { min(scaledDiameter, 64) }
+    private var diameter: CGFloat { min(scaledDiameter, baseDiameter * 1.6) }
 
     var body: some View {
         Circle()

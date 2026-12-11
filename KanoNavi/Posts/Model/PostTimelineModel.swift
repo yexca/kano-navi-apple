@@ -2,9 +2,10 @@ import Foundation
 import KanoNaviCore
 import Observation
 
-/// The post timeline's state: every post newest first, from the newest or
-/// from the last day of a chosen month, for every account or one, paged as
-/// the list scrolls.
+/// The post timeline's state: every item of one kind (posts, replies,
+/// reposts or all of them) newest first, from the newest or from the last
+/// day of a chosen month, for every account or one, paged as the list
+/// scrolls. Each kind has its own month index.
 ///
 /// Pages are offsets into the list, so a post added or removed moves the
 /// posts after it from one page to the next. A page is appended without the
@@ -20,21 +21,23 @@ import Observation
 /// from the cache on this device; the listing says so and when it was read.
 @Observable
 final class PostTimelineModel {
-    /// Reads the month index, usually `/api/posts/months` with the cache
-    /// fallback.
-    typealias MonthsLoader = @Sendable () async throws -> ArchiveMonthIndex
+    /// Reads one kind's month index, usually `/api/posts/months` with the
+    /// cache fallback.
+    typealias MonthsLoader = @Sendable (PostArchiveKind) async throws -> ArchiveMonthIndex
     /// Reads one page of a timeline.
     typealias PageLoader = @Sendable (PostTimelineQuery) async throws -> ArchivePage<PostTimelineEntry>
 
-    /// The posts a timeline should show before `fill()` stops reading further
-    /// pages; the list reads more as it scrolls.
+    /// The items a timeline should show before `fill()` stops reading
+    /// further pages; the list reads more as it scrolls.
     static let minimumShown = 10
     /// How often the loaded pages are read in a row while the data keeps
     /// changing under the reads, before the last result is shown anyway.
     static let maximumReads = 3
 
-    /// The month index for the month picker, or `nil` before it has loaded.
-    private(set) var index: ArchiveMonthIndex?
+    /// The month index per kind, for the month picker.
+    private(set) var indexes: [PostArchiveKind: ArchiveMonthIndex] = [:]
+    /// What the timeline on screen lists.
+    var kind: PostArchiveKind = .post
     /// The month the timeline on screen starts at, or `nil` for the newest
     /// post. Its first page loads with `loadIfNeeded()`.
     var start: ArchiveMonthKey?
@@ -45,15 +48,15 @@ final class PostTimelineModel {
         didSet {
             guard avatarFallback != oldValue else { return }
             for (key, listing) in listings {
-                setCards(cards(of: listing.items), for: key)
+                setItems(items(of: listing.items), for: key)
             }
         }
     }
     /// The pages loaded per timeline.
     private(set) var listings: [PostTimelineKey: ArchiveListing<PostTimelineEntry>] = [:]
-    /// Each listing's posts as cards, built once per read.
-    private var loadedCards: [PostTimelineKey: [PostCard]] = [:]
-    /// Each listing's cards by Japan month, grouped once per read rather
+    /// Each listing's items as cards, built once per read.
+    private var loadedItems: [PostTimelineKey: [PostTimelineItem]] = [:]
+    /// Each listing's blocks by Japan month, grouped once per read rather
     /// than on every look while the list scrolls.
     private var loadedSections: [PostTimelineKey: [PostTimelineSection]] = [:]
     /// The last failure reading the first pages, per timeline.
@@ -73,12 +76,13 @@ final class PostTimelineModel {
     /// result. A `loadMore()` that found another running and did nothing can
     /// be tried again when this changes.
     private(set) var finishedMoreReads = 0
-    /// The posts per lowercase account each start's latest first page counted
-    /// over the whole timeline, whatever the account.
-    private var pageCounts: [ArchiveMonthKey?: [String: Int]] = [:]
+    /// The items per lowercase account each kind and start's latest first
+    /// page counted over the whole timeline, whatever the account, keyed by
+    /// the timeline of every account.
+    private var pageCounts: [PostTimelineKey: [String: Int]] = [:]
 
     @ObservationIgnored private var inFlight: [PostTimelineKey: Task<Void, Never>] = [:]
-    @ObservationIgnored private var indexInFlight: Task<Void, Never>?
+    @ObservationIgnored private var indexesInFlight: [PostArchiveKind: Task<Void, Never>] = [:]
     @ObservationIgnored private var generation = 0
     /// Reads of the loaded pages are numbered in the order they start, so a
     /// read is known to have started before or after a change.
@@ -89,9 +93,9 @@ final class PostTimelineModel {
     private let loadMonths: MonthsLoader
     private let loadPage: PageLoader
 
-    /// - Parameter cachedFirstPage: The newest page of every account as cached
-    ///   on this device, read before the model is created, to show on the
-    ///   first frame.
+    /// - Parameter cachedFirstPage: The newest page of posts of every account
+    ///   as cached on this device, read before the model is created, to show
+    ///   on the first frame.
     init(
         months: @escaping MonthsLoader, page: @escaping PageLoader,
         cachedFirstPage: ArchivePage<PostTimelineEntry>? = nil
@@ -102,21 +106,29 @@ final class PostTimelineModel {
             let key = PostTimelineKey()
             generation += 1
             store(ArchiveListing(firstPage: cachedFirstPage, generation: generation), for: key)
-            pageCounts[nil] = cachedFirstPage.counts
+            pageCounts[key] = cachedFirstPage.counts
             launchCopies.insert(key)
         }
     }
 
     /// The timeline on screen.
-    var key: PostTimelineKey { PostTimelineKey(start: start, account: account) }
+    var key: PostTimelineKey { PostTimelineKey(kind: kind, start: start, account: account) }
+
+    /// The month index of the kind on screen, or `nil` before it has loaded.
+    var index: ArchiveMonthIndex? { indexes[kind] }
+
+    /// The accounts the filter offers, from any kind's index: the index
+    /// lists the same accounts for every kind, so the filter keeps them
+    /// while another kind's index loads.
+    var accountIndex: ArchiveMonthIndex? { indexes[kind] ?? indexes.values.first }
 
     /// The pages loaded for the timeline on screen.
     var listing: ArchiveListing<PostTimelineEntry>? { listings[key] }
 
-    /// The loaded posts of the timeline on screen, in the timeline's order.
-    var cards: [PostCard] { loadedCards[key] ?? [] }
+    /// The loaded items of the timeline on screen, in the timeline's order.
+    var items: [PostTimelineItem] { loadedItems[key] ?? [] }
 
-    /// The loaded posts by Japan month.
+    /// The loaded items' blocks by Japan month.
     var sections: [PostTimelineSection] { loadedSections[key] ?? [] }
 
     /// Whether the pages of the timeline on screen are being read.
@@ -131,17 +143,17 @@ final class PostTimelineModel {
     /// The last failure reading a later page of the timeline on screen.
     var moreFailure: (any Error)? { moreFailures[key] }
 
-    /// The posts per lowercase account in the timeline from the start on
-    /// screen, or empty before a page of it has loaded.
-    var counts: [String: Int] { pageCounts[start] ?? [:] }
+    /// The items per lowercase account in the timeline of the kind and start
+    /// on screen, or empty before a page of it has loaded.
+    var counts: [String: Int] { pageCounts[key.everyAccount] ?? [:] }
 
-    /// Every post in the timeline from the start on screen, or `nil` before
-    /// a page of it has loaded.
+    /// Every item in the timeline of the kind and start on screen, or `nil`
+    /// before a page of it has loaded.
     var allCount: Int? {
-        if let all = listings[PostTimelineKey(start: start)] {
+        if let all = listings[key.everyAccount] {
             return all.total
         }
-        return pageCounts[start].map { $0.values.reduce(0, +) }
+        return pageCounts[key.everyAccount].map { $0.values.reduce(0, +) }
     }
 
     /// Why the timeline on screen is not a fresh read, or `nil` when it is.
@@ -153,8 +165,8 @@ final class PostTimelineModel {
         return .saved(fetchedAt: listing.fetchedAt)
     }
 
-    /// Loads the month index and the timeline on screen unless they are
-    /// loaded and current, then reads on until it shows enough posts.
+    /// Loads the kind's month index and the timeline on screen unless they
+    /// are loaded and current, then reads on until it shows enough items.
     func loadIfNeeded() async {
         let key = key
         async let months: Void = readIndex(onlyIfMissing: true)
@@ -219,10 +231,10 @@ final class PostTimelineModel {
     }
 
     /// Reads further pages while the timeline shows fewer than
-    /// `minimumShown` posts, until it ends, a read fails or the task is
+    /// `minimumShown` items, until it ends, a read fails or the task is
     /// cancelled.
     func fill() async {
-        while Task.isCancelled == false, cards.count < Self.minimumShown, canLoadMore, moreFailure == nil {
+        while Task.isCancelled == false, items.count < Self.minimumShown, canLoadMore, moreFailure == nil {
             let page = listing?.page
             await loadMore()
             // Another read is running, or this one was cancelled: leave the
@@ -232,7 +244,7 @@ final class PostTimelineModel {
     }
 
     /// Reads the next page of the timeline on screen and appends it without
-    /// the posts already listed. When the page was read at another revision
+    /// the items already listed. When the page was read at another revision
     /// than the first, the loaded pages are read again.
     func loadMore() async {
         let key = key
@@ -254,7 +266,7 @@ final class PostTimelineModel {
                 // The pages were read again meanwhile: read the page after
                 // theirs instead.
                 guard current.generation == listing.generation else { continue }
-                current.append(page, id: \.post.id)
+                current.append(page, id: \.id)
                 store(current, for: key)
                 moreFailures[key] = nil
                 if current.isMixed {
@@ -274,7 +286,7 @@ final class PostTimelineModel {
 
     private func store(_ listing: ArchiveListing<PostTimelineEntry>, for key: PostTimelineKey) {
         listings[key] = listing
-        setCards(cards(of: listing.items), for: key)
+        setItems(items(of: listing.items), for: key)
         // A newer revision outdates the timelines read before it.
         guard let revision = listing.revision else { return }
         for (other, earlier) in listings where other != key {
@@ -284,35 +296,44 @@ final class PostTimelineModel {
         }
     }
 
-    private func setCards(_ cards: [PostCard], for key: PostTimelineKey) {
-        loadedCards[key] = cards
-        loadedSections[key] = PostTimelineSection.grouping(cards)
+    private func setItems(_ items: [PostTimelineItem], for key: PostTimelineKey) {
+        loadedItems[key] = items
+        loadedSections[key] = PostTimelineSection.grouping(PostTimelineBlock.blocks(of: items))
     }
 
-    private func cards(of entries: [PostTimelineEntry]) -> [PostCard] {
+    private func items(of entries: [PostTimelineEntry]) -> [PostTimelineItem] {
         entries.map { entry in
-            // The page's avatars win over the dashboard's for its accounts.
-            let avatars = (avatarFallback.accountAvatars ?? [:]).merging(entry.accountAvatars) { $1 }
-            return PostCard(
-                post: entry.post, accountAvatars: avatars, profileAvatarURL: avatarFallback.profileAvatarURL)
+            switch entry.item {
+            case .post(let post):
+                // The page's avatars win over the dashboard's for its accounts.
+                let avatars = (avatarFallback.accountAvatars ?? [:]).merging(entry.accountAvatars) { $1 }
+                return .post(
+                    PostCard(
+                        post: post, accountAvatars: avatars, profileAvatarURL: avatarFallback.profileAvatarURL
+                    ))
+            case .repost(let repost):
+                return .repost(PostRepostCard(repost: repost))
+            }
         }
     }
 
+    /// Reads the month index of the kind on screen.
     private func readIndex(onlyIfMissing: Bool = false) async {
-        if onlyIfMissing, index != nil { return }
-        if let running = indexInFlight {
+        let kind = kind
+        if onlyIfMissing, indexes[kind] != nil { return }
+        if let running = indexesInFlight[kind] {
             await running.value
             return
         }
-        let request = Task { await performIndexRead() }
-        indexInFlight = request
+        let request = Task { await performIndexRead(kind) }
+        indexesInFlight[kind] = request
         await request.value
-        indexInFlight = nil
+        indexesInFlight[kind] = nil
     }
 
-    private func performIndexRead() async {
+    private func performIndexRead(_ kind: PostArchiveKind) async {
         do {
-            index = try await loadMonths()
+            indexes[kind] = try await loadMonths(kind)
         } catch {
             // The picker waits for an index; the timeline does not need one.
         }
@@ -345,7 +366,7 @@ final class PostTimelineModel {
     /// from the cache.
     private func performRead(_ key: PostTimelineKey, number: Int) async {
         // As many pages as are loaded, so the list keeps its length and the
-        // posts on screen stay.
+        // items on screen stay.
         let pageCount = listings[key]?.page ?? 1
         do {
             var result = try await readPages(key, through: pageCount)
@@ -357,7 +378,7 @@ final class PostTimelineModel {
             generation += 1
             result.listing.generation = generation
             store(result.listing, for: key)
-            pageCounts[key.start] = result.counts
+            pageCounts[key.everyAccount] = result.counts
             failures[key] = nil
             moreFailures[key] = nil
             if number <= lastReadBeforeChange || result.listing.isFromCache {
@@ -384,7 +405,7 @@ final class PostTimelineModel {
         var listing = ArchiveListing(firstPage: first, generation: 0)
         var next = 2
         while next <= pageCount, listing.hasNext {
-            listing.append(try await loadPage(key.page(next)), id: \.post.id)
+            listing.append(try await loadPage(key.page(next)), id: \.id)
             next += 1
         }
         return (listing, first.counts)
