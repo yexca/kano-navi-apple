@@ -2,7 +2,7 @@ import SwiftUI
 
 /// A full-screen viewer that pages through pictures.
 ///
-/// Present it with `mediaViewer(item:in:source:label:caption:)`:
+/// Present it with `mediaViewer(item:in:video:source:label:caption:)`:
 ///
 ///     @State private var opened: JourneyPicture?
 ///
@@ -27,12 +27,15 @@ import SwiftUI
 /// - Each page loads the copy that fits the screen and shows a smaller copy
 ///   already in memory, such as the thumbnail, meanwhile. A missing file
 ///   says so; the caption stays, so keep the provenance link in it.
+/// - A picture that `video` gives a video for is that video's still: its
+///   page plays the video (see `MediaViewerVideoPage`) and does not zoom.
 /// - The viewer is always dark, so `caption` is drawn in the dark
 ///   appearance: use semantic styles (`.primary`, `.secondary`) in it. A
 ///   caption taller than two fifths of the screen scrolls.
 /// - `label` is what VoiceOver reads for the picture.
 struct MediaViewer<Item: Identifiable, Caption: View>: View {
     private let items: [Item]
+    private let video: (Item) -> MediaVideo?
     private let source: (Item) -> MediaImageSource
     private let label: (Item) -> Text
     private let caption: (Item) -> Caption
@@ -50,10 +53,12 @@ struct MediaViewer<Item: Identifiable, Caption: View>: View {
 
     /// A viewer over `items` that opens on the item with the ID `start`.
     init(
-        items: [Item], startingAt start: Item.ID, source: @escaping (Item) -> MediaImageSource,
-        label: @escaping (Item) -> Text, @ViewBuilder caption: @escaping (Item) -> Caption
+        items: [Item], startingAt start: Item.ID, video: @escaping (Item) -> MediaVideo? = { _ in nil },
+        source: @escaping (Item) -> MediaImageSource, label: @escaping (Item) -> Text,
+        @ViewBuilder caption: @escaping (Item) -> Caption
     ) {
         self.items = items
+        self.video = video
         self.source = source
         self.label = label
         self.caption = caption
@@ -65,10 +70,8 @@ struct MediaViewer<Item: Identifiable, Caption: View>: View {
         ScrollView(.horizontal) {
             LazyHStack(spacing: 0) {
                 ForEach(items) { item in
-                    MediaViewerPage(
-                        source: source(item), label: label(item), isZoomed: $isZoomed, tap: toggleBars
-                    )
-                    .containerRelativeFrame([.horizontal, .vertical])
+                    page(item)
+                        .containerRelativeFrame([.horizontal, .vertical])
                 }
             }
             .scrollTargetLayout()
@@ -128,6 +131,16 @@ struct MediaViewer<Item: Identifiable, Caption: View>: View {
                 isFocused = true
             }
         #endif
+    }
+
+    @ViewBuilder private func page(_ item: Item) -> some View {
+        if let video = video(item) {
+            MediaViewerVideoPage(
+                video: video, still: source(item), label: label(item), isCurrent: item.id == currentID,
+                showsControls: barsOpacity > 0, tap: toggleBars)
+        } else {
+            MediaViewerPage(source: source(item), label: label(item), isZoomed: $isZoomed, tap: toggleBars)
+        }
     }
 
     /// A Mac has no pull-down gesture for a sheet, and a drag there pans a

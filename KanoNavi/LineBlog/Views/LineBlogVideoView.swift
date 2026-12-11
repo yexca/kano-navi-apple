@@ -8,8 +8,8 @@ import SwiftUI
 struct LineBlogVideoView: View {
     let video: LineBlogVideoEmbed
 
-    @State private var playback = LineBlogVideoPlayback()
-    @Environment(\.lineBlogVideoCoordinator) private var coordinator
+    @State private var playback = VideoPlayback()
+    @Environment(\.videoCoordinator) private var coordinator
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {

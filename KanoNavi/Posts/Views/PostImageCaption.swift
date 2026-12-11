@@ -4,7 +4,8 @@ import SwiftUI
 
 /// What the viewer shows under a post image: its description when it has
 /// one, and the button that opens the post, which for a video's or GIF's
-/// still plays it on X. A post without a web address has no button.
+/// still without the service's copy plays it on X. A post without a web
+/// address, or one X no longer has, has no button.
 struct PostImageCaption: View {
     let image: PostImage
     let gallery: PostGallery
@@ -35,16 +36,13 @@ struct PostImageCaption: View {
     }
 
     private var title: LocalizedStringResource {
-        switch image.kind {
-        case .video: .Posts.playVideo
-        case .gif: .Posts.playGif
-        case .photo, .unknown: .Posts.openPost
-        }
+        guard gallery.playsOnPage(image) else { return .Posts.openPost }
+        return image.kind == .gif ? .Posts.playGif : .Posts.playVideo
     }
 
     @ViewBuilder
     private var icon: some View {
-        if image.playsOnPost {
+        if gallery.playsOnPage(image) {
             Image(systemName: "play.fill")
         } else if gallery.isBilibili {
             PlatformLogo.bilibili.image

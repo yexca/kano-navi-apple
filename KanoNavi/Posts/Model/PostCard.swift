@@ -15,8 +15,11 @@ struct PostCard: Equatable, Identifiable {
     var images: [PostImage]
     var quote: PostQuoteCard?
     /// The original post on X or Bilibili, or `nil` when its address is not
-    /// a web page.
+    /// a web page or X no longer has it.
     var url: URL?
+    /// X no longer has the post: it shows a Deleted mark in place of its X
+    /// button and links nowhere on X.
+    var isDeletedOnX: Bool
 
     /// - Parameters:
     ///   - accountAvatars: The snapshot's or archive page's account avatars.
@@ -34,7 +37,8 @@ struct PostCard: Equatable, Identifiable {
             : NowContentText(post.text, sourceLanguage: post.sourceLanguage, translations: post.translations)
         images = PostImage.ready(in: post)
         quote = post.quote.map { PostQuoteCard(quote: $0, isBilibili: post.source == "bilibili") }
-        url = OutsideURL.web(post.url)
+        isDeletedOnX = post.deletedOnX == true
+        url = isDeletedOnX ? nil : OutsideURL.web(post.url)
     }
 
     var isBilibili: Bool { account == .bilibili }

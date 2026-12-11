@@ -3,19 +3,23 @@ import SwiftUI
 
 /// One image of a post, cropped to fill a tile of the given shape. A photo
 /// opens the viewer; a video's or GIF's still carries its mark and opens the
-/// post on X, where it plays. The tile counting the images not drawn opens
-/// the viewer whatever it shows, since the viewer reaches them.
+/// viewer, which plays the service's copy, or without one the post on X,
+/// where it plays. The tile counting the images not drawn opens the viewer
+/// whatever it shows, since the viewer reaches them.
 struct PostImageTile: View {
     let image: PostImage
     let aspectRatio: CGFloat
     /// Images not drawn after this one, shown as `+N` over it.
     let hiddenCount: Int
+    /// Whether the image opens its post's page, where its video or GIF
+    /// plays, rather than the viewer (`PostGallery/playsOnPage(_:)`).
+    let playsOnPage: Bool
     /// Opens the viewer on this image.
     let open: () -> Void
     /// Opens the post where its video or GIF plays.
     let play: () -> Void
 
-    private var plays: Bool { image.playsOnPost && hiddenCount == 0 }
+    private var plays: Bool { playsOnPage && hiddenCount == 0 }
 
     var body: some View {
         Button(action: plays ? play : open) {
@@ -63,7 +67,12 @@ struct PostImageTile: View {
     }
 
     private var hint: LocalizedStringResource {
-        guard plays else { return .Posts.openImageHint }
-        return image.kind == .gif ? .Posts.playGif : .Posts.playVideo
+        if plays {
+            return image.kind == .gif ? .Posts.playGif : .Posts.playVideo
+        }
+        if hiddenCount == 0, let video = image.video {
+            return video.loops ? .Posts.playGifHint : .Posts.playVideoHint
+        }
+        return .Posts.openImageHint
     }
 }

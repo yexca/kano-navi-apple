@@ -132,4 +132,43 @@ struct ModelsDecodingTests {
         #expect(try repostedBy(#","repostedBy":[]"#) == [])
         #expect(try repostedBy("") == nil)
     }
+
+    @Test func postMarksItsDeletionOnXOnlyWhenTheKeyIsThere() throws {
+        let decoder = JSONDecoder.kanoNavi()
+        func deletedOnX(_ field: String) throws -> Bool? {
+            let json =
+                #"{"id":"1","source":"x","accountHandle":"kano_example","publishedAt":"2026-11-10T01:00:00Z","#
+                + #""text":"","url":"https://example.com/post/1","media":[],"mediaStatus":"none""#
+                + field + "}"
+            return try decoder.decode(Post.self, from: Data(json.utf8)).deletedOnX
+        }
+
+        #expect(try deletedOnX(#","deletedOnX":true"#) == true)
+        #expect(try deletedOnX("") == nil)
+    }
+
+    @Test func quoteMarksItsDeletionOnXOnlyWhenTheKeyIsThere() throws {
+        let decoder = JSONDecoder.kanoNavi()
+        func deletedOnX(_ field: String) throws -> Bool? {
+            let json = #"{"url":"https://example.com/post/2","unavailable":false,"media":[]"# + field + "}"
+            return try decoder.decode(PostQuote.self, from: Data(json.utf8)).deletedOnX
+        }
+
+        #expect(try deletedOnX(#","deletedOnX":true"#) == true)
+        #expect(try deletedOnX("") == nil)
+    }
+
+    @Test func mediaVideoFileDecodesAndMayBeNullOrMissing() throws {
+        let decoder = JSONDecoder.kanoNavi()
+        func videoURL(_ field: String) throws -> URL? {
+            let json = #"{"status":"ready","url":"https://example.com/media/a","kind":"video""# + field + "}"
+            return try decoder.decode(MediaItem.self, from: Data(json.utf8)).videoURL
+        }
+
+        #expect(
+            try videoURL(#","videoUrl":"https://example.com/media/v""#)?.absoluteString
+                == "https://example.com/media/v")
+        #expect(try videoURL(#","videoUrl":null"#) == nil)
+        #expect(try videoURL("") == nil)
+    }
 }

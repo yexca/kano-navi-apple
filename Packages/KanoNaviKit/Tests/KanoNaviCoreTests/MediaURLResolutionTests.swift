@@ -121,6 +121,26 @@ struct MediaURLResolutionTests {
                 == "https://api.example.com/kano/media/account-avatar/x/kano_example?v=2")
     }
 
+    @Test func postVideoFilesResolveUnderTheServerPath() throws {
+        let item = MediaItem(
+            url: URL(string: "/media/still?v=1"), status: "ready", kind: .video,
+            videoURL: URL(string: "/media/video?v=1"))
+        let post = Post(
+            id: "1", source: "x", publishedAt: .now, text: "",
+            url: URL(string: "https://example.com/post/1")!,
+            media: [item], mediaStatus: "ready",
+            quote: PostQuote(
+                url: URL(string: "https://example.com/post/2")!, unavailable: false, media: [item]))
+
+        let resolved = post.resolvingMedia(against: Self.prefixed)
+
+        #expect(
+            resolved.media.first?.videoURL?.absoluteString == "https://api.example.com/kano/media/video?v=1")
+        #expect(
+            resolved.quote?.media.first?.videoURL?.absoluteString
+                == "https://api.example.com/kano/media/video?v=1")
+    }
+
     @Test func archiveMediaResolvesUnderTheServerPath() async throws {
         let client = try ArchiveFixtures.client(
             [

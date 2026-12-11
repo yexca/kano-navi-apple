@@ -4,8 +4,8 @@ import SwiftUI
 
 /// The status a post quotes, nested in the post: its author, time, text in
 /// the content language and images, with a button to open it when its
-/// address is a web page. An unavailable quote says so and still links to
-/// where it was.
+/// address is a web page and X still has it. An unavailable quote says so
+/// and still links to where it was.
 struct PostQuoteView: View {
     let quote: PostQuoteCard
     /// Opens the viewer over the quote's images.

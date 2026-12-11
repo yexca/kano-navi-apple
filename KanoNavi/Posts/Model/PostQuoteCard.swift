@@ -16,8 +16,11 @@ struct PostQuoteCard: Equatable {
     var text: NowContentText?
     var images: [PostImage]
     /// The quoted post on its platform, or `nil` when its address is not a
-    /// web page.
+    /// web page or X no longer has it.
     var url: URL?
+    /// X no longer has the quoted status: it carries a Deleted mark and
+    /// links nowhere on X.
+    var isDeletedOnX: Bool
 
     init(quote: PostQuote, isBilibili: Bool) {
         isUnavailable = quote.unavailable
@@ -39,7 +42,8 @@ struct PostQuoteCard: Equatable {
                 : NowContentText(text, sourceLanguage: quote.sourceLanguage, translations: quote.translations)
         }
         images = quote.unavailable ? [] : PostImage.ready(quote.media)
-        url = OutsideURL.web(quote.url)
+        isDeletedOnX = quote.deletedOnX == true
+        url = isDeletedOnX ? nil : OutsideURL.web(quote.url)
     }
 
     /// The quote's images, for the viewer.

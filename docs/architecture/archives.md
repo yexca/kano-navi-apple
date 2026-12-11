@@ -95,14 +95,13 @@ Recovered 2015–2019 LINE BLOG archive across three `DocumentModel` screens:
     pictures keep original addresses without opening the viewer.
   - *Quotes, rules, link cards, and videos:* Link cards push `articleId` or open
     outside alongside archived capture links. Embedded videos with archived
-    copies play inline via AVKit (an HTTPS media address on the server or its
-    CDN; any other address shows as no copy, and App Transport Security keeps
-    redirects on HTTPS; sound enabled even with
-    ring switch off, pausing when scrolled off-screen or when another video
-    starts, deactivating the audio session off the main actor 0.4 s after
-    playback ends on iOS). Checks system VP9/AV1 decoding support (VP9
-    available from iOS 26.2) and displays "Can't play this video" when
-    unsupported, keeping YouTube and archive capture links below.
+    copies play inline via AVKit's player once the reader presses play (an
+    HTTPS media address on the server or its CDN; any other address shows as
+    no copy), with the shared
+    [video playback](media-and-viewer.md#video-playback) rules, and pause
+    when scrolled off-screen. A copy this device cannot decode displays
+    "Can't play this video", keeping YouTube and archive capture links
+    below.
   - *Translations and navigation:* Shows translated title and per-paragraph
     machine translations in English or Chinese with a toolbar toggle whenever
     any translation exists in that language. Closes with archived comment count,

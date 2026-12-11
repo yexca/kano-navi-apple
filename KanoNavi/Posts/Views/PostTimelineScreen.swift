@@ -80,7 +80,7 @@ struct PostTimelineScreen: View {
         .refreshableScreen(action: model.refresh)
         // The viewer belongs to the screen rather than to a card, which the
         // lazy stack may release while it is open.
-        .mediaViewer(item: $openedImage, in: gallery?.images ?? []) { image in
+        .mediaViewer(item: $openedImage, in: gallery?.images ?? [], video: \.video) { image in
             image.source
         } label: { image in
             PostImageTile.label(of: image)

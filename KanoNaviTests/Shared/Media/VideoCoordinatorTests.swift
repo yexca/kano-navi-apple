@@ -5,16 +5,16 @@ import Testing
 /// One video plays at a time, and the audio session is held only while one
 /// does.
 @MainActor
-struct LineBlogVideoCoordinatorTests {
+struct VideoCoordinatorTests {
     private let audio = RecordingAudioControl()
-    private let coordinator: LineBlogVideoCoordinator
+    private let coordinator: VideoCoordinator
 
     init() {
-        coordinator = LineBlogVideoCoordinator(audio: audio, releaseDelay: .zero)
+        coordinator = VideoCoordinator(audio: audio, releaseDelay: .zero)
     }
 
     @Test func startingAVideoTakesTheAudioSession() async {
-        let video = StubVideoPlayer(coordinator: coordinator)
+        let video = StubCoordinatedVideo(coordinator: coordinator)
 
         await coordinator.willPlay(video)
 
@@ -22,9 +22,18 @@ struct LineBlogVideoCoordinatorTests {
         #expect(video.pauseCount == 0)
     }
 
+    /// A GIF plays muted and leaves other apps' audio playing.
+    @Test func startingAMutedVideoAsksForTheMixingSession() async {
+        let video = StubCoordinatedVideo(coordinator: coordinator)
+
+        await coordinator.willPlay(video, withSound: false)
+
+        #expect(audio.calls == [.prepareMuted])
+    }
+
     @Test func startingAnotherVideoPausesTheOneThatPlays() async {
-        let first = StubVideoPlayer(coordinator: coordinator)
-        let second = StubVideoPlayer(coordinator: coordinator)
+        let first = StubCoordinatedVideo(coordinator: coordinator)
+        let second = StubCoordinatedVideo(coordinator: coordinator)
 
         await coordinator.willPlay(first)
         await coordinator.willPlay(second)
@@ -34,8 +43,8 @@ struct LineBlogVideoCoordinatorTests {
     }
 
     @Test func switchingVideosKeepsTheAudioSession() async {
-        let first = StubVideoPlayer(coordinator: coordinator)
-        let second = StubVideoPlayer(coordinator: coordinator)
+        let first = StubCoordinatedVideo(coordinator: coordinator)
+        let second = StubCoordinatedVideo(coordinator: coordinator)
 
         await coordinator.willPlay(first)
         await coordinator.willPlay(second)
@@ -45,7 +54,7 @@ struct LineBlogVideoCoordinatorTests {
     }
 
     @Test func stoppingTheLastVideoGivesTheAudioSessionBack() async {
-        let video = StubVideoPlayer(coordinator: coordinator)
+        let video = StubCoordinatedVideo(coordinator: coordinator)
 
         await coordinator.willPlay(video)
         coordinator.didStop(video)
@@ -55,8 +64,8 @@ struct LineBlogVideoCoordinatorTests {
     }
 
     @Test func aVideoThatIsNotPlayingDoesNotGiveTheSessionBack() async {
-        let playing = StubVideoPlayer(coordinator: coordinator)
-        let other = StubVideoPlayer(coordinator: coordinator)
+        let playing = StubCoordinatedVideo(coordinator: coordinator)
+        let other = StubCoordinatedVideo(coordinator: coordinator)
 
         await coordinator.willPlay(playing)
         coordinator.didStop(other)
@@ -66,8 +75,8 @@ struct LineBlogVideoCoordinatorTests {
     }
 
     @Test func resumingBeforeTheSessionIsGivenBackKeepsIt() async {
-        let slow = LineBlogVideoCoordinator(audio: audio, releaseDelay: .seconds(60))
-        let video = StubVideoPlayer(coordinator: slow)
+        let slow = VideoCoordinator(audio: audio, releaseDelay: .seconds(60))
+        let video = StubCoordinatedVideo(coordinator: slow)
 
         await slow.willPlay(video)
         slow.didStop(video)
@@ -80,8 +89,8 @@ struct LineBlogVideoCoordinatorTests {
     }
 
     @Test func resumingFromThePlayersOwnControlsPausesTheOther() async {
-        let first = StubVideoPlayer(coordinator: coordinator)
-        let second = StubVideoPlayer(coordinator: coordinator)
+        let first = StubCoordinatedVideo(coordinator: coordinator)
+        let second = StubCoordinatedVideo(coordinator: coordinator)
 
         await coordinator.willPlay(first)
         coordinator.didResume(second)
@@ -90,7 +99,7 @@ struct LineBlogVideoCoordinatorTests {
     }
 
     @Test func stoppingTwiceGivesTheSessionBackOnce() async {
-        let video = StubVideoPlayer(coordinator: coordinator)
+        let video = StubCoordinatedVideo(coordinator: coordinator)
 
         await coordinator.willPlay(video)
         coordinator.didStop(video)

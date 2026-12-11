@@ -2,11 +2,11 @@
 
 /// A video that reports to its coordinator the way the real one does: a
 /// pause is followed by its report that it stopped.
-final class StubVideoPlayer: LineBlogVideoPlayer {
-    private let coordinator: LineBlogVideoCoordinator
+final class StubCoordinatedVideo: CoordinatedVideo {
+    private let coordinator: VideoCoordinator
     private(set) var pauseCount = 0
 
-    init(coordinator: LineBlogVideoCoordinator) {
+    init(coordinator: VideoCoordinator) {
         self.coordinator = coordinator
     }
 

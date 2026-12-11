@@ -2,7 +2,8 @@ import Foundation
 import KanoNaviCore
 
 /// One ready image of a post or a quote, served by the Kano Navi service: a
-/// photo, or the still of a video or GIF that plays on X.
+/// photo, or the still of a video or GIF, which plays from the service's
+/// copy once it holds one, else on X.
 struct PostImage: Equatable, Identifiable {
     var id: String
     var url: URL
@@ -10,6 +11,9 @@ struct PostImage: Equatable, Identifiable {
     var height: Int?
     var alt: String?
     var kind: MediaKind = .photo
+    /// The service's copy of a video's or GIF's file; `nil` for a photo and
+    /// until the copy is cached.
+    var videoURL: URL?
 
     /// The ready media with a URL, in their order. Media still being cached
     /// or failed are left out.
@@ -18,7 +22,8 @@ struct PostImage: Equatable, Identifiable {
             guard item.status == "ready", let url = item.url else { return nil }
             return PostImage(
                 id: item.id ?? "\(index)-\(url.absoluteString)", url: url, width: item.width,
-                height: item.height, alt: item.alt, kind: item.kind ?? .photo)
+                height: item.height, alt: item.alt, kind: item.kind ?? .photo,
+                videoURL: item.videoURL)
         }
     }
 
@@ -32,10 +37,18 @@ struct PostImage: Equatable, Identifiable {
         return [PostImage(id: url.absoluteString, url: url)]
     }
 
-    /// Whether the image is the still of a video or GIF, which plays only on
-    /// the post's page. An unknown kind shows as a photo.
-    var playsOnPost: Bool {
+    /// Whether the image is the still of a video or GIF. An unknown kind
+    /// shows as a photo.
+    var isStill: Bool {
         kind == .video || kind == .gif
+    }
+
+    /// The video the viewer plays on this still's page: the service's copy,
+    /// looping muted for a GIF. `nil` for a photo, and for a still whose
+    /// copy is not cached, which plays on the post's page instead.
+    var video: MediaVideo? {
+        guard isStill, let videoURL else { return nil }
+        return MediaVideo(url: videoURL, loops: kind == .gif)
     }
 
     /// The image's file, at its original size when known.

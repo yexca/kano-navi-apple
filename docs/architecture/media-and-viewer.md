@@ -60,7 +60,7 @@ sent ([API and caching](api-and-caching.md#api-contract)).
 
 ## Image Viewer
 
-`mediaViewer(item:in:source:label:caption:)` presents `MediaViewer` full
+`mediaViewer(item:in:video:source:label:caption:)` presents `MediaViewer` full
 screen (or as a large 1000 × 720 sheet on macOS) over a list of images, opening
 at the selected item.
 
@@ -78,6 +78,46 @@ at the selected item.
   (title, credit, provenance link). The viewer always uses a dark appearance,
   and captions exceeding two fifths of the viewport scroll independently so the
   image remains visible at accessibility text sizes.
+
+### Video Pages
+
+A picture for which the presenting screen supplies a `MediaVideo` is that
+video's still, and its page (`MediaViewerVideoPage`) plays the file instead
+of zooming:
+
+- **Video.** The still shows with a round play button; pressing it opens the
+  file and plays it with sound in place of the still, fitted to the page.
+  While it plays, a pause button shows with the bars; paused or ended, the
+  play button returns, and an ended video plays from its start.
+- **Looping (GIF).** A looping video plays muted and over and over as soon as
+  its page shows, without a button, unless the system's Play Animated Images
+  setting is off; then it waits for its play button too.
+- **Pages.** Turning away from the page or closing the viewer pauses the
+  video. A tap still shows or hides the bars and the usual swipe, drag-down,
+  and arrow-key gestures keep working, since the picture is drawn by a bare
+  player layer (`VideoLayerView`) without the system's playback controls.
+- **States.** A spinner shows while the file opens; a file that cannot be
+  played shows "Can't play this video" over the still, and the caption keeps
+  its link.
+
+## Video Playback
+
+`VideoPlayback` plays one file the service keeps, fetching nothing until it
+is asked to play. It accepts only an `https` address, and App Transport
+Security keeps the stream's redirects on HTTPS. Before playing it reads the
+video track's size, rotation, and whether this device decodes it, asking the
+system for supplemental VP9 decoding (available from iOS 26.2); a file it
+cannot open or decode fails.
+
+Every video reports to `VideoCoordinator.shared`
+(`\.videoCoordinator`): starting one pauses the one that was playing, so
+only one plays at a time. A video with sound takes the `playback` audio
+category, so it sounds with the ring switch off; a muted, looping one takes
+`ambient`, which leaves other apps' audio playing. When the last video stops,
+the coordinator deactivates the audio session off the main actor after
+0.4 s, notifying other apps so interrupted music resumes; a pause followed at
+once by play keeps the session. macOS has no app audio session, so these
+calls do nothing there.
 
 ## Related Docs
 

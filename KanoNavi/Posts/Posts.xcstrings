@@ -73,6 +73,54 @@
         }
       }
     },
+    "deleted": {
+      "comment": "Quiet mark in a post's header, in place of its X button, when X no longer has the post.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Deleted"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "削除済み"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已删除"
+          }
+        }
+      }
+    },
+    "deletedFromX": {
+      "comment": "VoiceOver label and pointer help of the Deleted mark on a post X no longer has.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Deleted from X"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "X から削除済み"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已从 X 删除"
+          }
+        }
+      }
+    },
     "gif": {
       "comment": "VoiceOver name of a post image that is the still of an X GIF.",
       "extractionState": "manual",
@@ -289,6 +337,30 @@
         }
       }
     },
+    "playGifHint": {
+      "comment": "VoiceOver hint of a GIF's still whose copy plays in the image viewer.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Plays the GIF."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "GIF を再生します。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "播放 GIF。"
+          }
+        }
+      }
+    },
     "playVideo": {
       "comment": "Opens a post on X to play its video: VoiceOver hint of the video's still, and the button under it in the image viewer.",
       "extractionState": "manual",
@@ -309,6 +381,30 @@
           "stringUnit": {
             "state": "translated",
             "value": "在 X 上播放视频"
+          }
+        }
+      }
+    },
+    "playVideoHint": {
+      "comment": "VoiceOver hint of a video's still whose copy plays in the image viewer.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Plays the video."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "動画を再生します。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "播放视频。"
           }
         }
       }

@@ -6,7 +6,8 @@ is served through a local HTTPS proxy so the iOS app can use the same transport
 rules as production.
 
 Prerequisites are Go (the version `kano-navi`'s `backend/go.mod` requires),
-Python 3, OpenSSL, curl and Xcode's `xcrun simctl`. The tool finds the
+Python 3, OpenSSL, curl and Xcode's `xcrun simctl`; ffmpeg is optional and
+gives the seeded X video and GIF their playable files. The tool finds the
 `kano-navi` checkout through `KANO_CHECKOUT`, or in a `kano` folder next to
 this repository, and never writes inside it. Set `GO` to use a Go binary that
 is not on `PATH`.
@@ -49,8 +50,10 @@ or UDID), or of every booted iOS simulator when none is named, the same row `xcr
 write and boots it again. It never changes the macOS login or system keychain.
 The database contains synthetic titles,
 URLs, posts, events, videos, translations and PNG media. The posts include
-photos beside an X video's and a GIF's stills (media `kind`), a quote with a
-video still, a post of six photos, and promoted related-account posts; the
+photos beside an X video's and a GIF's stills (media `kind`) with their MP4
+files when ffmpeg is on `PATH` (`videoUrl`), a post X no longer has
+(`deletedOnX`) whose quote has a video still without a file, a post of six
+photos, and promoted related-account posts; the
 own X accounts and one related account have uploaded account avatars in
 distinct colors, and another related account's avatar is hidden. `reseed` rebuilds
 those records relative to the current Japan time while preserving the server's

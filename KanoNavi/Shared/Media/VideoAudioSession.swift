@@ -1,21 +1,27 @@
 import AVFAudio
 
-/// The app's audio session as the reader's videos use it.
+/// The app's audio session as the app's videos use it.
 ///
 /// An actor, so the two calls never overlap and run away from the main
 /// actor: giving the session back can take a moment. macOS has no app
 /// audio session, so there both calls do nothing.
-actor LineBlogAudioSession: LineBlogAudioControl {
+actor VideoAudioSession: VideoAudioControl {
     /// How long to wait before trying once more to give the session back
     /// when the system still counts the paused player as running.
     private static let busyRetryDelay = Duration.seconds(1)
 
-    /// The `playback` category is what makes a video the reader started
-    /// sound with the ring switch off. The player activates the session
-    /// itself when it starts.
-    func prepareForPlayback() {
+    /// The `playback` category is what makes a video the person started
+    /// sound with the ring switch off; a muted video takes `ambient`, which
+    /// mixes with other apps' audio, so a GIF does not stop their music. The
+    /// player activates the session itself when it starts.
+    func prepareForPlayback(withSound: Bool) {
         #if os(iOS)
-            try? AVAudioSession.sharedInstance().setCategory(.playback, mode: .moviePlayback)
+            let session = AVAudioSession.sharedInstance()
+            if withSound {
+                try? session.setCategory(.playback, mode: .moviePlayback)
+            } else {
+                try? session.setCategory(.ambient)
+            }
         #endif
     }
 

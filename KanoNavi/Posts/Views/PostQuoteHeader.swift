@@ -2,7 +2,8 @@ import KanoNaviComponents
 import KanoNaviCore
 import SwiftUI
 
-/// A quote's author and time.
+/// A quote's author and time, and the Deleted mark when X no longer has
+/// the quoted status.
 struct PostQuoteHeader: View {
     let quote: PostQuoteCard
 
@@ -25,6 +26,9 @@ struct PostQuoteHeader: View {
                 Text(verbatim: JSTTimeFormat.dateTime(publishedAt, locale: locale))
                     .monospacedDigit()
                     .foregroundStyle(.secondary)
+            }
+            if quote.isDeletedOnX {
+                PostDeletedMark()
             }
         }
         .font(.footnote)

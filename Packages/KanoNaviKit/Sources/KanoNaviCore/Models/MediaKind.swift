@@ -1,8 +1,8 @@
 import Foundation
 
 /// What a post image shows: a photo, or the still of an X video or GIF,
-/// which plays only on X. A code the service adds later decodes as
-/// `unknown`.
+/// which plays from the service's copy once cached (`MediaItem/videoURL`),
+/// else on X. A code the service adds later decodes as `unknown`.
 public enum MediaKind: UnknownCode, Hashable {
     case photo
     case video

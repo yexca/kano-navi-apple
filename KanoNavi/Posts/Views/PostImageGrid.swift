@@ -1,8 +1,9 @@
 import SwiftUI
 
 /// A post's ready images: one at its own shape, or up to four in a two-column
-/// grid with the number of the rest on the last. A photo opens the viewer
-/// over the gallery's images; a video or GIF opens the gallery's page.
+/// grid with the number of the rest on the last. An image opens the viewer
+/// over the gallery's images, which plays a video or GIF the service holds;
+/// one it does not hold opens the gallery's page.
 struct PostImageGrid: View {
     let gallery: PostGallery
     /// The most images drawn; the last drawn one counts the rest.
@@ -41,7 +42,7 @@ struct PostImageGrid: View {
     private func tile(_ image: PostImage, aspectRatio: CGFloat, hiddenCount: Int) -> some View {
         PostImageTile(
             image: image, aspectRatio: aspectRatio, hiddenCount: hiddenCount,
-            open: { open(gallery, image) }, play: play)
+            playsOnPage: gallery.playsOnPage(image), open: { open(gallery, image) }, play: play)
     }
 
     private func play() {

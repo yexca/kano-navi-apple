@@ -82,7 +82,68 @@ struct PostCardTests {
                 ]))
 
         #expect(card.images.map(\.kind) == [.video, .gif, .photo, .photo, .unknown("sticker")])
-        #expect(card.images.map(\.playsOnPost) == [true, true, false, false, false])
+        #expect(card.images.map(\.isStill) == [true, true, false, false, false])
+    }
+
+    /// A video's or GIF's still with the service's copy plays it in the
+    /// viewer, a GIF looping muted; without one it plays on X.
+    @Test func stillsPlayTheServicesCopyElseThePostOnX() throws {
+        let card = try PostFixtures.card(
+            PostFixtures.json(
+                id: "1",
+                media: [
+                    PostFixtures.media("v", kind: "video", videoURL: "https://example.com/media/v.mp4"),
+                    PostFixtures.media("g", kind: "gif", videoURL: "https://example.com/media/g.mp4"),
+                    PostFixtures.media("x", kind: "video"),
+                    PostFixtures.media("p", kind: "photo", videoURL: "https://example.com/media/p.mp4"),
+                ]))
+
+        let video = try #require(URL(string: "https://example.com/media/v.mp4"))
+        let gif = try #require(URL(string: "https://example.com/media/g.mp4"))
+        #expect(
+            card.images.map(\.video) == [
+                MediaVideo(url: video, loops: false), MediaVideo(url: gif, loops: true), nil, nil,
+            ])
+        #expect(card.images.map { card.gallery.playsOnPage($0) } == [false, false, true, false])
+    }
+
+    /// A post X no longer has links nowhere on X, so a still without the
+    /// service's copy opens the viewer; its quote keeps its own link.
+    @Test func postDeletedOnXLinksNowhereOnX() throws {
+        let card = try PostFixtures.card(
+            PostFixtures.json(
+                id: "1", media: [PostFixtures.media("x", kind: "video")], quote: PostFixtures.quote(),
+                deletedOnX: true))
+
+        #expect(card.isDeletedOnX)
+        #expect(card.url == nil)
+        let still = try #require(card.images.first)
+        #expect(card.gallery.playsOnPage(still) == false)
+        #expect(card.quote?.url?.absoluteString == "https://example.com/post/Q1")
+    }
+
+    /// A quote of a status X no longer has links nowhere on X: its video
+    /// still without the service's copy opens the viewer.
+    @Test func quoteDeletedOnXLinksNowhereOnX() throws {
+        let card = try PostFixtures.card(
+            PostFixtures.json(
+                id: "1",
+                quote: PostFixtures.quote(media: [PostFixtures.media("q", kind: "video")], deletedOnX: true)))
+
+        let quote = try #require(card.quote)
+        #expect(quote.isDeletedOnX)
+        #expect(quote.url == nil)
+        let still = try #require(quote.images.first)
+        #expect(quote.gallery.playsOnPage(still) == false)
+        #expect(card.url?.absoluteString == "https://example.com/post/1")
+    }
+
+    @Test func postWithoutTheMarkIsOnX() throws {
+        let card = try PostFixtures.card(PostFixtures.json(id: "1", quote: PostFixtures.quote()))
+
+        #expect(card.isDeletedOnX == false)
+        #expect(card.url?.absoluteString == "https://example.com/post/1")
+        #expect(card.quote?.isDeletedOnX == false)
     }
 
     @Test func galleriesLinkThePostAndTheQuote() throws {

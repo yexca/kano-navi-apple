@@ -10,6 +10,8 @@ struct MediaStringsTests {
         #expect(resolved(.Archive.jumpToMonth, "ja") == "月を選ぶ")
         #expect(resolved(.Posts.agencyPost, "zh-Hans") == "事务所动态")
         #expect(resolved(.Archive.all, "ja") == "すべて")
+        #expect(resolved(.Posts.deletedFromX, "ja") == "X から削除済み")
+        #expect(resolved(.Media.videoFailed, "zh-Hans") == "无法播放此视频")
     }
 
     @Test func countsArePluralized() {

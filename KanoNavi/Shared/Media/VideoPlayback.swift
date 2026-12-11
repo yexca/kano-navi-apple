@@ -3,20 +3,20 @@ import KanoNaviCore
 import Observation
 import VideoToolbox
 
-/// The playback of one archived video file: nothing is fetched until the
-/// reader asks to play it.
+/// The playback of one video file the service keeps: nothing is fetched
+/// until the person asks to play it, or a GIF's page shows.
 ///
-/// It reports to a `LineBlogVideoCoordinator` when it starts and stops, so
+/// It reports to a `VideoCoordinator` when it starts and stops, so
 /// only one video plays and the audio session is given back afterwards.
 @Observable
-final class LineBlogVideoPlayback: LineBlogVideoPlayer {
+final class VideoPlayback: CoordinatedVideo {
     /// Where the playback stands.
     enum Phase: Equatable {
         /// Not started: the cover and a play button.
         case poster
         /// The file is being opened.
         case preparing
-        /// The player is on screen.
+        /// The player is on screen, playing or paused.
         case playing
         /// The file could not be opened.
         case failed
@@ -24,15 +24,22 @@ final class LineBlogVideoPlayback: LineBlogVideoPlayer {
 
     private(set) var phase = Phase.poster
     private(set) var player: AVPlayer?
+    /// Whether the player on screen stands still: paused, ended or not yet
+    /// started.
+    private(set) var isPaused = true
     /// Width over height of the picture, read from the stream: the API
     /// does not state a video's size.
-    private(set) var aspectRatio: CGFloat = LineBlogVideoGeometry.defaultAspectRatio
+    private(set) var aspectRatio: CGFloat = VideoGeometry.defaultAspectRatio
 
     /// Counts the starts and the withdrawals, so a file that finishes
-    /// opening after the reader left it is not played.
+    /// opening after the person left it is not played.
     private var attempt = 0
+    /// Whether the file loops without sound, as a GIF does.
+    private var loops = false
     /// Whom this video told that it plays.
-    @ObservationIgnored private weak var coordinator: LineBlogVideoCoordinator?
+    @ObservationIgnored private weak var coordinator: VideoCoordinator?
+    /// Replays a looping file from its start.
+    @ObservationIgnored private var looper: AVPlayerLooper?
     /// Watches the player for a pause, a resume or the end of the file,
     /// which also come from the player's own controls.
     @ObservationIgnored private var statusObservation: NSKeyValueObservation?
@@ -41,8 +48,16 @@ final class LineBlogVideoPlayback: LineBlogVideoPlayer {
     /// A file whose picture this device cannot decode fails, as one that
     /// cannot be opened does, and so does an address that is not HTTPS.
     /// App Transport Security, which the app never relaxes, keeps every
-    /// redirect of the stream on HTTPS too.
-    func play(_ url: URL, with coordinator: LineBlogVideoCoordinator) async {
+    /// redirect of the stream on HTTPS too. A player already on screen
+    /// plays on, from the start once it has ended.
+    ///
+    /// - Parameter loops: Plays the file over and over without sound, and
+    ///   leaves other apps' audio playing, as a GIF does.
+    func play(_ url: URL, with coordinator: VideoCoordinator, loops: Bool = false) async {
+        if phase == .playing, let player {
+            await resume(player, with: coordinator)
+            return
+        }
         guard phase == .poster || phase == .failed else { return }
         guard RedirectPolicy.isHTTPS(url) else {
             phase = .failed
@@ -51,6 +66,7 @@ final class LineBlogVideoPlayback: LineBlogVideoPlayer {
         attempt += 1
         let attempt = attempt
         phase = .preparing
+        self.loops = loops
         Self.registerSupplementalDecoders()
         let asset = AVURLAsset(url: url)
         do {
@@ -60,7 +76,7 @@ final class LineBlogVideoPlayback: LineBlogVideoPlayer {
                     .naturalSize, .preferredTransform, .isDecodable)
                 isPlayable = isDecodable
                 aspectRatio =
-                    LineBlogVideoGeometry.aspectRatio(naturalSize: size, transform: transform) ?? aspectRatio
+                    VideoGeometry.aspectRatio(naturalSize: size, transform: transform) ?? aspectRatio
             }
             guard attempt == self.attempt else { return }
             guard isPlayable else {
@@ -68,14 +84,24 @@ final class LineBlogVideoPlayback: LineBlogVideoPlayer {
                 return
             }
             // Pauses the video that plays and takes the audio session, so
-            // this one sounds even with the ring switch off.
+            // this one sounds even with the ring switch off, or a muted one
+            // mixes with other apps' audio.
             self.coordinator = coordinator
-            await coordinator.willPlay(self)
+            await coordinator.willPlay(self, withSound: loops == false)
             guard attempt == self.attempt else {
                 coordinator.didStop(self)
                 return
             }
-            let player = AVPlayer(playerItem: AVPlayerItem(asset: asset))
+            let item = AVPlayerItem(asset: asset)
+            let player: AVPlayer
+            if loops {
+                let queue = AVQueuePlayer()
+                looper = AVPlayerLooper(player: queue, templateItem: item)
+                player = queue
+                player.isMuted = true
+            } else {
+                player = AVPlayer(playerItem: item)
+            }
             self.player = player
             observe(player)
             phase = .playing
@@ -86,9 +112,19 @@ final class LineBlogVideoPlayback: LineBlogVideoPlayer {
         }
     }
 
+    /// Plays a paused player again, from the start once it has ended.
+    private func resume(_ player: AVPlayer, with coordinator: VideoCoordinator) async {
+        self.coordinator = coordinator
+        await coordinator.willPlay(self, withSound: loops == false)
+        if let item = player.currentItem, item.currentTime() >= item.duration, item.duration.isNumeric {
+            await player.seek(to: .zero)
+        }
+        player.play()
+    }
+
     /// Some archived copies are VP9, which the system decodes only for an
     /// app that asks for it, and only from iOS 26.2. Before that such a copy
-    /// is not playable and the block says so beside its watch link.
+    /// is not playable and the video says so.
     private static func registerSupplementalDecoders() {
         if #available(iOS 26.2, *) {
             VTRegisterSupplementalVideoDecoderIfAvailable(kCMVideoCodecType_VP9)
@@ -119,6 +155,7 @@ final class LineBlogVideoPlayback: LineBlogVideoPlayer {
     }
 
     private func playerChanged(isPaused: Bool) {
+        self.isPaused = isPaused
         guard let coordinator else { return }
         if isPaused {
             coordinator.didStop(self)

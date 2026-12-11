@@ -1,7 +1,7 @@
 import CoreGraphics
 
 /// The shape of a video on screen.
-nonisolated enum LineBlogVideoGeometry {
+nonisolated enum VideoGeometry {
     /// The shape held before the stream says its own, and for a cover.
     static let defaultAspectRatio: CGFloat = 16 / 9
 

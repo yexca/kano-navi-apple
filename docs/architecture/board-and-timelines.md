@@ -326,16 +326,23 @@ naming the topmost visible month:
   with links). A post with `repostedBy` opens with a muted repost line,
   "Reposted by @account", naming those accounts as one locale list, as the
   web board does; any other promoted post, a related account's, carries the
-  **Agency Post** chip (`PostMark`).
-- **Images:** A photo opens the image viewer over its post's ready images, or
+  **Agency Post** chip (`PostMark`). A post with `deletedOnX: true` shows a
+  gray **Deleted** chip (VoiceOver and pointer help: "Deleted from X") in
+  place of its X button and links nowhere on X; its quote keeps its own
+  link. A quote with `deletedOnX: true` carries the same chip after its
+  time and offers no **Open Quoted Post** button.
+- **Images:** A tile opens the image viewer over its post's ready images, or
   its quote's, captioned with its `alt` and an **Open Post** link (platform
-  logo). A media item of `kind` `video` or `gif` is the still of something
-  that plays only on X: its tile carries a round play mark or a GIF tag and
-  opens the post (or the quoted post) through `openURL`, and in the viewer
-  its caption offers **Play Video on X** or **Play GIF on X**. The `+N` tile
-  always opens the viewer, which reaches the images it hides. An unknown
-  `kind` shows as a photo. VoiceOver reads `alt` (after "Video" or "GIF" for
-  a still) or the kind, with a hint saying what the tile does.
+  logo). A media item of `kind` `video` or `gif` is a still and carries a
+  round play mark or a GIF tag. With a `videoUrl`, the viewer's page for it
+  plays that file ([Video pages](media-and-viewer.md#video-pages)), a GIF
+  looping muted. Without one, the tile opens the post (or the quoted post)
+  through `openURL`, where it plays, and in the viewer its caption offers
+  **Play Video on X** or **Play GIF on X**; a deleted post's or quote's
+  still has no page and opens the viewer. The `+N` tile always opens the viewer, which
+  reaches the images it hides. An unknown `kind` shows as a photo. VoiceOver
+  reads `alt` (after "Video" or "GIF" for a still) or the kind, with a hint
+  saying what the tile does.
 - **Controls:** Leading **Filter** menu (**All**, then the month index's
   `accounts.x` and `accounts.bilibili`, which include archive-only X accounts,
   with `accountCounts` totals; only **All** until the index loads;

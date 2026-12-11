@@ -11,8 +11,11 @@ public struct PostQuote: Codable, Equatable, Sendable {
     public var media: [MediaItem]
     public var translations: Translations?
     public var sourceLanguage: String?
+    /// `true` when X no longer has the quoted status; missing for every
+    /// other quote.
+    public var deletedOnX: Bool?
     enum CodingKeys: String, CodingKey {
         case id, authorHandle, authorName, text, publishedAt, url, unavailable, media, translations,
-            sourceLanguage
+            sourceLanguage, deletedOnX
     }
 }

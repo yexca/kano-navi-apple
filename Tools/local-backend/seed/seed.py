@@ -9,9 +9,12 @@ import hashlib
 import json
 import os
 import pathlib
+import shutil
 import sqlite3
 import struct
+import subprocess
 import sys
+import tempfile
 import urllib.parse
 import zlib
 
@@ -107,6 +110,46 @@ def media(conn: sqlite3.Connection, data_root: pathlib.Path, now: str, url: str,
             (media_id, owner_type, owner_id, role, position, now, now, kind),
         )
     return media_id
+
+
+def synthetic_mp4(seconds: int, sound: bool) -> bytes | None:
+    """A small synthetic H.264 MP4 (a test pattern, with a tone when sound),
+    made with ffmpeg; None without ffmpeg on PATH."""
+    ffmpeg = shutil.which("ffmpeg")
+    if not ffmpeg:
+        return None
+    with tempfile.TemporaryDirectory() as directory:
+        out = pathlib.Path(directory, "video.mp4")
+        args = [ffmpeg, "-v", "error", "-f", "lavfi", "-i", f"testsrc=size=320x180:rate=15:duration={seconds}"]
+        if sound:
+            args += ["-f", "lavfi", "-i", f"sine=frequency=440:duration={seconds}", "-c:a", "aac", "-b:a", "48k"]
+        args += ["-c:v", "libx264", "-pix_fmt", "yuv420p", "-profile:v", "baseline", "-movflags", "+faststart", "-y", str(out)]
+        if subprocess.run(args, check=False).returncode != 0:
+            return None
+        return out.read_bytes()
+
+
+def video_file(conn: sqlite3.Connection, data_root: pathlib.Path, now: str, url: str, content: bytes, owner: tuple[str, str, str, int]) -> None:
+    """Cache content as the ready x-video asset of url, linked to owner (a
+    post-video or quote-video role at its still's position)."""
+    media_id = hashlib.sha256(url.encode()).hexdigest()
+    digest = hashlib.sha256(content).hexdigest()
+    relative = pathlib.PurePosixPath("x", "sha256", digest[:2], digest + ".mp4")
+    path = data_root / pathlib.Path(*relative.parts)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    if not path.exists():
+        path.write_bytes(content)
+    conn.execute(
+        """INSERT OR REPLACE INTO media_assets
+        (id,source,source_url,cache_path,mime_type,extension,byte_size,sha256,width,height,status,fetched_at,last_checked_at,last_seen_at,created_at,updated_at)
+        VALUES (?,'x-video',?,?,'video/mp4','mp4',?,?,0,0,'ready',?,?,?,?,?)""",
+        (media_id, url, relative.as_posix(), len(content), digest, now, now, now, now, now),
+    )
+    owner_type, owner_id, role, position = owner
+    conn.execute(
+        "INSERT OR IGNORE INTO media_links(media_id,owner_type,owner_id,role,position,created_at,updated_at) VALUES(?,?,?,?,?,?,?)",
+        (media_id, owner_type, owner_id, role, position, now, now),
+    )
 
 
 def translation_hash(text: str) -> str:
@@ -240,6 +283,9 @@ def seed_works_uploads(conn: sqlite3.Connection, data_root: pathlib.Path, now: s
         # Past the newest two dozen, every tenth upload keeps no cover, so the
         # list's printed sleeve stays in use.
         if rank >= 24 and rank % 10 == 9:
+            continue
+        # A deleted upload lists no video to take a cover from.
+        if not upload["videos"]:
             continue
         video = upload["videos"][0]
         url = f"https://example.com/synthetic/work-cover-{video['platform']}-{video['id']}.png"
@@ -396,6 +442,17 @@ def main() -> int:
     conn.execute("INSERT INTO x_statuses(id,author_handle,author_name,text,published_at,url,raw_json,quoted_at,first_seen_at,updated_at) VALUES(?,?,?,?,?,?,?,?,?,?)", (quote_id, "quoted_synthetic", "Synthetic Quoted", "Synthetic quoted status", iso(quote_time), f"https://x.com/quoted_synthetic/status/{quote_id}", "{}", iso(now_dt - dt.timedelta(hours=3)), now, now))
     media(conn, data_root, now, "https://example.com/synthetic/quote-image.png", "x", 99, ("post", "900000000003", "quote-image", 0))
     media(conn, data_root, now, "https://example.com/synthetic/quote-video.png", "x", 98, ("post", "900000000003", "quote-image", 1), kind="video", size=(1280, 720))
+    # The video's and the GIF's MP4 files (with ffmpeg); the quote's video
+    # keeps none, so it opens on X. The quoting post is one X no longer has,
+    # which the operator shows.
+    for url, seconds, sound, owner in (
+        ("https://example.com/synthetic/main.mp4", 4, True, ("post", "900000000001", "post-video", 1)),
+        ("https://example.com/synthetic/sub-gif.mp4", 2, False, ("post", "900000000002", "post-video", 1)),
+    ):
+        content = synthetic_mp4(seconds, sound)
+        if content:
+            video_file(conn, data_root, now, url, content, owner)
+    conn.execute("UPDATE posts SET upstream_deleted_at=?,shown_at=? WHERE id='900000000003'", (now, now))
 
     # Account avatars: uploaded files for both own X accounts and the related
     # account, and a hidden one, keyed by lowercase handle.

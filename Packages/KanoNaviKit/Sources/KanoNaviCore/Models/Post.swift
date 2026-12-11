@@ -24,12 +24,14 @@ public struct Post: Codable, Equatable, Sendable {
     /// The own X accounts that reposted a promoted post, as handles without
     /// `@`, first sighting first; empty or missing for every other post.
     public var repostedBy: [String]?
+    /// `true` when X no longer has the post; missing for every other post.
+    public var deletedOnX: Bool?
     enum CodingKeys: String, CodingKey {
         case id, source, accountHandle
         case accountURL = "accountUrl"
         case publishedAt, text, url, media
         case mediaURL = "mediaUrl"
         case mediaStatus, likes, reposts, replies, type, translations, sourceLanguage, quote, promoted,
-            repostedBy
+            repostedBy, deletedOnX
     }
 }

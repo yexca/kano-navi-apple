@@ -40,7 +40,7 @@ struct LineBlogVideoPoster: View {
 
     private var picture: some View {
         Color.black
-            .aspectRatio(LineBlogVideoGeometry.defaultAspectRatio, contentMode: .fit)
+            .aspectRatio(VideoGeometry.defaultAspectRatio, contentMode: .fit)
             .overlay {
                 if let cover {
                     // A cover is a 4:3 still with bars above and below the

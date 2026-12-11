@@ -7,7 +7,9 @@ collected by the board, grouped by Japan month.
 
 Each post card shows the account's avatar and handle (or platform name on
 bilibili), the Japan timestamp, and a link to the original post on X or
-bilibili. Posts from related accounts, such as the agency's, carry an
+bilibili. A post that X deleted shows a quiet **Deleted** mark in place of
+that link, and a quoted post that X deleted carries the same mark instead of
+its link. Posts from related accounts, such as the agency's, carry an
 **Agency Post** chip. A post that Kano reposted shows its own author and
 opens with **Reposted by** and the account of Kano's that reposted it.
 
@@ -17,7 +19,9 @@ opens with **Reposted by** and the account of Kano's that reposted it.
 - **Media and quotes:** Up to four thumbnails show per post, with **+N** for
   more. Tapping a photo, or **+N**, opens the full-screen image viewer over the
   post's pictures, with an **Open Post** link under each. Videos and GIFs from
-  X show a play mark or a **GIF** tag and open the post on X, where they play.
+  X show a play mark or a **GIF** tag and play in the viewer: a video starts
+  with its play button, and a GIF loops without sound as soon as it shows. One
+  the board has not copied yet opens the post on X, where it plays.
   Quoted posts appear nested inside the card with their own thumbnails,
   including deleted or withheld quote notices that keep the link to the
   original post.
