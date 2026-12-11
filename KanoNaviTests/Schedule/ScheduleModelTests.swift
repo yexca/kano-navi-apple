@@ -136,7 +136,7 @@ struct ScheduleModelTests {
         #expect(await stub.requests == [november])
     }
 
-    @Test func concurrentLoadsOfAMonthShareOneRequest() async {
+    @Test func concurrentLoadsOfAMonthShareOneRequest() async throws {
         let gate = LoadGate()
         let result = ScheduleFixtures.month(containing: november, events: [])
         let model = ScheduleModel(
@@ -147,7 +147,7 @@ struct ScheduleModelTests {
             today: { ScheduleFixtures.today })
 
         let first = Task { await model.load(november) }
-        while model.isLoading == false { await Task.yield() }
+        try #require(await Eventually.wait { model.isLoading })
         let second = Task { await model.load(november) }
         await gate.open()
         await first.value

@@ -81,10 +81,7 @@ struct NotificationsOffDuringSyncTests {
         let reads = harness.center.authorizationReads
 
         await change(controller)
-        while harness.center.authorizationReads == reads {
-            try Task.checkCancellation()
-            await Task.yield()
-        }
+        try #require(await Eventually.wait { harness.center.authorizationReads != reads })
         await harness.center.finishHeldReminder()
         await sync.value
     }
@@ -93,10 +90,7 @@ struct NotificationsOffDuringSyncTests {
     /// sync's own read. Nothing the center does suspends, so the change has
     /// then finished.
     private func waitForTheChangesWrite(_ harness: Harness) async throws {
-        while harness.center.pendingReads < 2 {
-            try Task.checkCancellation()
-            await Task.yield()
-        }
+        try #require(await Eventually.wait { harness.center.pendingReads >= 2 })
     }
 
     @Test func turningNotificationsOffLeavesNoReminder() async throws {

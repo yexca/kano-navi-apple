@@ -6,7 +6,9 @@ import Testing
 
 @testable import KanoNavi
 
+/// A load held at a gate would hang a regressed test; the limit ends it.
 @MainActor
+@Suite(.timeLimit(.minutes(1)))
 struct NowComingUpModelTests {
     private let today = JapanDate(year: 2026, month: 11, day: 10)
     private let fetchedAt = Date(timeIntervalSince1970: 1_794_000_000)
@@ -53,7 +55,7 @@ struct NowComingUpModelTests {
             today: { [today] in today })
 
         let load = Task { await model.reload() }
-        while await gate.entries == 0 { await Task.yield() }
+        try #require(await Eventually.wait { await gate.entries > 0 })
 
         #expect(model.events?.map(\.id) == ["cached"])
         #expect(model.notice == nil)
@@ -148,7 +150,7 @@ struct NowComingUpModelTests {
             today: { [today] in today })
 
         let first = Task { await model.reload() }
-        while model.isLoading == false { await Task.yield() }
+        try #require(await Eventually.wait { model.isLoading })
         let second = Task { await model.reload() }
         await gate.open()
         await first.value
@@ -157,6 +159,45 @@ struct NowComingUpModelTests {
         #expect(await gate.entries == 1)
         #expect(model.events?.map(\.id) == ["fresh"])
         #expect(model.isLoading == false)
+    }
+
+    // MARK: - Cancelled reads
+
+    @Test(arguments: ReadCancellation.allCases)
+    func aCancelledReloadKeepsTheRangeAndIsNoFailure(_ cancellation: ReadCancellation) async throws {
+        let stub = StubCalendarLoader([.success(try result(["first"]))])
+        let cancelled = ObservationFlag()
+        let error = cancellation.error
+        let model = NowComingUpModel(
+            loader: { day in
+                if cancelled.isSet { throw error }
+                return try await stub.load(day)
+            },
+            today: { [today] in today })
+        await model.reload()
+        cancelled.set()
+
+        await model.reload()
+
+        #expect(model.events?.map(\.id) == ["first"])
+        #expect(model.failure == nil)
+        #expect(model.notice == nil)
+        #expect(model.isLoading == false)
+    }
+
+    @Test(arguments: ReadCancellation.allCases)
+    func aCancelledFirstReadLeavesTheCachedRangeUnmarked(_ cancellation: ReadCancellation) async throws {
+        let error = cancellation.error
+        let cached = try result(["cached"], isFromCache: true)
+        let model = NowComingUpModel(
+            loader: { _ in throw error }, cacheReader: { _ in cached }, today: { [today] in today })
+
+        await model.reload()
+
+        #expect(model.events?.map(\.id) == ["cached"])
+        #expect(model.failure == nil)
+        #expect(model.hasLoaded == false)
+        #expect(model.notice == nil)
     }
 
     // MARK: - The app's calendar reader and cache

@@ -195,6 +195,41 @@ struct DocumentModelTests {
         #expect(await service.requestCount == 1)
     }
 
+    /// A cancelled read ends as `APIError.cancelled` from the client, which
+    /// maps a cancelled transport to it, and leaves what was there.
+    @Test func cancelledReloadKeepsTheDocumentAndIsNoFailure() async throws {
+        let service = StubDocumentService(.document("fresh"), .cancelled)
+        let model = try model(service)
+        await model.load()
+        let fetchedAt = model.fetchedAt
+
+        await model.reload()
+
+        #expect(model.value == F.Note(title: "fresh"))
+        #expect(model.phase == .loaded)
+        #expect(model.isSavedCopy == false)
+        #expect(model.fetchedAt == fetchedAt)
+        #expect(model.failureReason == nil)
+        #expect(model.notice == nil)
+    }
+
+    @Test func cancelledFirstLoadIsNoFailureAndTheNextLoadReads() async throws {
+        let service = StubDocumentService(.cancelled, .document("fresh"))
+        let model = try model(service)
+
+        await model.load()
+
+        #expect(model.value == nil)
+        #expect(model.phase == .idle)
+        #expect(model.failureReason == nil)
+        #expect(model.notice == nil)
+
+        await model.load()
+
+        #expect(model.value == F.Note(title: "fresh"))
+        #expect(await service.requestCount == 2)
+    }
+
     @Test func failureReasonsFollowTheClientErrors() {
         #expect(DocumentFailureReason(APIError.offline) == .offline)
         #expect(DocumentFailureReason(APIError.http(status: 500)) == .serverError(status: 500))

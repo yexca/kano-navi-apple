@@ -19,6 +19,26 @@ struct VideoTimelineItemTests {
         #expect(card.coverBadge == nil)
     }
 
+    /// A minute either side of midnight in Japan, so a day taken in any
+    /// other time zone is wrong for one of them.
+    @Test(arguments: [
+        ("2026-11-12T14:59:00Z", "Thu, Nov 12", "11:59\u{202F}PM"),
+        ("2026-11-12T15:00:00Z", "Fri, Nov 13", "12:00\u{202F}AM"),
+    ])
+    func datesAreTheJapanDayEitherSideOfJapanMidnight(instant: String, day: String, time: String) throws {
+        let published = try card(VideoFixtures.json(id: "A", formCode: nil, tag: nil, publishedAt: instant))
+        let reserved = try card(
+            VideoFixtures.json(
+                id: "U", phase: "upcoming", formCode: "upcoming", tag: nil, scheduledAt: instant,
+                kind: "stream"))
+
+        #expect(published.metaParts(locale: locale) == [day])
+        let reservation = try #require(reserved.metaParts(locale: locale).first)
+        #expect(reservation.hasPrefix(day))
+        #expect(reservation.contains(time))
+        #expect(reservation.hasSuffix("JST"))
+    }
+
     @Test func reservationLeavesItsStatusToTheCoverAndGivesTheJapanTime() throws {
         let card = try card(
             VideoFixtures.json(

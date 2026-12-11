@@ -7,6 +7,7 @@ import Testing
 /// The loader against a stubbed media route (`StubMediaProtocol`) and, for
 /// what happens while a fetch is in flight, a gated stand-in for the
 /// network. Nothing leaves the process.
+@Suite(.timeLimit(.minutes(1)))
 struct MediaImageLoaderTests {
     private typealias F = MediaImageFixtures
 
@@ -168,9 +169,9 @@ struct MediaImageLoaderTests {
         async let first = loader.image(for: request)
         try await fetch.started.wait()
         async let second = loader.image(for: request)
-        while await loader.waiterCount(for: request) < 2 {
-            await Task.yield()
-        }
+        // A failed wait still opens the gate below, or the fetches the
+        // `async let`s hold would never end.
+        #expect(await Eventually.wait { await loader.waiterCount(for: request) >= 2 })
         await fetch.gate.open()
         let images = try await (first, second)
 
@@ -210,13 +211,9 @@ struct MediaImageLoaderTests {
         let cancelled = Task { try await loader.image(for: request) }
         try await fetch.started.wait()
         let kept = Task { try await loader.image(for: request) }
-        while await loader.waiterCount(for: request) < 2 {
-            await Task.yield()
-        }
+        try #require(await Eventually.wait { await loader.waiterCount(for: request) >= 2 })
         cancelled.cancel()
-        while await loader.waiterCount(for: request) > 1 {
-            await Task.yield()
-        }
+        try #require(await Eventually.wait { await loader.waiterCount(for: request) <= 1 })
         await fetch.gate.open()
 
         let image = try await kept.value

@@ -144,19 +144,23 @@ struct NowFreshnessUpdatedLineTests {
         #expect(freshness.updatedLine(now: now, locale: Locale(identifier: "en_GB")) == line)
     }
 
-    @Test func updatedLineCountsTheDayInJapan() throws {
-        // 00:30 JST on Nov 10 is still Nov 9 in UTC, but today in Japan.
+    /// A run and a read a minute either side of a midnight in Japan, or at
+    /// the two ends of one Japan day, so a day counted in any other time
+    /// zone is wrong for one of them.
+    @Test(arguments: [
+        // 23:30 JST on Nov 9, read at 00:30 JST on Nov 10: the day before.
+        ("2026-11-09T14:30:00Z", "2026-11-09T15:30:00Z", "Updated Mon 9 Nov 23:30 JST"),
+        // 00:30 JST on Nov 10, read at 23:30 JST the same Japan day.
+        ("2026-11-09T15:30:00Z", "2026-11-10T14:30:00Z", "Updated 0:30 JST"),
+    ])
+    func updatedLineCountsTheDayInJapan(syncAt: String, now: String, line: String) throws {
         var fixture = DashboardFixture()
-        fixture.lastSync = ["status": "success", "finishedAt": "2026-11-09T15:30:00Z"]
-        let syncAt = try DashboardFixture.instant("2026-11-09T15:30:00Z")
-        let now = try DashboardFixture.instant("2026-11-10T01:00:00Z")
-        let english = Locale(identifier: "en_GB")
+        fixture.lastSync = ["status": "success", "finishedAt": syncAt]
+        let now = try DashboardFixture.instant(now)
 
         let freshness = NowFreshness(meta: try fixture.dashboard().meta, now: now)
 
-        #expect(
-            freshness.updatedLine(now: now, locale: english)
-                == "Updated " + JSTTimeFormat.time(syncAt, locale: english))
+        #expect(freshness.updatedLine(now: now, locale: Locale(identifier: "en_GB")) == line)
     }
 
     @Test func updatedLineFollowsTheInterfaceLanguage() throws {

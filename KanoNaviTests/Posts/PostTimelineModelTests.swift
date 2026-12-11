@@ -250,10 +250,9 @@ struct PostTimelineModelTests {
         await stub.hold(P.query(), until: gate)
 
         async let reload: Void = model.reloadAfterChange(revision: 2)
-        while await stub.pageRequests.count < 2 {
-            try Task.checkCancellation()
-            await Task.yield()
-        }
+        // A failed wait still opens the gate below, or the read the
+        // `async let` holds would never end.
+        #expect(await Eventually.wait { await stub.pageRequests.count >= 2 })
 
         #expect(model.items.map(\.id) == Self.ids(12))
         await gate.open()
@@ -534,6 +533,118 @@ struct PostTimelineModelTests {
         #expect(model.items.count == 12)
         #expect(model.finishedMoreReads != before)
         #expect(model.canLoadMore)
+    }
+
+    /// A timeline read at a newer revision than another outdates that one
+    /// as it arrives, without a change from the dashboard.
+    @Test func aTimelineReadAtANewerRevisionOutdatesTheOthers() async throws {
+        let stub = StubPostTimelineLoader(
+            pages: [
+                P.query(F.october): [
+                    .success(try P.page(["O1"])), .success(try P.page(["O0", "O1"], revision: 2)),
+                ],
+                P.query(): [.success(try P.page(Self.ids(12), revision: 2))],
+            ])
+        let model = model(stub)
+        model.start = F.october
+        await model.loadIfNeeded()
+        model.start = nil
+        await model.loadIfNeeded()
+
+        model.start = F.october
+        await model.loadIfNeeded()
+
+        #expect(model.items.map(\.id) == ["O0", "O1"])
+        #expect(await stub.pageRequests == [P.query(F.october), P.query(), P.query(F.october)])
+    }
+
+    /// The loaded pages read again after a next page of another revision
+    /// can themselves come from two revisions; they are read once more.
+    @Test func pagesReadAgainAtMixedRevisionsAreReadOnceMore() async throws {
+        let stub = StubPostTimelineLoader(
+            pages: [
+                P.query(): [
+                    .success(try P.page(Self.ids(12), hasNext: true)),
+                    .success(try P.page(Self.ids(12), hasNext: true, revision: 2)),
+                    .success(try P.page(Self.ids(12), hasNext: true, revision: 3)),
+                ],
+                P.query(page: 2): [
+                    .success(try P.page(["O1"], page: 2, revision: 2)),
+                    .success(try P.page(["O1"], page: 2, revision: 3)),
+                ],
+            ])
+        let model = model(stub)
+        await model.loadIfNeeded()
+
+        await model.loadMore()
+
+        #expect(model.listing?.isMixed == false)
+        #expect(model.listing?.revision == 3)
+        #expect(model.items.map(\.id) == Self.ids(12) + ["O1"])
+        // The first page, the next page, then the loaded pages twice.
+        #expect(
+            await stub.pageRequests == [
+                P.query(), P.query(page: 2), P.query(), P.query(page: 2), P.query(), P.query(page: 2),
+            ])
+    }
+
+    /// While the data keeps changing under the reads, the pages are read
+    /// `maximumReads` times and the last result is shown anyway.
+    @Test func pagesThatKeepChangingAreShownAfterTheLastRead() async throws {
+        let stub = StubPostTimelineLoader(
+            pages: [
+                P.query(): try (1...4).map {
+                    .success(try P.page(Self.ids(12), hasNext: true, revision: $0))
+                },
+                // A fourth read fails rather than waiting for pages that
+                // stop changing.
+                P.query(page: 2): try (2...5).map { .success(try P.page(["O1"], page: 2, revision: $0)) }
+                    + [.failure(.offline)],
+            ])
+        let model = model(stub)
+        await model.loadIfNeeded()
+
+        await model.loadMore()
+
+        #expect(model.listing?.isMixed == true)
+        #expect(model.items.map(\.id) == Self.ids(12) + ["O1"])
+        #expect(model.notice == nil)
+        // The first page, the next page, then the loaded pages
+        // `maximumReads` times.
+        #expect(await stub.pageRequests.count == 2 + 2 * PostTimelineModel.maximumReads)
+    }
+
+    // MARK: - Cancelled reads
+
+    @Test(arguments: ReadCancellation.allCases)
+    func aCancelledReadKeepsThePostsAndIsNoFailure(_ cancellation: ReadCancellation) async throws {
+        let stub = StubPostTimelineLoader(pages: [P.query(): [.success(try P.page(Self.ids(12)))]])
+        let model = model(stub)
+        await model.loadIfNeeded()
+        await stub.fail(P.query(), with: cancellation.error)
+
+        await model.refresh()
+
+        #expect(model.items.map(\.id) == Self.ids(12))
+        #expect(model.failures.isEmpty)
+        #expect(model.notice == nil)
+        #expect(model.isLoading == false)
+    }
+
+    @Test(arguments: ReadCancellation.allCases)
+    func aCancelledNextPageKeepsThePostsAndIsNoFailure(_ cancellation: ReadCancellation) async throws {
+        let stub = StubPostTimelineLoader(
+            pages: [P.query(): [.success(try P.page(Self.ids(12), hasNext: true))]])
+        let model = model(stub)
+        await model.loadIfNeeded()
+        await stub.fail(P.query(page: 2), with: cancellation.error)
+
+        await model.loadMore()
+
+        #expect(model.items.map(\.id) == Self.ids(12))
+        #expect(model.moreFailure == nil)
+        #expect(model.canLoadMore)
+        #expect(model.isLoadingMore == false)
     }
 
     private func model(_ stub: StubPostTimelineLoader) -> PostTimelineModel {

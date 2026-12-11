@@ -60,6 +60,15 @@ struct PostTimelineBlockTests {
             ])
     }
 
+    @Test func repostsByOneHandleWrittenInAnotherCaseGroupAsOneAccount() throws {
+        let blocks = try blocks([
+            P.repost(account: "kano_example", repostedAt: "2026-11-10T14:00:00Z", status: P.status(id: "A")),
+            P.repost(account: "Kano_Example", repostedAt: "2026-11-10T03:00:00Z", status: P.status(id: "B")),
+        ])
+
+        #expect(blocks.map(\.itemIDs) == [["repost-kano_example-A", "repost-Kano_Example-B"]])
+    }
+
     @Test func threadPastMidnightStaysInTheMonthItBegan() throws {
         let blocks = try blocks([
             // 00:30 JST on December 1, answering 23:30 JST on November 30.

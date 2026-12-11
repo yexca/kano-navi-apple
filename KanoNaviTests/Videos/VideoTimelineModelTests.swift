@@ -452,10 +452,9 @@ struct VideoTimelineModelTests {
         await stub.hold(Self.query(), until: gate)
 
         async let reload: Void = model.reloadAfterChange(revision: 2)
-        while await stub.pageRequests.count < 2 {
-            try Task.checkCancellation()
-            await Task.yield()
-        }
+        // A failed wait still opens the gate below, or the read the
+        // `async let` holds would never end.
+        #expect(await Eventually.wait { await stub.pageRequests.count >= 2 })
 
         #expect(model.sections.map(\.id) == ["on-air"])
         await gate.open()
@@ -476,10 +475,9 @@ struct VideoTimelineModelTests {
             cachedFirstPage: try Self.page(Self.ids(12), hasNext: true, isFromCache: true))
 
         async let load: Void = model.loadIfNeeded()
-        while await stub.pageRequests.isEmpty {
-            try Task.checkCancellation()
-            await Task.yield()
-        }
+        // A failed wait still opens the gate below, or the read the
+        // `async let` holds would never end.
+        #expect(await Eventually.wait { await stub.pageRequests.isEmpty == false })
         // As the row at the end of the list does, while the first page is
         // read again.
         let more = Task.immediate { await model.loadMore() }
@@ -514,6 +512,39 @@ struct VideoTimelineModelTests {
         #expect(model.loadedCount == 12)
         #expect(model.finishedMoreReads != before)
         #expect(model.canLoadMore)
+    }
+
+    // MARK: - Cancelled reads
+
+    @Test(arguments: ReadCancellation.allCases)
+    func aCancelledReadKeepsTheVideosAndIsNoFailure(_ cancellation: ReadCancellation) async throws {
+        let stub = StubVideoTimelineLoader(pages: [Self.query(): [.success(try Self.page(Self.ids(12)))]])
+        let model = model(stub)
+        await model.loadIfNeeded()
+        await stub.fail(Self.query(), with: cancellation.error)
+
+        await model.refresh()
+
+        #expect(model.cards.map(\.id) == Self.ids(12))
+        #expect(model.failures.isEmpty)
+        #expect(model.notice == nil)
+        #expect(model.isLoading == false)
+    }
+
+    @Test(arguments: ReadCancellation.allCases)
+    func aCancelledNextPageKeepsTheVideosAndIsNoFailure(_ cancellation: ReadCancellation) async throws {
+        let stub = StubVideoTimelineLoader(
+            pages: [Self.query(): [.success(try Self.page(Self.ids(12), hasNext: true))]])
+        let model = model(stub)
+        await model.loadIfNeeded()
+        await stub.fail(Self.query(page: 2), with: cancellation.error)
+
+        await model.loadMore()
+
+        #expect(model.cards.map(\.id) == Self.ids(12))
+        #expect(model.moreFailure == nil)
+        #expect(model.canLoadMore)
+        #expect(model.isLoadingMore == false)
     }
 
     private func model(_ stub: StubVideoTimelineLoader) -> VideoTimelineModel {

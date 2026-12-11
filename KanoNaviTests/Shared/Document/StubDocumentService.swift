@@ -8,6 +8,9 @@ actor StubDocumentService {
         case document(String)
         case status(Int)
         case offline
+        /// The transport's task is cancelled, which the client reports as
+        /// `APIError.cancelled`.
+        case cancelled
     }
 
     private var replies: [Reply]
@@ -41,6 +44,8 @@ actor StubDocumentService {
             return TransportResponse(data: Data(#"{"error":"not_found"}"#.utf8), statusCode: status)
         case .offline:
             throw URLError(.notConnectedToInternet)
+        case .cancelled:
+            throw CancellationError()
         }
     }
 }
