@@ -29,7 +29,7 @@ to 1024 px, with the Mac's rounded square sizes in the same `AppIcon` set.
 The app runs on iPhone, iPad, and natively on the Mac (not Mac Catalyst and
 not the iPad app on Apple Silicon). All three share every screen; where an API
 exists on one platform only, a small helper in `KanoNavi/Shared/Platform/`
-provides the counterpart so screens carry no platform checks of their own:
+provides the counterpart so screens need no platform checks of their own:
 
 | Helper                                              | iOS / iPadOS                              | macOS                                                        |
 | --------------------------------------------------- | ----------------------------------------- | ------------------------------------------------------------ |
@@ -44,6 +44,10 @@ provides the counterpart so screens carry no platform checks of their own:
 | `Pasteboard.copy(_:)`                               | `UIPasteboard`                            | `NSPasteboard`                                               |
 | `SystemSettingsURL`                                 | App settings and notification settings    | Language & Region, and the app's Notifications settings      |
 | `refreshableScreen(action:)`                        | Pull to refresh and View ▸ Refresh (`⌘R`) | View ▸ Refresh (`⌘R`)                                        |
+
+Platform checks outside these helpers are limited to the files the
+[boundary check](../development/testing.md#boundary-check) lists, each with its
+reason.
 
 ## Windows
 
@@ -64,7 +68,7 @@ On macOS:
   inside that window, and File has no New Window command.
 - View ▸ Refresh (`⌘R`) reads the screen in front again through
   `FocusedValues.screenRefresh`. Schedule adds its own View menu commands (see
-  [Board and timelines](board-and-timelines.md#wide-layout)).
+  [Board and timelines](board-and-timelines/schedule.md#wide-layout)).
 - Sheets close with their Close button or `Esc`. The image viewer is a large
   sheet (see [Media and viewer](media-and-viewer.md#image-viewer)).
 - App menu ▸ Settings… (`⌘,`) opens a Settings window (`SettingsWindow`)

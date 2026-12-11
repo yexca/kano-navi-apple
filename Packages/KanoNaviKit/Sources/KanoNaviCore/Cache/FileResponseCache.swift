@@ -39,24 +39,11 @@ public actor FileResponseCache: ResponseCache {
     public func save(_ response: CachedResponse, key: String) async {
         do {
             try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
-            let data = try Self.encoder().encode(response)
+            let data = try JSONEncoder.kanoNavi().encode(response)
             try data.write(to: fileURL(for: key), options: .atomic)
         } catch {}
     }
     public func remove(key: String) async {
         try? FileManager.default.removeItem(at: fileURL(for: key))
-    }
-
-    /// Writes `fetchedAt` as ISO 8601 with milliseconds, which
-    /// `JSONDecoder.kanoNavi()` reads back, so the fetch time survives a save.
-    private static func encoder() -> JSONEncoder {
-        let encoder = JSONEncoder()
-        encoder.dateEncodingStrategy = .custom { date, encoder in
-            let formatter = ISO8601DateFormatter()
-            formatter.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
-            var container = encoder.singleValueContainer()
-            try container.encode(formatter.string(from: date))
-        }
-        return encoder
     }
 }

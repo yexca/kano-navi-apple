@@ -2,7 +2,7 @@
 
 The **Journey**, **Works**, and **LINE BLOG** archive screens open from the
 **More** tab or as sidebar tabs of their own (see
-[Board and timelines](board-and-timelines.md#more-and-sidebar-tabs)) and load
+[Board and timelines](board-and-timelines/tabs-and-layout.md#more-and-sidebar-tabs)) and load
 whole documents via `DocumentModel` (`KanoNavi/Shared/Document/`).
 
 ## Journey

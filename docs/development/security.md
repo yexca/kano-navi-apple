@@ -14,7 +14,7 @@
   only, every redirect included
   ([Media and viewer](../architecture/media-and-viewer.md#images)).
 - Use HTTPS only and add no App Transport Security (`NSAppTransportSecurity`)
-  exceptions.
+  exceptions; the [boundary check](testing.md#boundary-check) rejects one.
 - External provenance and watch links (`x.com`, `youtube.com`, `bilibili.com`,
   `nicovideo.jp`, `lineblog.me`, official sites) are opened via the system's
   `openURL` only; the app never fetches them in code. An address from the API
@@ -24,7 +24,8 @@
 - Adding a new outbound host requires a stated reason and an entry in
   `Tools/privacy-allowlist.json`.
 - Do not add analytics, tracking, advertising SDKs, or third-party
-  dependencies without an explicit request.
+  dependencies without an explicit request; the boundary check rejects a
+  Swift package dependency.
 
 ## Sandboxing, Secrets, and Signing Material
 

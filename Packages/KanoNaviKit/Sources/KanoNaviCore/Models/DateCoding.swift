@@ -28,9 +28,16 @@ extension JSONDecoder {
 }
 
 extension JSONEncoder {
+    /// Writes dates as ISO 8601 with milliseconds, which `JSONDecoder.kanoNavi()`
+    /// reads back, so a saved date keeps its fraction of a second.
     public static func kanoNavi() -> JSONEncoder {
         let encoder = JSONEncoder()
-        encoder.dateEncodingStrategy = .iso8601
+        encoder.dateEncodingStrategy = .custom { date, encoder in
+            let formatter = ISO8601DateFormatter()
+            formatter.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
+            var container = encoder.singleValueContainer()
+            try container.encode(formatter.string(from: date))
+        }
         return encoder
     }
 }

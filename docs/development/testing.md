@@ -13,17 +13,19 @@ simulator or device.
 
 | Change or task                                       | Command              | Notes                                                             |
 | ---------------------------------------------------- | -------------------- | ----------------------------------------------------------------- |
-| Fast format, doc-link, tool tests, and privacy scan  | `make ci-fast`       | Runs `format-check`, `docs-check`, `test-checks`, `sensitive-check` |
+| Fast format, doc-link, tool tests, privacy, and boundary checks | `make ci-fast` | Runs `format-check`, `docs-check`, `test-checks`, `sensitive-check`, `boundary-check` |
 | Format Swift sources in place                        | `make format`        | Applies `.swift-format` across all Swift targets                  |
 | Lint Swift formatting                                | `make format-check`  | `swift format lint --recursive ...`                               |
 | Verify Markdown relative links                       | `make docs-check`    | Runs `Tools/check-doc-links.py`                                   |
 | Scan for secrets, private paths, and unapproved hosts| `make sensitive-check` | Runs `Tools/check-sensitive.py` against `Tools/privacy-allowlist.json` |
+| Check code boundaries                                | `make boundary-check` | Runs `Tools/check-boundaries.py` against `Tools/boundary-allowlist.json`; see [Boundary check](#boundary-check) |
 | Unit tests for check tools                           | `make test-checks`   | Runs `Tools/test_checks.py`                                       |
 | Shared package unit tests (`KanoNaviCore` & `Components`) | `make test-package` | `swift test --package-path Packages/KanoNaviKit`                 |
 | App, widget, unit, and UI tests on iOS Simulator     | `make test-ios`      | `xcodebuild test -project KanoNavi.xcodeproj -scheme KanoNavi ...` on an iPhone |
 | UI tests on an iPad simulator                        | `make test-ipad`     | `KanoNaviUITests` on an iPad, where the sidebar tests run          |
 | App, widget, and unit tests on macOS                 | `make test-mac`      | `xcodebuild test -project KanoNavi.xcodeproj -scheme KanoNaviMac ...` |
-| Full local validation suite                          | `make check`         | Runs `ci-fast`, `test-package`, `test-ios`, `test-ipad`, and `test-mac` |
+| Build both apps with warnings as errors              | `make build-strict`  | `xcodebuild build` for the iOS Simulator and macOS with `SWIFT_TREAT_WARNINGS_AS_ERRORS=YES` |
+| Full local validation suite                          | `make check`         | Runs `ci-fast`, `test-package`, `build-strict`, `test-ios`, `test-ipad`, and `test-mac` |
 | Release assets                                       | `make release-package` | Runs `Tools/package-release.sh`; see [Release distribution](commit-and-release.md#release-distribution) |
 
 For `Packages/KanoNaviKit` on iOS Simulator specifically, run:
@@ -39,6 +41,40 @@ If a first UI-test launch fails with "Busy / preflight", re-run:
 ```bash
 xcodebuild test-without-building -project KanoNavi.xcodeproj -scheme KanoNavi -destination 'platform=iOS Simulator,name=iPhone 17e' -only-testing:KanoNaviUITests
 ```
+
+## Boundary Check
+
+`Tools/check-boundaries.py` fails when a change crosses a boundary the
+[agent guide](../../AGENTS.md) states:
+
+- `KanoNaviCore` imports a module other than `Foundation`,
+  `FoundationNetworking`, `Observation`, or `Synchronization`, or
+  `KanoNaviComponents` imports `UIKit` or `AppKit`.
+- `@unchecked Sendable`, `nonisolated(unsafe)`, or `@preconcurrency` has no
+  comment on its line or the line above saying why it is safe.
+- A property list, project, xcconfig, or entitlements file holds
+  `NSAppTransportSecurity`.
+- The project holds a remote Swift package, or a `Package.swift` declares a
+  package dependency.
+- A Swift file in `KanoNavi/` or `KanoNaviWidgets/` outside
+  `KanoNavi/Shared/Platform/` has more `#if os(...)`, `#if canImport(...)`, or
+  `#if targetEnvironment(...)` checks than `Tools/boundary-allowlist.json`
+  allows it.
+
+Each allowlist entry names a file, its number of platform checks, and the
+reason. Entries for platform-only system services (the app entry, background
+refresh, the audio session, Lock Screen widget families) stay; entries for
+screen-level checks go away as those views move their differences into
+platform helpers. The check also fails when a file has fewer checks than its
+entry allows, so the entry is lowered or removed in the same change.
+
+## Continuous Integration
+
+The `CI` workflow (`.github/workflows/ci.yml`) runs on every pull request and
+every push to `main`, on GitHub's `xcode-27` runner: `make ci-fast`,
+`make test-package`, and `make build-strict`. Simulator tests do not run
+there; run `make test-ios`, `make test-ipad`, and `make test-mac` locally for
+changes they cover.
 
 ## Test Scope and Layers
 

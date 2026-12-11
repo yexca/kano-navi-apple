@@ -51,9 +51,33 @@ Fix compiler and strict-concurrency warnings at their source. Do not silence
 warnings with `@unchecked Sendable`, `nonisolated(unsafe)`, or `@preconcurrency`
 unless a comment explains why the annotation is invariant-safe.
 
+## Agent Skills
+
+Coding agents load three general Swift skills alongside the repository's
+[agent guides](../../AGENTS.md); where a skill and a guide disagree, the guide
+wins.
+
+| Area                                                   | Skill                   | Invoke                   |
+| ------------------------------------------------------ | ----------------------- | ------------------------ |
+| SwiftUI views, navigation, layout, accessibility, i18n | `swiftui-pro`           | `/swiftui-pro`           |
+| async/await, actors, `Task`, `Sendable`, isolation     | `swift-concurrency-pro` | `/swift-concurrency-pro` |
+| Unit and integration tests                             | `swift-testing-pro`     | `/swift-testing-pro`     |
+
+- When one change spans several areas, load each skill. Pass a focus for a
+  partial review, for example `/swiftui-pro Check for deprecated API` or
+  `/swift-concurrency-pro actor reentrancy`.
+- Claude Code loads skills from `~/.claude/skills/`. Other agents install them
+  with `npx skills add https://github.com/twostraws/<repo> --skill <name>` from
+  [SwiftUI-Agent-Skill](https://github.com/twostraws/SwiftUI-Agent-Skill),
+  [Swift-Concurrency-Agent-Skill](https://github.com/twostraws/Swift-Concurrency-Agent-Skill),
+  and [Swift-Testing-Agent-Skill](https://github.com/twostraws/Swift-Testing-Agent-Skill).
+- SwiftData Pro is not part of this setup; adopt it only if the app adopts
+  SwiftData.
+
 ## Change Workflow
 
-1. Read [AGENTS.md](../../AGENTS.md) and the docs for the area you are changing,
+1. Read [AGENTS.md](../../AGENTS.md), the guide it routes the change to, and the
+   docs that guide names,
    then inspect `git status --short`.
 2. Preserve existing user changes and work within existing target/package
    boundaries.

@@ -1,0 +1,60 @@
+{
+  "version": 1,
+  "platformChecks": [
+    {
+      "file": "KanoNavi/App/AppDelegate.swift",
+      "count": 1,
+      "reason": "The UIApplication delegate exists on iOS only."
+    },
+    {
+      "file": "KanoNavi/App/KanoNaviApp.swift",
+      "count": 8,
+      "reason": "The app entry wires each platform's scenes, delegate, menu commands, and background task."
+    },
+    {
+      "file": "KanoNavi/Notifications/NotificationController.swift",
+      "count": 4,
+      "reason": "UIKit background refresh status and background execution have no macOS counterpart."
+    },
+    {
+      "file": "KanoNavi/Notifications/SystemBackgroundRefreshScheduler.swift",
+      "count": 1,
+      "reason": "BGTaskScheduler on iOS and NSBackgroundActivityScheduler on macOS are separate implementations."
+    },
+    {
+      "file": "KanoNavi/Shared/Media/VideoAudioSession.swift",
+      "count": 3,
+      "reason": "AVAudioSession exists on iOS only."
+    },
+    {
+      "file": "KanoNaviWidgets/UpcomingWidget.swift",
+      "count": 1,
+      "reason": "Lock Screen accessory families exist on iOS only."
+    },
+    {
+      "file": "KanoNavi/More/Settings/SettingsView.swift",
+      "count": 2,
+      "reason": "Screen-level check for the accessibility-size picker; move into a platform helper when this view changes."
+    },
+    {
+      "file": "KanoNavi/Schedule/ScheduleDayDots.swift",
+      "count": 1,
+      "reason": "Screen-level UIFont/NSFont choice; move into a platform helper when this view changes."
+    },
+    {
+      "file": "KanoNavi/Shared/Media/MediaViewer.swift",
+      "count": 3,
+      "reason": "Screen-level Mac page buttons and arrow keys; move into a platform helper when this view changes."
+    },
+    {
+      "file": "KanoNavi/Shared/Media/MediaViewerPageButtons.swift",
+      "count": 1,
+      "reason": "The Mac viewer's page buttons; move under the platform helpers with MediaViewer's checks."
+    },
+    {
+      "file": "KanoNavi/Shared/Media/View+MediaViewer.swift",
+      "count": 1,
+      "reason": "Screen-level full-screen cover versus Mac presentation; move into a platform helper when this view changes."
+    }
+  ]
+}

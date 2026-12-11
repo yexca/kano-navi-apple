@@ -34,7 +34,7 @@ traceability.
 - Format external platform links as logo + name (`YouTube`, `Bilibili`; X's
   logo alone since it is the name), not "Open on …" (the Now profile card's
   round YouTube and Bilibili buttons are the one exception documented in
-  [Board and timelines](../architecture/board-and-timelines.md#now)).
+  [Board and timelines](../architecture/board-and-timelines/now.md#now)).
 - Omit or fold low-frequency explanations (data provenance details, curation
   notes, rights notices) behind an info button.
 - Keep error, saved-copy, and empty states to one short line each with a

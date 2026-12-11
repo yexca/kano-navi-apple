@@ -51,6 +51,8 @@ def check_markdown_links(root: Path = REPOSITORY_ROOT) -> int:
         "README.md",
         "SECURITY.md",
         "AGENTS.md",
+        "KanoNavi/AGENTS.md",
+        "Packages/KanoNaviKit/AGENTS.md",
         "Packages/KanoNaviKit/README.md",
         "Tools/local-backend/README.md",
         *markdown_files(root / "docs", "docs"),

@@ -40,7 +40,7 @@ Where each topic belongs:
 - Release notes and pending unreleased items belong in
   [History](history/index.md). Every other page describes only the current
   application; follow the writing rules in the
-  [repository agent guide](../AGENTS.md#documentation).
+  [documentation agent guide](AGENTS.md).
 - [Config/Base.xcconfig](../Config/Base.xcconfig) owns the default service
   origin; document build configuration overrides in
   [Local development](development/local-dev.md).

@@ -1,12 +1,13 @@
 #!/usr/bin/env python3
-"""Unit tests for Tools/check-doc-links.py and Tools/check-sensitive.py, and the
-build configuration contract they cannot see."""
+"""Unit tests for Tools/check-doc-links.py, Tools/check-sensitive.py, and
+Tools/check-boundaries.py, and the build configuration contract they cannot see."""
 
 from __future__ import annotations
 
 import contextlib
 import importlib.util
 import io
+import json
 import re
 import tempfile
 import unittest
@@ -29,6 +30,7 @@ def load_module(name: str, path: Path):
 
 check_doc_links = load_module("check_doc_links", TOOLS_DIR / "check-doc-links.py")
 check_sensitive = load_module("check_sensitive", TOOLS_DIR / "check-sensitive.py")
+check_boundaries = load_module("check_boundaries", TOOLS_DIR / "check-boundaries.py")
 
 
 class DocLinksTests(unittest.TestCase):
@@ -150,6 +152,126 @@ class SensitiveCheckTests(unittest.TestCase):
         self.assertTrue(check_sensitive.is_sensitive_path(".env.local"))
         self.assertFalse(check_sensitive.is_sensitive_path(".env.example"))
         self.assertFalse(check_sensitive.is_sensitive_path("Config/Base.xcconfig"))
+
+
+def write_files(root: Path, files: dict[str, str]) -> None:
+    for name, contents in files.items():
+        path = root / name
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(contents, encoding="utf-8")
+
+
+def boundary_findings(files: dict[str, str], allowlist: list[dict] | None = None) -> tuple[int, str]:
+    """Runs the boundary check over `files` in a scratch repository and returns
+    its status and error output."""
+    with tempfile.TemporaryDirectory() as tmp:
+        root = Path(tmp)
+        write_files(root, files)
+        write_files(
+            root,
+            {
+                "Tools/boundary-allowlist.json": json.dumps(
+                    {"version": 1, "platformChecks": allowlist or []}
+                )
+            },
+        )
+        stderr = io.StringIO()
+        with contextlib.redirect_stderr(stderr), contextlib.redirect_stdout(io.StringIO()):
+            status = check_boundaries.run_boundary_check(root)
+    return status, stderr.getvalue()
+
+
+CORE = "Packages/KanoNaviKit/Sources/KanoNaviCore/"
+COMPONENTS = "Packages/KanoNaviKit/Sources/KanoNaviComponents/"
+
+
+class BoundaryCheckTests(unittest.TestCase):
+    def test_passes_on_clean_sources(self) -> None:
+        status, errors = boundary_findings(
+            {
+                CORE + "Model.swift": "import Foundation\n#if canImport(FoundationNetworking)\n"
+                "    import FoundationNetworking\n#endif\n",
+                COMPONENTS + "Label.swift": "import KanoNaviCore\nimport SwiftUI\n",
+                "KanoNavi/Shared/Platform/Pasteboard.swift": "#if os(iOS)\n    import UIKit\n#endif\n",
+                "KanoNavi/Now/NowView.swift": "import SwiftUI\n",
+            }
+        )
+        self.assertEqual(status, 0, errors)
+
+    def test_core_stays_foundation_only(self) -> None:
+        status, errors = boundary_findings(
+            {CORE + "View.swift": "import Foundation\n@preconcurrency import SwiftUI\n// ok\n"}
+        )
+        self.assertEqual(status, 1)
+        self.assertIn(CORE + "View.swift:2: KanoNaviCore imports SwiftUI", errors)
+
+    def test_components_import_no_uikit_or_appkit(self) -> None:
+        status, errors = boundary_findings(
+            {COMPONENTS + "Font.swift": "import SwiftUI\n#if os(iOS)\n    import UIKit\n#endif\n"}
+        )
+        self.assertEqual(status, 1)
+        self.assertIn(COMPONENTS + "Font.swift:3: KanoNaviComponents imports UIKit", errors)
+
+    def test_unsafe_escapes_need_a_reason(self) -> None:
+        status, errors = boundary_findings(
+            {
+                "KanoNavi/A.swift": "final class A: @unchecked Sendable {}\n",
+                "KanoNavi/B.swift": "// The lock guards every access.\nfinal class B: @unchecked Sendable {}\n",
+                "KanoNavi/C.swift": "nonisolated(unsafe) var c = 0  // Set once before launch.\n",
+                "KanoNavi/D.swift": "@preconcurrency import AVFoundation\n",
+            }
+        )
+        self.assertEqual(status, 1)
+        self.assertIn("KanoNavi/A.swift:1: @unchecked Sendable without a comment", errors)
+        self.assertIn("KanoNavi/D.swift:1: @preconcurrency without a comment", errors)
+        self.assertNotIn("B.swift", errors)
+        self.assertNotIn("C.swift", errors)
+
+    def test_rejects_ats_exceptions_and_dependencies(self) -> None:
+        status, errors = boundary_findings(
+            {
+                "KanoNavi/Info.plist": "<key>NSAppTransportSecurity</key>\n",
+                "KanoNavi.xcodeproj/project.pbxproj": "/* Begin XCRemoteSwiftPackageReference section */\n",
+                "Packages/KanoNaviKit/Package.swift": 'dependencies: [.package(url: "https://example.com/x")]\n',
+            }
+        )
+        self.assertEqual(status, 1)
+        self.assertIn("KanoNavi/Info.plist:1: App Transport Security exception", errors)
+        self.assertIn("project.pbxproj:1: remote Swift package", errors)
+        self.assertIn("Package.swift:1: package dependency", errors)
+
+    def test_platform_checks_outside_helpers_follow_the_allowlist(self) -> None:
+        screen = "KanoNavi/Now/NowView.swift"
+        two_checks = "#if os(iOS)\n#elseif os(macOS)\n#endif\n"
+        entry = {"file": screen, "count": 2, "reason": "Example."}
+
+        status, errors = boundary_findings({screen: two_checks})
+        self.assertEqual(status, 1)
+        self.assertIn(f"{screen}: 2 platform check(s), 0 allowed", errors)
+
+        status, errors = boundary_findings({screen: two_checks}, [entry])
+        self.assertEqual(status, 0, errors)
+
+        status, errors = boundary_findings({screen: "#if os(iOS)\n#endif\n"}, [entry])
+        self.assertEqual(status, 1)
+        self.assertIn("lower the count", errors)
+
+        status, errors = boundary_findings({screen: "import SwiftUI\n"}, [entry])
+        self.assertEqual(status, 1)
+        self.assertIn("remove the entry", errors)
+
+    def test_allowlist_validates_schema(self) -> None:
+        with self.assertRaises(ValueError):
+            check_boundaries.parse_boundary_allowlist('{"version": 2, "platformChecks": []}')
+        with self.assertRaises(ValueError):
+            check_boundaries.parse_boundary_allowlist(
+                '{"version": 1, "platformChecks": [{"file": "a.swift", "count": 1, "reason": ""}]}'
+            )
+        with self.assertRaises(ValueError):
+            check_boundaries.parse_boundary_allowlist(
+                '{"version": 1, "platformChecks": [{"file": "a.swift", "count": 0, "reason": "x"}]}'
+            )
+
 
 
 def xcconfig_closure(path: Path) -> set[str]:

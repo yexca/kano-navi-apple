@@ -32,23 +32,12 @@ public actor FileNotificationStateStore: NotificationStateStore {
         do {
             let directory = fileURL.deletingLastPathComponent()
             try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
-            let data = try Self.encoder().encode(baseline)
+            let data = try JSONEncoder.kanoNavi().encode(baseline)
             try data.write(to: fileURL, options: .atomic)
         } catch {}
     }
 
     public func clear() async {
         try? FileManager.default.removeItem(at: fileURL)
-    }
-
-    private static func encoder() -> JSONEncoder {
-        let encoder = JSONEncoder()
-        encoder.dateEncodingStrategy = .custom { date, encoder in
-            let formatter = ISO8601DateFormatter()
-            formatter.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
-            var container = encoder.singleValueContainer()
-            try container.encode(formatter.string(from: date))
-        }
-        return encoder
     }
 }

@@ -158,7 +158,7 @@ window the scene opens, so its first frame opens directly on the target tab and
 focus. That router deduplicates the subsequent `onOpenURL` or notification
 delivery once and clears that guard when its scene enters the background. How
 Schedule finds a linked entry is in
-[Entry links](board-and-timelines.md#entry-links).
+[Entry links](board-and-timelines/schedule.md#entry-links).
 
 ## Related Docs
 
