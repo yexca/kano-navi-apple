@@ -23,7 +23,7 @@ final class LaunchTests: XCTestCase {
         let shared = ["Now", "Schedule", "Posts", "Videos"]
         let labels =
             app.showsTabSidebar
-            ? shared + ["Journey", "Works", "LINE BLOG Archive", "Settings", "About"]
+            ? shared + ["Journey", "Works", "LINE BLOG", "Settings", "About"]
             : shared + ["More"]
         for label in labels {
             XCTAssertTrue(app.tabButton(label).exists, label)

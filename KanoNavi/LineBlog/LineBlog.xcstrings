@@ -872,19 +872,19 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "LINE BLOG Archive"
+            "value": "LINE BLOG"
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "LINE BLOG アーカイブ"
+            "value": "LINE BLOG"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "LINE BLOG 存档"
+            "value": "LINE BLOG"
           }
         }
       }

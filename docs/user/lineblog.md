@@ -1,4 +1,4 @@
-# LINE BLOG Archive
+# LINE BLOG
 
 The **LINE BLOG** section (in **More**, or the sidebar) preserves Kano's 2015–2019 blog
 articles recovered from web archives after LINE BLOG closed.

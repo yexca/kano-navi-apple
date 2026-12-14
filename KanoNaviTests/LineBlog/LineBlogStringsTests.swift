@@ -37,9 +37,9 @@ struct LineBlogStringsTests {
     }
 
     @Test func tableResolvesInEachLanguage() {
-        #expect(resolved(.LineBlog.title, "en") == "LINE BLOG Archive")
-        #expect(resolved(.LineBlog.title, "ja") == "LINE BLOG アーカイブ")
-        #expect(resolved(.LineBlog.title, "zh-Hans") == "LINE BLOG 存档")
+        #expect(resolved(.LineBlog.title, "en") == "LINE BLOG")
+        #expect(resolved(.LineBlog.title, "ja") == "LINE BLOG")
+        #expect(resolved(.LineBlog.title, "zh-Hans") == "LINE BLOG")
         #expect(resolved(.LineBlog.machineTranslation, "ja") == "機械翻訳")
         #expect(resolved(.LineBlog.older, "ja") == "前の記事")
         #expect(resolved(.LineBlog.newer, "zh-Hans") == "较新的文章")
