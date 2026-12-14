@@ -17,7 +17,9 @@ On a Mac, and on iPad in a wide window, the entry screen shows shelves
 instead: the newest **Own Releases**, **Featured On** works, and **Uploads**,
 each with its count and **See All**, showing as many covers as the window
 holds, then **On This Day**. There, **Featured On** and **Uploads** are grids,
-and a release or work shows its cover and details beside its tracks.
+a release opens as an album page (its cover and details in a banner, then
+its tracks beside where to listen, then each edition), and a work shows its
+cover and details beside its tracks.
 
 ## Sections
 

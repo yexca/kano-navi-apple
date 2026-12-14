@@ -4,8 +4,7 @@ import SwiftUI
 /// A personal release in full: covers, label and catalog, tracks by disc,
 /// disc photos, each edition, store bonuses and where to listen. Every
 /// image opens the full-screen viewer over all of the release's pictures.
-/// A wide window sets the header and facts beside the rest
-/// (`WorksDetailColumns`).
+/// A wide window lays it out as an album page (`WorksReleaseWideDetail`).
 struct WorksReleaseDetail: View {
     let release: WorksRelease
     let notice: DocumentNotice?
@@ -33,16 +32,8 @@ struct WorksReleaseDetail: View {
                 }
                 .readableContentWidth()
             case .shelves:
-                WorksDetailColumns {
-                    WorksNoticeSection(notice: notice, reload: reload)
-                } summary: {
-                    WorksReleaseHeader(release: release, open: open)
-                    ForEach(facts) { fact in
-                        WorksFactRow(fact: fact)
-                    }
-                } record: {
-                    WorksReleaseRecordSections(release: release, open: open)
-                }
+                WorksReleaseWideDetail(
+                    release: release, facts: facts, notice: notice, reload: reload, open: open)
             }
         }
         .refreshableScreen {

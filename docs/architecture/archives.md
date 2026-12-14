@@ -94,9 +94,16 @@ titles.
   cards like **Own Releases** for participation works, and tiles holding the
   full upload row (newer uploads included) for uploads, under the same pinned
   filter and search.
-- **Release and work details:** The covers, title, marks, facts, and a work's
-  source link sit in a leading column that scrolls on its own, beside a list
-  of the tracks, disc photos, editions, bonuses, and stores. A window too
+- **Release detail:** An album page (`WorksReleaseWideDetail`): a banner
+  with the cover large on a blurred wash of it, beside the format, title,
+  unit, date and track count, label and catalog number, and the other
+  covers; then the tracks on a card beside a column of store buttons
+  (**Where to Listen**), disc photos, and store bonuses, which moves below
+  the tracks when the window cannot give the tracks 400 pt beside it; then a
+  card for each edition.
+- **Work detail:** The cover, title, marks, facts, and source link sit in a
+  leading column that scrolls on its own, beside a list of the tracks
+  (`WorksDetailColumns`). A window too
   narrow to give that list 420 pt beside the column (a Mac window near its
   smallest, a portrait iPad mini) shows the single list instead.
 

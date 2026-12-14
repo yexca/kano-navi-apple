@@ -32,8 +32,13 @@ window instead of a phone-width column.
 
 - On a Mac and in a wide iPad window, Works opens on shelves of the newest
   own releases, featured works, and uploads, each with **See All**;
-  **Featured On** and **Uploads** are grids, and a release or work shows its
-  cover and details beside its tracks.
+  **Featured On** and **Uploads** are grids, and a work shows its cover and
+  details beside its tracks.
+- On a Mac or a wide iPad window, a release opens as an album page: its
+  cover large in a banner tinted by it, with the format, title, date, label
+  and catalog number; then its tracks beside **Where to Listen** as a grid
+  of buttons, the disc photos and the store bonuses; then a card for each
+  edition.
 - On a Mac, the About Works and About This Archive sheets show their text
   instead of only a title.
 
