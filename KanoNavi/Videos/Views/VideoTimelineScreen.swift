@@ -2,8 +2,9 @@ import KanoNaviCore
 import SwiftUI
 
 /// The video timeline: a feed of every dated video newest first by Japan
-/// month, paged as it scrolls, narrowed by the filter menus and started at a
-/// month chosen in the month picker. The navigation subtitle names the section
+/// month (in a wide window, a grid that spans it), paged as it scrolls,
+/// narrowed by the filter menus and started at a month chosen in the month
+/// picker. The navigation subtitle names the section
 /// at the top, On Air or a month, abbreviated at accessibility text sizes. A
 /// failed read keeps the videos on screen and says so.
 struct VideoTimelineScreen: View {
@@ -19,6 +20,7 @@ struct VideoTimelineScreen: View {
 
     @Environment(\.locale) private var locale
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    @Environment(\.screenLayout) private var layout
 
     init(client: APIClient, revision: Int?) {
         // Reads the cached newest page at once, so the timeline is on the
@@ -32,17 +34,21 @@ struct VideoTimelineScreen: View {
     }
 
     var body: some View {
+        let metrics = VideoTimelineMetrics.forLayout(layout)
         ScrollView {
-            LazyVStack(alignment: .leading, spacing: 0) {
+            VideoTimelineStack(metrics: metrics) {
                 if let notice = model.notice {
-                    VideoTimelineStatusNotice(notice: notice, retry: retry)
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                        .padding()
+                    Section {
+                    } header: {
+                        VideoTimelineStatusNotice(notice: notice, retry: retry)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                            .padding(.horizontal, metrics.itemInset)
+                            .padding(.vertical)
+                    }
                 }
 
-                VideoTimelineItems(model: model)
+                VideoTimelineItems(model: model, metrics: metrics)
             }
-            .scrollTargetLayout()
         }
         .scrollPosition($position, anchor: .top)
         // A scroll to the top, such as a tap on the tab, does not update the
@@ -55,7 +61,8 @@ struct VideoTimelineScreen: View {
                 position = ScrollPosition(idType: TimelineSlot.self)
             }
         }
-        .readableContentWidth()
+        // The feed keeps a readable column; the grid spans the window.
+        .readableContentWidth(isEnabled: metrics.isGrid == false)
         // Reports only when a video comes on or goes off screen, and sets
         // the state only when the top section changes. The feed runs under
         // the navigation bar, so a video counts while 30% of it shows: about

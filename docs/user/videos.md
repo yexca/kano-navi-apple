@@ -9,6 +9,8 @@ Each card displays a 16:9 cover with status or duration overlays (**Live**,
 **Started**, **Upcoming**, **Premiere**, **Cancelled**, **Shorts**, or
 members/private/removed availability), a platform mark, the title in your
 chosen content language, and a line with the form, tag, and Japan date or time.
+On iPhone the cards run one per row; on a Mac or a wide iPad window they fill
+the window in a grid that adds columns as the window widens.
 
 Tapping a video opens its watch page (prioritizing the selected platform when a
 platform filter is active). Long-pressing or opening the context menu previews

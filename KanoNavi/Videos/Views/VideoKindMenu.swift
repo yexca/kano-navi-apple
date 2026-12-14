@@ -32,8 +32,11 @@ struct VideoKindMenu: View {
                 Text(.Videos.kind)
             } icon: {
                 Image(systemName: ArchiveFilterMenu.symbol(isFiltered: selection != nil))
+                    // The Mac toolbar names the item after its icon.
+                    .accessibilityLabel(Text(.Videos.kind))
             }
         }
+        .help(Text(.Videos.kind))
         .accessibilityValue(Text(selection?.label ?? .Archive.all))
         .accessibilityIdentifier("videos.kind")
     }

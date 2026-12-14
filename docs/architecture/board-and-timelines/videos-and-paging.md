@@ -9,11 +9,18 @@ Reverse-chronological timeline of dated videos from `/api/videos` (`until`
 cursor, 50 videos per page), led on the newest view by an **On Air** section
 for `live` / `started` items ahead of scheduled reservations:
 
-- **Cards:** Plain list (16 pt spacing), 16:9 cover (12 pt corners, requesting
-  the matching width copy) with lower-trailing status or duration,
-  lower-leading `Shorts` badge, upper-leading availability mark, platform
-  circle, semibold title in content language (with translate glyph when
-  translated), and secondary metadata line. Context menu previews the cover
+- **Layout:** On iPhone and in compact iPad windows, a feed of one card per
+  row (16 pt spacing) in the readable column. In wide windows (Mac, iPad at
+  regular width) an adaptive grid spans the window: a column for every 240 pt
+  (scaling with text size), 16 pt between columns, 24 pt between rows, 20 pt
+  window margins, and month headers, notices, and the next-page row across all
+  columns. The same card fills a grid cell, so the cover requests a smaller
+  copy there.
+- **Cards:** 16:9 cover (12 pt corners, requesting the matching width copy)
+  with lower-trailing status or duration, lower-leading `Shorts` badge,
+  upper-leading availability mark, platform circle, semibold title in content
+  language (with translate glyph when translated), and secondary metadata
+  line. Context menu previews the cover
   and lists alternate platforms, translation toggle, Copy Link, and Share;
   VoiceOver consolidates each card with custom actions.
 - **Filters:** Leading **Kind** (`All`, `Streams`, `Videos`, `Shorts`) and

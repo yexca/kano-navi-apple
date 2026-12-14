@@ -32,13 +32,19 @@ struct VideoPlatformMenu: View {
             Label {
                 Text(.Videos.platform)
             } icon: {
-                if let selection {
-                    selection.logo.image
-                } else {
-                    Image(systemName: ArchiveFilterMenu.allSymbol)
+                Group {
+                    if let selection {
+                        selection.logo.image
+                    } else {
+                        Image(systemName: ArchiveFilterMenu.allSymbol)
+                    }
                 }
+                // The Mac toolbar names the item after its icon, which
+                // would read "Grid View" for the All symbol.
+                .accessibilityLabel(Text(.Videos.platform))
             }
         }
+        .help(Text(.Videos.platform))
         .accessibilityValue(Text(selection?.name ?? .Archive.all))
         .accessibilityIdentifier("videos.platform")
     }
