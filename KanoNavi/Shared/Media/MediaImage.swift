@@ -65,7 +65,7 @@ struct MediaImage: View {
     var body: some View {
         box
             .overlay {
-                MediaImagePicture(image: phase.image, mode: mode, anchor: anchor)
+                MediaImagePicture(image: picture, mode: mode, anchor: anchor)
                     .accessibilityElement(children: .ignore)
                     .accessibilityLabel(label ?? Text(verbatim: ""))
                     .accessibilityValue(statusText)
@@ -107,10 +107,22 @@ struct MediaImage: View {
         if let known = source.aspectRatio {
             return known
         }
-        if let image = phase.image, image.height > 0 {
+        if let image = picture, image.height > 0 {
             return CGFloat(image.width) / CGFloat(image.height)
         }
         return Self.placeholderAspectRatio
+    }
+
+    /// The image drawn: the loaded one, or while loading a smaller copy
+    /// already in memory, such as the thumbnail a viewer page opens from.
+    /// Reading the copy here rather than after layout draws it, and gives the
+    /// box its shape, in the very first frame.
+    private var picture: CGImage? {
+        if let image = phase.image {
+            return image
+        }
+        guard case .loading = phase else { return nil }
+        return loader.memory.largestImage(of: source.url)
     }
 
     /// The load for the size on screen, or `nil` before layout.
@@ -130,15 +142,18 @@ struct MediaImage: View {
     /// Shows the image for the size on screen at once when it is cached, so
     /// it is drawn in the same frame as its box: from memory always, and
     /// decoded from the disk cache when the screen asks for that and nothing
-    /// is drawn yet.
+    /// is drawn yet. Without it, a smaller copy already in memory, such as
+    /// the thumbnail a viewer page opens from, stands in until the load
+    /// brings the right size, so the box never shows its placeholder first.
     private func showCachedImage() {
-        guard let request,
-            let image = loader.cachedImage(
-                for: request, decodingFromDisk: decodesCachedFilesAtOnce && phase.image == nil)
-        else {
-            return
+        guard let request else { return }
+        if let image = loader.cachedImage(
+            for: request, decodingFromDisk: decodesCachedFilesAtOnce && phase.image == nil)
+        {
+            phase = .loaded(image)
+        } else if phase.image == nil, let smaller = loader.memory.largestImage(of: source.url) {
+            phase = .loaded(smaller)
         }
-        phase = .loaded(image)
     }
 
     private func load() async {

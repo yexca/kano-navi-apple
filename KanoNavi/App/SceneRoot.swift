@@ -14,5 +14,6 @@ struct SceneRoot: View {
     var body: some View {
         RootView()
             .environment(router)
+            .mediaViewerHost()
     }
 }

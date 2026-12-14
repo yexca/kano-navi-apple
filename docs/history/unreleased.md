@@ -43,3 +43,15 @@ window instead of a phone-width column.
   instead of only a title.
 
 </details>
+
+<details>
+<summary><strong>Platform and Build</strong></summary>
+
+- The image viewer opens on the picture tapped, without first showing
+  another picture or a blank frame.
+- On a Mac, the image viewer is a lightbox over the whole window: the
+  picture clear of its buttons, a filmstrip of the pictures to turn to any
+  of them, and the caption beside the picture in a wide window. A click
+  around the picture, `Esc` or Close in the top right corner closes it.
+
+</details>

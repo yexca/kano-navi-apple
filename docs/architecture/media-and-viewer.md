@@ -41,8 +41,12 @@ sent ([API and caching](api-and-caching.md#api-contract)).
   A view already showing an image waits 150 ms before loading it at a new
   size, so a window being resized fetches and decodes only the size it stops
   at; first loads, new sources, and **Try Again** start at once.
-- **First-frame rendering.** When a view resolves its size, it checks the memory
-  cache synchronously on the main actor to draw hits in the same frame. Launch
+- **First-frame rendering.** While loading, a view draws the largest copy of
+  the same file in memory (such as the thumbnail a viewer page opens from)
+  from its first frame, and takes that copy's shape when the source has no
+  size, so neither a placeholder nor a 3:2 box shows first. When it resolves
+  its size, it checks the memory cache synchronously on the main actor to draw
+  a hit at that size in the same frame. Launch
   screens (Now, Posts, Videos) set `\.mediaImageDecodesCachedFilesAtOnce` to
   decode disk-cached files synchronously; archive screens (Journey, Works, LINE
   BLOG) do not, fading in newly loaded images over a sized placeholder.
@@ -60,16 +64,40 @@ sent ([API and caching](api-and-caching.md#api-contract)).
 
 ## Image Viewer
 
-`mediaViewer(item:in:video:source:label:caption:)` presents `MediaViewer` full
-screen (or as a large 1000 × 720 sheet on macOS) over a list of images, opening
-at the selected item.
+`mediaViewer(item:in:video:source:label:caption:)` presents `MediaViewer` over
+a list of images, opening at the selected item: as a full-screen cover on
+iOS/iPadOS, and on macOS as a lightbox over the whole window
+(`mediaViewerPresentation(item:content:)` in `Shared/Platform/`). Each Mac
+window's root holds a `MediaViewerHost` (`mediaViewerHost()`) that draws the
+presenting screen's viewer over the sidebar and content on a dark, blurred
+backdrop, under the window toolbar, hides the content behind it from
+VoiceOver, and fades in and out; closing it clears the screen's `item`
+(`\.mediaViewerClose`). The toolbar stays in place, so the window's content
+keeps its layout under the fading viewer.
+
+- **Opening position.** The pages are hidden until they have been scrolled to
+  the opening picture, and are scrolled to the current picture again whenever
+  their width changes, since a paging scroll view keeps its offset in points:
+  without this, a cover or lightbox laying out at more than one width showed
+  another picture first. The viewer reads its own size during layout
+  (`GeometryReader`) to decide whether the caption sits beside the picture,
+  so its first frame already has its final layout.
+- **Lightbox (macOS).** The picture is inset clear of the bars: the counter at
+  the top left and Close in the window's top right corner, clear of the
+  window's own buttons, Previous/Next buttons at the sides, and with more than one
+  picture a filmstrip of thumbnails below (`MediaViewerFilmstrip`) that keeps
+  the current one in view and turns to any of them. A window at least 860 pt
+  wide shows the caption in a 300 pt column beside the picture
+  (`MediaViewerCaptionPanel`); a narrower one keeps it at the bottom.
 
 - **Gestures and controls.** Swiping sideways changes pages; pinch or double
-  tap/click zooms, and dragging pans while zoomed without paging or dismissing.
-  Close button, downward drag (iOS/iPadOS), `Esc` (macOS), and the VoiceOver
-  escape gesture dismiss the viewer. Tapping toggles chrome visibility (bars
-  remain visible under VoiceOver). On macOS, trackpad swipes, Left/Right Arrow
-  keys, and Previous/Next chrome buttons turn pages.
+  tap/click on the picture zooms, and dragging pans while zoomed without
+  paging or dismissing. Close button, downward drag (iOS/iPadOS), `Esc` or a
+  click around the picture (macOS), and the VoiceOver escape gesture dismiss
+  the viewer. Tapping the picture, or around it on iOS/iPadOS, toggles chrome
+  visibility (bars remain visible under VoiceOver). Double tap is on the
+  picture alone, so a click around it closes at once. On macOS, trackpad swipes, Left/Right Arrow
+  keys, Previous/Next chrome buttons, and the filmstrip turn pages.
 - **Progressive loading.** Each page requests the `w` variant matching the
   viewer's screen width while displaying any smaller in-memory copy (such as the
   list thumbnail) as an immediate placeholder. That copy stays when the larger

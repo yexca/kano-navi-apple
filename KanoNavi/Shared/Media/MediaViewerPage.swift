@@ -1,8 +1,8 @@
 import SwiftUI
 
 /// One picture of the viewer, fitted to the page: pinch or double tap to
-/// zoom, drag to move it while zoomed, tap to show or hide the viewer's
-/// bars.
+/// zoom, drag to move it while zoomed. A tap on the picture calls `tap`,
+/// and one on the page around it `tapAround`.
 struct MediaViewerPage: View {
     let source: MediaImageSource
     let label: Text
@@ -10,12 +10,17 @@ struct MediaViewerPage: View {
     /// stops turning pages and closing on a drag.
     @Binding var isZoomed: Bool
     let tap: () -> Void
+    let tapAround: () -> Void
 
     @State private var zoom = MediaViewerZoom()
     @State private var pinchStart: MediaViewerZoom?
     @State private var panStart: MediaViewerZoom?
     @State private var contentSize = CGSize.zero
     @State private var containerSize = CGSize.zero
+
+    /// The page's coordinate space, which a double tap on the picture is
+    /// measured in.
+    private static let space = "MediaViewerPage"
 
     var body: some View {
         MediaImage(source, label: label)
@@ -24,17 +29,27 @@ struct MediaViewerPage: View {
             } action: { size in
                 contentSize = size
             }
+            // On the picture alone, so a tap around it is not held back
+            // waiting to see whether a second tap follows.
+            .contentShape(.rect)
+            .onTapGesture(count: 2, coordinateSpace: .named(Self.space), perform: doubleTap)
             .scaleEffect(zoom.scale)
             .offset(zoom.offset)
             .frame(maxWidth: .infinity, maxHeight: .infinity)
             .contentShape(.rect)
+            .coordinateSpace(.named(Self.space))
             .onGeometryChange(for: CGSize.self) { proxy in
                 proxy.size
             } action: { size in
                 containerSize = size
             }
-            .onTapGesture(count: 2, coordinateSpace: .local, perform: doubleTap)
-            .onTapGesture(perform: tap)
+            .onTapGesture(coordinateSpace: .local) { location in
+                if pictureFrame.contains(location) {
+                    tap()
+                } else {
+                    tapAround()
+                }
+            }
             .gesture(pinch)
             .simultaneousGesture(pan, isEnabled: zoom.isZoomed)
             .onChange(of: zoom.isZoomed || pinchStart != nil) { _, zoomed in
@@ -88,6 +103,15 @@ struct MediaViewerPage: View {
         withAnimation(.snappy(duration: 0.3)) {
             zoom = target.settled(content: contentSize, container: containerSize)
         }
+    }
+
+    /// Where the picture is drawn on the page, zoomed and moved.
+    private var pictureFrame: CGRect {
+        let width = contentSize.width * zoom.scale
+        let height = contentSize.height * zoom.scale
+        return CGRect(
+            x: (containerSize.width - width) / 2 + zoom.offset.width,
+            y: (containerSize.height - height) / 2 + zoom.offset.height, width: width, height: height)
     }
 
     /// A point of the page measured from the page's center.

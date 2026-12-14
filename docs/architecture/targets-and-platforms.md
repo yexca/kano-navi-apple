@@ -69,8 +69,10 @@ On macOS:
 - View ▸ Refresh (`⌘R`) reads the screen in front again through
   `FocusedValues.screenRefresh`. Schedule adds its own View menu commands (see
   [Board and timelines](board-and-timelines/schedule.md#wide-layout)).
-- Sheets close with their Close button or `Esc`. The image viewer is a large
-  sheet (see [Media and viewer](media-and-viewer.md#image-viewer)).
+- Sheets close with their Close button or `Esc`. The image viewer is a
+  lightbox over the whole window that also closes with `Esc` or a click
+  around the picture (see
+  [Media and viewer](media-and-viewer.md#image-viewer)).
 - App menu ▸ Settings… (`⌘,`) opens a Settings window (`SettingsWindow`)
   with a **General** pane (the language settings) and a **Notifications**
   pane. The notification settings link opens it on **Notifications**.

@@ -8,6 +8,8 @@ import SwiftUI
 /// The viewer hears only when a pull starts and ends, through `isActive`.
 struct MediaViewerDismissGesture: ViewModifier {
     let isEnabled: Bool
+    /// Whether the pages draw the black backdrop; a lightbox draws its own.
+    var drawsBackdrop = true
     /// Whether the viewer is being pulled down, for hiding its bars and
     /// holding its pages still.
     @Binding var isActive: Bool
@@ -20,9 +22,11 @@ struct MediaViewerDismissGesture: ViewModifier {
             .offset(y: drag.translation)
             .simultaneousGesture(gesture, isEnabled: isEnabled)
             .background {
-                Color.black
-                    .opacity(1 - 0.6 * drag.progress)
-                    .ignoresSafeArea()
+                if drawsBackdrop {
+                    Color.black
+                        .opacity(1 - 0.6 * drag.progress)
+                        .ignoresSafeArea()
+                }
             }
     }
 

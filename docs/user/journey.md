@@ -19,8 +19,9 @@ its count):
 
 ## Image Viewer
 
-Tapping any image opens the full-screen image viewer (or a large sheet on Mac)
-with pinch/double-tap zoom, swipe paging, title, date, creator and publisher
+Tapping any image opens the full-screen image viewer (on Mac, a lightbox over
+the window with a filmstrip of the pictures and the caption beside them, which
+a click outside the picture or `Esc` closes) with pinch/double-tap zoom, swipe paging, title, date, creator and publisher
 credits, source links, and a **Details** sheet for provenance notes.
 
 ## Related Docs
