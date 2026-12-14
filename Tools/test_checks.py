@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Unit tests for Tools/check-doc-links.py, Tools/check-sensitive.py,
-Tools/check-boundaries.py, and Tools/release-version.py, and the build
-configuration contract they cannot see."""
+Tools/check-boundaries.py, Tools/release-version.py, and Tools/ci-plan.py,
+and the build configuration contract they cannot see."""
 
 from __future__ import annotations
 
@@ -33,6 +33,7 @@ check_doc_links = load_module("check_doc_links", TOOLS_DIR / "check-doc-links.py
 check_sensitive = load_module("check_sensitive", TOOLS_DIR / "check-sensitive.py")
 check_boundaries = load_module("check_boundaries", TOOLS_DIR / "check-boundaries.py")
 release_version = load_module("release_version", TOOLS_DIR / "release-version.py")
+ci_plan = load_module("ci_plan", TOOLS_DIR / "ci-plan.py")
 
 
 class DocLinksTests(unittest.TestCase):
@@ -341,6 +342,28 @@ class ReleaseVersionTests(unittest.TestCase):
             release_version.release_version(self.PROJECT + "\t\t\t\tMARKETING_VERSION = 1.2.4;\n")
         with self.assertRaisesRegex(ValueError, "no MARKETING_VERSION"):
             release_version.release_version("\t\t\t\tCURRENT_PROJECT_VERSION = 3;\n")
+
+
+class CIPlanTests(unittest.TestCase):
+    def test_a_documentation_only_pull_request_skips_the_apple_jobs(self) -> None:
+        paths = ["docs/development/testing.md", "docs/assets/screen.png", "README.md", "KanoNavi/AGENTS.md"]
+        self.assertFalse(ci_plan.needs_apple_jobs("pull_request", paths))
+
+    def test_a_pull_request_with_any_other_change_runs_them(self) -> None:
+        for path in (
+            "KanoNavi/App/AppSession.swift",
+            "Makefile",
+            ".github/workflows/ci.yml",
+            "KanoNavi/Resources/Notes.md",
+            "Packages/KanoNaviKit/Sources/KanoNaviCore/README.md",
+        ):
+            with self.subTest(path=path):
+                self.assertTrue(ci_plan.needs_apple_jobs("pull_request", ["docs/index.md", path]))
+
+    def test_full_tier_and_unknown_changes_run_them(self) -> None:
+        self.assertTrue(ci_plan.needs_apple_jobs("push", ["docs/index.md"]))
+        self.assertTrue(ci_plan.needs_apple_jobs("workflow_dispatch", ["docs/index.md"]))
+        self.assertTrue(ci_plan.needs_apple_jobs("pull_request", []))
 
 
 if __name__ == "__main__":

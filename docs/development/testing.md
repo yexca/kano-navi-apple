@@ -23,10 +23,12 @@ simulator or device.
 | Lint the GitHub Actions workflows                    | `make actionlint`    | Runs the pinned `actionlint` release with Go; `.github/actionlint.yaml` names the runner labels it does not know |
 | Shared package unit tests (`KanoNaviCore` & `Components`) | `make test-package` | `swift test --package-path Packages/KanoNaviKit` in the [test time zone](#test-time-zone) |
 | App, widget, unit, and UI tests on iOS Simulator     | `make test-ios`      | `xcodebuild test -project KanoNavi.xcodeproj -scheme KanoNavi ...` on an iPhone |
-| App and widget unit tests on iOS Simulator           | `make test-ios-unit` | `KanoNaviTests` and `KanoNaviWidgetsTests` on an iPhone, without the UI tests; CI runs it |
+| App and widget unit tests on iOS Simulator           | `make test-ios-unit` | `KanoNaviTests` and `KanoNaviWidgetsTests` on an iPhone, without the UI tests |
 | UI tests on an iPad simulator                        | `make test-ipad`     | `KanoNaviUITests` on an iPad, where the sidebar tests run          |
 | App, widget, and unit tests on macOS                 | `make test-mac`      | `xcodebuild test -project KanoNavi.xcodeproj -scheme KanoNaviMac ...` |
-| Build both apps and their tests with warnings as errors | `make build-strict` | `xcodebuild build-for-testing` for the iOS Simulator and macOS with `SWIFT_TREAT_WARNINGS_AS_ERRORS=YES` |
+| Build both apps and their tests with warnings as errors | `make build-strict` | Runs `build-strict-ios` and `build-strict-mac`: `xcodebuild build-for-testing` for the iOS Simulator and macOS with `SWIFT_TREAT_WARNINGS_AS_ERRORS=YES`, and the macOS app for every Mac architecture |
+| Build the iOS app and its tests once, then run its unit tests | `make ci-ios` | What CI runs for iOS: `build-for-testing` with warnings as errors for `IOS_DESTINATION`, then `test-without-building` of the unit tests one at a time; see [Continuous integration](#continuous-integration) |
+| Run the macOS tests that `build-strict-mac` built    | `make ci-mac-test`   | `xcodebuild test-without-building` with the `KanoNaviMac` scheme   |
 | Full local validation suite                          | `make check`         | Runs `ci-fast`, `test-package`, `build-strict`, `test-ios`, `test-ipad`, and `test-mac` |
 | Release assets                                       | `make release-package` | Runs `Tools/package-release.sh`; see [Release distribution](commit-and-release.md#release-distribution) |
 
@@ -86,19 +88,33 @@ the app it launches does not.
 
 ## Continuous Integration
 
-The `CI` workflow (`.github/workflows/ci.yml`) runs on GitHub's `xcode-27`
-runner in one of two tiers:
+The `CI` workflow (`.github/workflows/ci.yml`) runs its jobs in parallel, the
+Apple ones on GitHub's `xcode-27` runner:
 
-- The **PR tier** runs on every pull request: `make ci-fast`,
-  `make test-package`, `make build-strict`, and `make test-ios-unit` on an
-  available iPhone simulator of the newest iOS runtime, which the workflow
-  picks and passes as `IOS_DESTINATION`. A new push to the pull request
+- **Plan** (Ubuntu) runs `Tools/ci-plan.py`, which skips the iOS and macOS
+  jobs for a pull request that changes only documentation: files under
+  `docs/`, and Markdown files outside the folders the apps, their tests, and
+  the package build from, `AGENTS.md` guides included.
+- **Checks and package tests** runs `make ci-fast` and `make test-package`.
+- **iOS build and tests** picks an available iPhone simulator of the newest
+  iOS runtime, starts booting it, and runs `make ci-ios` with it as
+  `IOS_DESTINATION`. The target builds each test target once, for that
+  simulator, and runs the unit tests one at a time, since parallel testing
+  would first clone and boot another simulator, which takes longer than the
+  tests.
+- **macOS build and tests** runs `make build-strict-mac`, and in the full
+  tier `make ci-mac-test`, which tests that build.
+- **Gate** fails unless every job the plan asked for succeeded.
+
+It runs in one of two tiers:
+
+- The **PR tier** runs on every pull request. A new push to the pull request
   cancels its running validation.
 - The **full tier** runs on every push to `main`, and on any branch or tag
-  started from the Actions page: the PR tier plus `make test-mac`. Every
-  full-tier run finishes, so each commit on `main` keeps a concluded result,
-  which a [release](commit-and-release.md#publishing-a-release) of that
-  commit requires.
+  started from the Actions page. It runs every job, the macOS tests included.
+  Every full-tier run finishes, so each commit on `main` keeps a concluded
+  result, which a [release](commit-and-release.md#publishing-a-release) of
+  that commit requires.
 
 The UI tests run in neither tier; run `make test-ios` and `make test-ipad`
 locally for changes they cover.

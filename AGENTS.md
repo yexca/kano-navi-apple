@@ -75,9 +75,10 @@ The `Makefile` is canonical; run the smallest sufficient target.
   use destructive reset or checkout commands.
 - Read schemes and destinations from `xcodebuild -list`; never guess them.
   Format with `make format`.
-- CI runs `make ci-fast test-package build-strict test-ios-unit` on every pull
-  request, and adds `make test-mac` on every push to `main`; a release needs
-  that run to pass
+- CI runs `make ci-fast test-package`, `make ci-ios`, and
+  `make build-strict-mac` on every pull request, skipping the last two for
+  documentation alone, and adds `make ci-mac-test` on every push to `main`; a
+  release needs that run to pass
   ([CI](docs/development/testing.md#continuous-integration)). Tests run in a non-Japan
   [time zone](docs/development/testing.md#test-time-zone). Fix warnings at
   their source. Do not relax a check, its allowlist, or the workflow to get a

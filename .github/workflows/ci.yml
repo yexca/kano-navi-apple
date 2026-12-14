@@ -1,7 +1,9 @@
-# Validates a commit in one of two tiers. Every pull request runs the PR tier:
-# the fast checks, the package tests, a warnings-as-errors build of the apps
-# and their tests, and the app and widget unit tests. Every push to main, and
-# any branch or tag on request from the Actions page, runs the full tier, which
+# Validates a commit in one of two tiers, as parallel jobs that the Gate job
+# sums up. Every pull request runs the PR tier: the fast checks and package
+# tests, a warnings-as-errors build of each app and its tests, and the app and
+# widget unit tests on iOS; a pull request that changes only documentation
+# skips the iOS and macOS jobs. Every push to main, and any branch or tag on
+# request from the Actions page, runs the full tier, which runs every job and
 # adds the macOS tests; a release requires a successful full-tier run of its
 # commit. See docs/development/testing.md#continuous-integration.
 name: CI
@@ -22,10 +24,32 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
-  check:
-    name: Checks, strict build, and tests
+  plan:
+    name: Plan
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    outputs:
+      apple: ${{ steps.plan.outputs.apple }}
+    steps:
+      # Full history, so the pull request can be compared with its base.
+      - name: Check out
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Decide which jobs run
+        id: plan
+        env:
+          CI_BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        run: python3 Tools/ci-plan.py
+
+  checks:
+    name: Checks and package tests
     runs-on: xcode-27
-    timeout-minutes: 75
+    timeout-minutes: 20
     permissions:
       contents: read
     steps:
@@ -53,12 +77,29 @@ jobs:
       - name: Run package tests
         run: make test-package
 
-      - name: Build the apps and their tests with warnings as errors
-        run: make build-strict
+  ios:
+    name: iOS build and tests
+    needs: plan
+    if: needs.plan.outputs.apple == 'true'
+    runs-on: xcode-27
+    timeout-minutes: 45
+    permissions:
+      contents: read
+    steps:
+      - name: Check out
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Select Xcode
+        run: |
+          sudo xcode-select --switch /Applications/Xcode_27.0.app
+          xcodebuild -version
 
       # The runner's simulators change with its image, so the step takes an
-      # available iPhone on the newest iOS runtime instead of naming one.
-      - name: Pick an iPhone simulator
+      # available iPhone on the newest iOS runtime instead of naming one, and
+      # starts booting it so the boot overlaps the build.
+      - name: Pick an iPhone simulator and start booting it
         shell: python3 -I {0}
         run: |
           import json, os, re, subprocess, sys
@@ -83,10 +124,70 @@ jobs:
           print(f"{phone['name']} ({runtime}): {phone['udid']}")
           with open(os.environ["GITHUB_ENV"], "a") as env:
               env.write(f"IOS_DESTINATION=platform=iOS Simulator,id={phone['udid']}\n")
+          subprocess.Popen(
+              ["xcrun", "simctl", "boot", phone["udid"]],
+              stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True)
 
-      - name: Run the app and widget unit tests
-        run: make test-ios-unit IOS_DESTINATION="$IOS_DESTINATION"
+      - name: Build with warnings as errors and run the app and widget unit tests
+        run: make ci-ios IOS_DESTINATION="$IOS_DESTINATION"
+
+  macos:
+    name: macOS build and tests
+    needs: plan
+    if: needs.plan.outputs.apple == 'true'
+    runs-on: xcode-27
+    timeout-minutes: 45
+    permissions:
+      contents: read
+    steps:
+      - name: Check out
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Select Xcode
+        run: |
+          sudo xcode-select --switch /Applications/Xcode_27.0.app
+          xcodebuild -version
+
+      - name: Build the app and its tests with warnings as errors
+        run: make build-strict-mac
 
       - name: Run the macOS tests (full tier)
         if: github.event_name != 'pull_request'
-        run: make test-mac
+        run: make ci-mac-test
+
+  # The one result to read: it fails unless every job the plan asked for
+  # succeeded, and only the plan may skip the iOS and macOS jobs.
+  gate:
+    name: Gate
+    if: always()
+    needs: [plan, checks, ios, macos]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions: {}
+    steps:
+      - name: Check every job's result
+        env:
+          APPLE: ${{ needs.plan.outputs.apple }}
+          PLAN: ${{ needs.plan.result }}
+          CHECKS: ${{ needs.checks.result }}
+          IOS: ${{ needs.ios.result }}
+          MACOS: ${{ needs.macos.result }}
+        run: |
+          apple_expected=skipped
+          [ "$APPLE" = true ] && apple_expected=success
+          status=0
+          check() {
+            if [ "$2" = "$3" ]; then
+              echo "$1: $2"
+            else
+              echo "::error::$1 is $2, expected $3"
+              status=1
+            fi
+          }
+          check Plan "$PLAN" success
+          check "Checks and package tests" "$CHECKS" success
+          check "iOS build and tests" "$IOS" "$apple_expected"
+          check "macOS build and tests" "$MACOS" "$apple_expected"
+          exit "$status"
