@@ -11,7 +11,8 @@ struct WorksInfoSheet: View {
 
     var body: some View {
         NavigationStack {
-            List {
+            // A grouped form, unlike a Mac list, wraps its footer.
+            Form {
                 Section {
                     LabeledContent {
                         Text(verbatim: WorksDateFormat.date(updatedAt, locale: locale))
@@ -23,6 +24,7 @@ struct WorksInfoSheet: View {
                     Text(.Works.disclaimer)
                 }
             }
+            .formStyle(.grouped)
             .navigationTitle(.Works.info)
             .inlineNavigationTitle()
             .toolbar {
@@ -33,6 +35,9 @@ struct WorksInfoSheet: View {
                 }
             }
         }
+        // A Mac sheet takes its content's ideal size, and a form has none,
+        // so without one the sheet shows only its bar.
+        .frame(idealWidth: 440, idealHeight: 360)
         .presentationDetents([.medium, .large])
     }
 }

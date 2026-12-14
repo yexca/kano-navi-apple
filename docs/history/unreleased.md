@@ -10,6 +10,8 @@ window instead of a phone-width column.
   spotlight, with its cover beside the time and links, heads the main column
   above Coming Up, and the profile card and On Sale sit beside it. A narrow
   window keeps one list.
+- On a Mac, the Data Freshness sheet shows its details instead of only a
+  title.
 
 </details>
 
@@ -32,5 +34,7 @@ window instead of a phone-width column.
   own releases, featured works, and uploads, each with **See All**;
   **Featured On** and **Uploads** are grids, and a release or work shows its
   cover and details beside its tracks.
+- On a Mac, the About Works and About This Archive sheets show their text
+  instead of only a title.
 
 </details>

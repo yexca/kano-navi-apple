@@ -10,7 +10,8 @@ struct LineBlogInfoSheet: View {
 
     var body: some View {
         NavigationStack {
-            List {
+            // A grouped form, unlike a Mac list, wraps its footer.
+            Form {
                 Section {
                     Text(.LineBlog.introBody)
                     Text(.LineBlog.commentsNote)
@@ -21,6 +22,7 @@ struct LineBlogInfoSheet: View {
                     Text(.LineBlog.rightsNotice)
                 }
             }
+            .formStyle(.grouped)
             .navigationTitle(.LineBlog.info)
             .inlineNavigationTitle()
             .toolbar {
@@ -31,6 +33,9 @@ struct LineBlogInfoSheet: View {
                 }
             }
         }
+        // A Mac sheet takes its content's ideal size, and a form has none,
+        // so without one the sheet shows only its bar.
+        .frame(idealWidth: 440, idealHeight: 360)
         .presentationDetents([.medium, .large])
     }
 }
