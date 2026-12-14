@@ -8,7 +8,26 @@ The navigation title is Kano's greeting `こんまほ〜` in every language (the
 tab keeps its **Now** label), and the bar's leading end carries an
 **Unofficial** mark, a small Berry capsule as on the web board's header.
 
-Top-to-bottom layout (below any failure banner):
+### Layout
+
+The board's layout follows the window's `ScreenLayout` and width:
+
+- **One column:** On iPhone and in compact-width iPad windows, and in a wide
+  window too narrow for the dashboard, the sections below form one list in
+  the [readable column](tabs-and-layout.md), in the order listed. In a wide
+  window the spotlight's cover sits beside its details.
+- **Dashboard:** In a wide layout (a Mac window, or an iPad window at regular
+  width) at least as wide as the side column plus a 460 pt main column, the
+  board is two lists side by side, as the web board's wide layout sets the
+  next-up stage beside the profile card. The main column holds any failure
+  banner, the spotlight ticket with its cover beside its details, the Bilibili
+  live card, Coming Up, and Recently; the side column (340 pt) after a divider
+  holds the profile card, On Sale, and the freshness footer. Each column
+  scrolls on its own, so the spotlight stays at the top of the window. Both
+  widths scale with text size, and the two columns together are at most
+  1160 pt wide, centered in a wider window.
+
+The board's sections (below any failure banner):
 
 - **Profile card:** 128 pt cropped banner (top third in view, or soft fill),
   84 pt round avatar overlapping halfway in a ring of the card background (or
@@ -43,8 +62,9 @@ Top-to-bottom layout (below any failure banner):
 - **Spotlight ticket and Bilibili live:** Shows `projection.spotlight` (live,
   next with countdown and links, or latest video); a next entry whose event
   `view.state` is `ongoing` and that is not on air is headed **Happening
-  Now** without a countdown. Its cover opens the image
-  viewer captioned with its title. Bilibili `liveNow` renders its own card
+  Now** without a countdown. Its cover sits above its details, or beside them
+  in a wide window, is left out at accessibility text sizes, and opens the
+  image viewer captioned with its title. Bilibili `liveNow` renders its own card
   when not in the spotlight.
 - **Coming Up:** Lists up to five entries across today and the next 13 Japan
   days via `CalendarReader` (when the service cannot be read, the days left of

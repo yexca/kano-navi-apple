@@ -5,9 +5,15 @@ Its title is Kano's greeting, こんまほ〜.
 An **Unofficial** mark at the top corner is a reminder that Kano Navi is a fan
 app.
 
+On iPhone the tab is one list, with the profile card at the top. On a Mac or a
+wide iPad window it is a two-column dashboard: the spotlight, Coming Up, and
+Recently in the main column, and the profile card, On Sale, and the freshness
+footer beside them, so what is live or next is at the top of the window. A
+narrow window goes back to one list.
+
 ## Profile Card
 
-The top card shows Kano's banner, avatar, tagline, display name, romanized
+The profile card shows Kano's banner, avatar, tagline, display name, romanized
 name, catchphrase, and links to her X accounts (by `@handle`), YouTube channel,
 and bilibili space. A row of counts below shows how many entries are coming up,
 how many posts arrived in the last few days, and how many videos came out in

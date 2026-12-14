@@ -25,15 +25,16 @@ presentation, waiting for the first report when it arrives before the first
 frame. On macOS it opens the Settings window on its **Notifications** pane
 instead.
 
-On wide iPad and Mac windows, reading-focused views (`Now`, `Posts`, entry
-details, `Journey` timeline/milestones, `Works` releases/participation,
-`LINE BLOG` reader/comments, `Settings`, `Notifications`, and `About`) center
-their content using `readableContentWidth()` (672 pt base width, scaling with
-text size). List indexes (`More`, `Works`, `LINE BLOG` index), grids (including
-the `Videos` grid), `Schedule` months, and `MediaViewer` span the full width and
-adapt to free resizing and orientation changes. The `Videos` feed of compact
-windows keeps the readable column
-([Videos](videos-and-paging.md#videos)).
+On wide iPad and Mac windows, reading-focused views (`Posts`, entry details,
+`Journey` timeline/milestones, `Works` releases/participation, `LINE BLOG`
+reader/comments, `Settings`, `Notifications`, and `About`) center their content
+using `readableContentWidth()` (672 pt base width, scaling with text size).
+`Now` lays its board out as a two-column dashboard when the window has room for
+it and in the readable column otherwise (see [Now](now.md#layout)). List
+indexes (`More`, `Works`, `LINE BLOG` index), grids (including the `Videos`
+grid), `Schedule` months, and `MediaViewer` span the full width and adapt to
+free resizing and orientation changes. The `Videos` feed of compact windows
+keeps the readable column ([Videos](videos-and-paging.md#videos)).
 
 ## More and Sidebar Tabs
 

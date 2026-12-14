@@ -4,6 +4,16 @@ On a Mac or a wide iPad window, Kano Navi lays its screens out for the
 window instead of a phone-width column.
 
 <details>
+<summary><strong>Now and Schedule</strong></summary>
+
+- On a Mac or a wide iPad window, **Now** is a two-column dashboard: the
+  spotlight, with its cover beside the time and links, heads the main column
+  above Coming Up, and the profile card and On Sale sit beside it. A narrow
+  window keeps one list.
+
+</details>
+
+<details>
 <summary><strong>Posts and Videos</strong></summary>
 
 - On a Mac or a wide iPad window, Videos fills the window with a grid of
