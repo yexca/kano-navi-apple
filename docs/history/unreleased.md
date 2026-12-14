@@ -21,3 +21,13 @@ window instead of a phone-width column.
   headers.
 
 </details>
+
+<details>
+<summary><strong>Archives</strong></summary>
+
+- On a Mac and in a wide iPad window, Works opens on shelves of the newest
+  own releases, featured works, and uploads, each with **See All**;
+  **Featured On** and **Uploads** are grids, and a release or work shows its
+  cover and details beside its tracks.
+
+</details>

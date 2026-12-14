@@ -3,77 +3,56 @@ import SwiftUI
 
 /// A participation work in full: its cover, what Kano did on it, where it
 /// came out, the tracks she took part in, the whole track list and the
-/// page the record follows.
+/// page the record follows. A wide window sets the cover, facts and page
+/// beside the tracks (`WorksDetailColumns`).
 struct WorksParticipationDetail: View {
     let work: WorksParticipation
     let notice: DocumentNotice?
     let reload: () async -> Void
 
     @ContentLocaleSetting private var contentLocale
-    @Environment(\.locale) private var locale
+    @Environment(\.worksLayout) private var layout
     @State private var opened: WorksPicture?
 
     var body: some View {
         let contentLocale = contentLocale
         let title = work.title
         let tracks = WorksParticipationTracks(work)
-        List {
-            if let notice {
-                Section {
-                    DocumentStatusNotice(notice: notice, reload: reload)
-                }
-            }
-
-            Section {
-                VStack(alignment: .leading, spacing: 12) {
-                    WorksHeroCover(image: work.cover, title: work.title, open: open)
-                    VStack(alignment: .leading, spacing: 6) {
-                        Text(verbatim: work.title)
-                            .font(.title2.bold())
-                            .accessibilityAddTraits(.isHeader)
-                        Text(verbatim: WorksDateFormat.date(work.date, locale: locale))
-                            .font(.subheadline)
-                            .foregroundStyle(.secondary)
-                        WorksParticipationMarks(work: work)
+        Group {
+            switch layout {
+            case .list:
+                List {
+                    WorksNoticeSection(notice: notice, reload: reload)
+                    Section {
+                        WorksParticipationHeader(work: work, open: open)
+                        ForEach(facts) { fact in
+                            WorksFactRow(fact: fact)
+                        }
+                    }
+                    WorksParticipationTrackSections(tracks: tracks)
+                    if let source {
+                        Section {
+                            WorksSourceLinkRow(url: source)
+                        }
                     }
                 }
-                .padding(.vertical, 4)
-                ForEach(facts) { fact in
-                    WorksFactRow(fact: fact)
-                }
-            }
-
-            if tracks.separatesKanoTracks {
-                Section {
-                    ForEach(tracks.kano.enumerated(), id: \.offset) { _, track in
-                        WorksParticipationTrackRow(
-                            track: track, showsDisc: tracks.isMultiDisc, showsKanoMark: false)
+                .readableContentWidth()
+            case .shelves:
+                WorksDetailColumns {
+                    WorksNoticeSection(notice: notice, reload: reload)
+                } summary: {
+                    WorksParticipationHeader(work: work, open: open)
+                    ForEach(facts) { fact in
+                        WorksFactRow(fact: fact)
                     }
-                } header: {
-                    Text(.Works.kanoTracks)
-                }
-                Section {
-                    DisclosureGroup {
-                        WorksParticipationTrackRows(discs: tracks.discs)
-                    } label: {
-                        Text(.Works.fullTrackList(tracks.total))
+                    if let source {
+                        WorksSourceLinkRow(url: source)
                     }
-                }
-            } else {
-                Section {
-                    WorksParticipationTrackRows(discs: tracks.discs)
-                } header: {
-                    Text(.Works.trackCount(tracks.total))
-                }
-            }
-
-            if let source = OutsideURL.web(work.sourceURL) {
-                Section {
-                    WorksSourceLinkRow(url: source)
+                } record: {
+                    WorksParticipationTrackSections(tracks: tracks)
                 }
             }
         }
-        .readableContentWidth()
         .refreshableScreen {
             await reload()
         }
@@ -85,6 +64,10 @@ struct WorksParticipationDetail: View {
         } caption: { picture in
             WorksImageCaption(image: picture.image, fallbackTitle: title)
         }
+    }
+
+    private var source: URL? {
+        OutsideURL.web(work.sourceURL)
     }
 
     private var gallery: WorksGallery {

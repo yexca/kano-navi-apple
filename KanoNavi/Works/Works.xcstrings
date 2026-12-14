@@ -2269,6 +2269,30 @@
         }
       }
     },
+    "seeAll": {
+      "comment": "Link beside a shelf’s heading on the wide Works screen that opens the whole area: all own releases, all works Kano is featured on, or all uploads.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "See All"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "すべて表示"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "查看全部"
+          }
+        }
+      }
+    },
     "songsIn": {
       "comment": "Label that unfolds the songs of a compilation upload. %lld is the number of songs.",
       "extractionState": "manual",

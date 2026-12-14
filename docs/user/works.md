@@ -13,6 +13,12 @@ and **Uploads** with their counts, plus two highlights:
 - **On This Day:** Releases, participation works, and uploads whose Japan month
   and day match today in past years.
 
+On a Mac, and on iPad in a wide window, the entry screen shows shelves
+instead: the newest **Own Releases**, **Featured On** works, and **Uploads**,
+each with its count and **See All**, showing as many covers as the window
+holds, then **On This Day**. There, **Featured On** and **Uploads** are grids,
+and a release or work shows its cover and details beside its tracks.
+
 ## Sections
 
 - **Own Releases:** A cover grid (rows at accessibility text sizes) grouped by

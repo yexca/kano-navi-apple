@@ -7,11 +7,13 @@ import SwiftUI
 /// Two reads feed it, both owned by the Works entry, which starts them, so
 /// opening the screen reads nothing again. The list is the screen's
 /// document; the stored data only adds to it, so the list shows on its own
-/// while that read runs or after it fails.
+/// while that read runs or after it fails. A wide window shows the uploads
+/// as a grid of tiles.
 struct WorksUploadsScreen: View {
     let list: DocumentModel<WorksUploadListRequest>
     let stored: DocumentModel<WorksUploadsRequest>
 
+    @Environment(\.worksLayout) private var layout
     @State private var kind: String?
     @State private var order = WorksOrder.newestFirst
     @State private var query = ""
@@ -23,12 +25,18 @@ struct WorksUploadsScreen: View {
 
     var body: some View {
         DocumentView(model: list) { uploads in
-            WorksUploadsList(
-                catalog: WorksUploadCatalog(list: uploads, stored: stored.value).searching(query),
-                recent: isSearching ? nil : WorksRecentUploads(stored.value),
-                kind: $kind, order: order, isSearching: isSearching,
-                listNotice: list.notice,
-                storedNotice: stored.notice, reload: reload)
+            let catalog = WorksUploadCatalog(list: uploads, stored: stored.value).searching(query)
+            let recent = isSearching ? nil : WorksRecentUploads(stored.value)
+            switch layout {
+            case .list:
+                WorksUploadsList(
+                    catalog: catalog, recent: recent, kind: $kind, order: order, isSearching: isSearching,
+                    listNotice: list.notice, storedNotice: stored.notice, reload: reload)
+            case .shelves:
+                WorksUploadsGrid(
+                    catalog: catalog, recent: recent, kind: $kind, order: order, isSearching: isSearching,
+                    listNotice: list.notice, storedNotice: stored.notice, reload: reload)
+            }
         }
         .task {
             await stored.load()

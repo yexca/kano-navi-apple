@@ -4,47 +4,47 @@ import SwiftUI
 /// A personal release in full: covers, label and catalog, tracks by disc,
 /// disc photos, each edition, store bonuses and where to listen. Every
 /// image opens the full-screen viewer over all of the release's pictures.
+/// A wide window sets the header and facts beside the rest
+/// (`WorksDetailColumns`).
 struct WorksReleaseDetail: View {
     let release: WorksRelease
     let notice: DocumentNotice?
     let reload: () async -> Void
 
     @ContentLocaleSetting private var contentLocale
+    @Environment(\.worksLayout) private var layout
     @State private var opened: WorksPicture?
 
     var body: some View {
         let locale = contentLocale
         let title = release.title
-        List {
-            if let notice {
-                Section {
-                    DocumentStatusNotice(notice: notice, reload: reload)
+        Group {
+            switch layout {
+            case .list:
+                List {
+                    WorksNoticeSection(notice: notice, reload: reload)
+                    Section {
+                        WorksReleaseHeader(release: release, open: open)
+                        ForEach(facts) { fact in
+                            WorksFactRow(fact: fact)
+                        }
+                    }
+                    WorksReleaseRecordSections(release: release, open: open)
+                }
+                .readableContentWidth()
+            case .shelves:
+                WorksDetailColumns {
+                    WorksNoticeSection(notice: notice, reload: reload)
+                } summary: {
+                    WorksReleaseHeader(release: release, open: open)
+                    ForEach(facts) { fact in
+                        WorksFactRow(fact: fact)
+                    }
+                } record: {
+                    WorksReleaseRecordSections(release: release, open: open)
                 }
             }
-
-            Section {
-                WorksReleaseHeader(release: release, open: open)
-                ForEach(facts) { fact in
-                    WorksFactRow(fact: fact)
-                }
-            }
-
-            WorksReleaseTrackSection(tracks: release.tracks)
-
-            WorksImageSection(
-                title: .Works.discPhotos, images: WorksGallery.discPhotos(of: release), open: open)
-
-            ForEach(WorksEditionSummary.summaries(of: release)) { summary in
-                WorksEditionSection(summary: summary, releaseTitle: release.title, open: open)
-            }
-
-            WorksStoreBonusSection(
-                bonuses: release.storeBonuses, isForAnyEdition: release.editions.isEmpty == false,
-                releaseTitle: release.title, open: open)
-
-            WorksStoreSection(listings: release.stores)
         }
-        .readableContentWidth()
         .refreshableScreen {
             await reload()
         }

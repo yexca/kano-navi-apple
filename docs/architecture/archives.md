@@ -48,9 +48,9 @@ fail:
 - **Entry:** Displays year span, counts for **Own Releases**, **Featured On**,
   and **Uploads**, a toolbar info sheet (coverage date and rights notice),
   **Latest Uploads** (four newest cards: `recent` videos then collection
-  uploads), and **On This Day** (past releases, featured works, and uploads
-  matching today's Japan month and day; February 29 works appear on February 28
-  in non-leap years).
+  uploads; shelves in the [wide layout](#wide-works-layout)), and **On This
+  Day** (past releases, featured works, and uploads matching today's Japan
+  month and day; February 29 works appear on February 28 in non-leap years).
 - **Own Releases:** Year-grouped cover grid (rows at accessibility sizes) with
   a pinned format filter (`All`, `Album`, `Single`, `EP`, `Doujin`, `Other`) and
   sort toggle (newest/oldest first).
@@ -72,6 +72,30 @@ fail:
   Longer Watchable" only when every listed watch page is stored as removed or
   private), and a **Newer Uploads** header for `recent` items. Failed
   `/api/works/uploads` leaves the list intact with a one-line notice.
+
+### Wide Works Layout
+
+`WorksLayout` picks the Works screens' arrangement from
+`EnvironmentValues.screenLayout`: lists on iPhone and compact-width iPad, and
+shelves and grids on a Mac window and regular-width iPad, except at
+accessibility text sizes, where the lists keep a row's width for wrapping
+titles.
+
+- **Entry:** The year span over three shelves, **Own Releases**, **Featured
+  On**, and **Uploads**, each newest first under its name, its count, and
+  **See All**, which opens the full screen. A shelf shows one row of as many
+  covers as the width holds (`WorksShelfColumns`; 150 pt minimum for covers,
+  200 pt for uploads); the **Uploads** heading stays while the upload reads
+  have no value. **On This Day** is a grid of tiles below them.
+- **Featured On and Uploads:** Each year is a grid under its heading: cover
+  cards like **Own Releases** for participation works, and tiles holding the
+  full upload row (newer uploads included) for uploads, under the same pinned
+  filter and search.
+- **Release and work details:** The covers, title, marks, facts, and a work's
+  source link sit in a leading column that scrolls on its own, beside a list
+  of the tracks, disc photos, editions, bonuses, and stores. A window too
+  narrow to give that list 420 pt beside the column (a Mac window near its
+  smallest, a portrait iPad mini) shows the single list instead.
 
 ## LINE BLOG
 
