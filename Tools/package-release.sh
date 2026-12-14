@@ -21,18 +21,12 @@ fail() {
     exit 1
 }
 
-versions=$(sed -n 's/^[[:space:]]*MARKETING_VERSION = \(.*\);$/\1/p' "$project/project.pbxproj" | sort -u)
-[ -n "$versions" ] || fail "no MARKETING_VERSION in $project"
-[ "$(printf '%s\n' "$versions" | wc -l | tr -d ' ')" = 1 ] ||
-    fail "targets disagree on MARKETING_VERSION: $(echo $versions)"
-version=$versions
+# Tools/release-version.py reports a missing or disagreeing version, or a tag
+# that does not name it.
+tag=${1:-}
+version=$("${PYTHON:-python3}" Tools/release-version.py ${tag:+"$tag"})
 ipa_name=KanoNavi-$version-iOS-unsigned.ipa
 mac_name=KanoNavi-$version-macOS-adhoc.zip
-
-tag=${1:-}
-if [ -n "$tag" ] && [ "$tag" != "v$version" ]; then
-    fail "tag $tag does not match MARKETING_VERSION $version"
-fi
 
 rm -rf "$out" "$work"
 mkdir -p "$out" "$work"

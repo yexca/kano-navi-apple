@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
-"""Unit tests for Tools/check-doc-links.py, Tools/check-sensitive.py, and
-Tools/check-boundaries.py, and the build configuration contract they cannot see."""
+"""Unit tests for Tools/check-doc-links.py, Tools/check-sensitive.py,
+Tools/check-boundaries.py, and Tools/release-version.py, and the build
+configuration contract they cannot see."""
 
 from __future__ import annotations
 
@@ -31,6 +32,7 @@ def load_module(name: str, path: Path):
 check_doc_links = load_module("check_doc_links", TOOLS_DIR / "check-doc-links.py")
 check_sensitive = load_module("check_sensitive", TOOLS_DIR / "check-sensitive.py")
 check_boundaries = load_module("check_boundaries", TOOLS_DIR / "check-boundaries.py")
+release_version = load_module("release_version", TOOLS_DIR / "release-version.py")
 
 
 class DocLinksTests(unittest.TestCase):
@@ -316,6 +318,29 @@ class BuildConfigurationTests(unittest.TestCase):
         # never this machine's Local.xcconfig.
         self.assertEqual(configurations_reading(REPO_ROOT, "Local.xcconfig"), {"Debug"})
         self.assertEqual(configurations_reading(REPO_ROOT, "Base.xcconfig"), {"Debug", "Release"})
+
+
+class ReleaseVersionTests(unittest.TestCase):
+    PROJECT = (
+        "\t\t\t\tCURRENT_PROJECT_VERSION = 3;\n"
+        "\t\t\t\tMARKETING_VERSION = 1.2.3;\n"
+        "\t\t\t\tMARKETING_VERSION = 1.2.3;\n"
+    )
+
+    def test_reads_the_version_and_accepts_its_tag(self) -> None:
+        self.assertEqual(release_version.release_version(self.PROJECT), "1.2.3")
+        self.assertEqual(release_version.release_version(self.PROJECT, "v1.2.3"), "1.2.3")
+
+    def test_rejects_a_tag_that_names_another_version(self) -> None:
+        for tag in ("v1.2.4", "1.2.3", "v1.2.3-beta"):
+            with self.subTest(tag=tag), self.assertRaisesRegex(ValueError, "does not match"):
+                release_version.release_version(self.PROJECT, tag)
+
+    def test_rejects_targets_that_disagree_or_a_missing_version(self) -> None:
+        with self.assertRaisesRegex(ValueError, "disagree"):
+            release_version.release_version(self.PROJECT + "\t\t\t\tMARKETING_VERSION = 1.2.4;\n")
+        with self.assertRaisesRegex(ValueError, "no MARKETING_VERSION"):
+            release_version.release_version("\t\t\t\tCURRENT_PROJECT_VERSION = 3;\n")
 
 
 if __name__ == "__main__":

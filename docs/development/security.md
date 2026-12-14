@@ -37,10 +37,22 @@
   `Tools/local-backend/.state/` never enter Git.
 - Ignore rules are not a secrecy boundary: tracked files are always scanned even
   if listed in `.gitignore`.
+
+## Workflows and Dependency Updates
+
 - GitHub Actions workflows hold no secrets beyond the job's own
-  `GITHUB_TOKEN`, grant it only the permissions a job needs (`contents: write`
-  for the release job alone), check out without persisting credentials, and
-  pin each action to a full commit SHA with its version in a comment.
+  `GITHUB_TOKEN` and grant it only the permissions a job needs:
+  `contents: write` for the release's publish job alone, which builds
+  nothing, and `actions: read` for its verify job, which reads the CI runs of
+  the tagged commit. They check out without persisting credentials and pin
+  each action to a full commit SHA with its version in a comment.
+- `make actionlint`, part of `make ci-fast`, lints the workflows with a pinned
+  `actionlint` release.
+- Dependabot (`.github/dependabot.yml`) proposes the pinned actions' updates
+  weekly, once a release is seven days old, in one grouped pull request with
+  a `ci(actions)` subject. The app and the `KanoNaviKit` package have no
+  dependencies for it to track; the `actionlint` version in the `Makefile` is
+  raised by hand.
 
 ## Sensitive-Information Scan
 

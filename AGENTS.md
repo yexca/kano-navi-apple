@@ -65,7 +65,7 @@ The `Makefile` is canonical; run the smallest sufficient target.
 
 | Change | Target |
 | --- | --- |
-| Any change, before handoff | `make ci-fast` (format lint, links, tool tests, sensitive scan, boundary check) |
+| Any change, before handoff | `make ci-fast` (format lint, links, tool tests, sensitive scan, boundary check, workflow lint) |
 | Docs only | `make docs-check` |
 | `KanoNaviKit` | `make test-package` |
 | App or widgets | `make build-strict`, then `make test-ios`, `make test-ipad`, or `make test-mac` |
@@ -76,7 +76,9 @@ The `Makefile` is canonical; run the smallest sufficient target.
 - Read schemes and destinations from `xcodebuild -list`; never guess them.
   Format with `make format`.
 - CI runs `make ci-fast test-package build-strict test-ios-unit` on every pull
-  request and push to `main`. Tests run in a non-Japan
+  request, and adds `make test-mac` on every push to `main`; a release needs
+  that run to pass
+  ([CI](docs/development/testing.md#continuous-integration)). Tests run in a non-Japan
   [time zone](docs/development/testing.md#test-time-zone). Fix warnings at
   their source. Do not relax a check, its allowlist, or the workflow to get a
   change through.

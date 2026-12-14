@@ -1,5 +1,6 @@
-# Builds and publishes a GitHub release when a version tag is pushed. See
-# docs/development/commit-and-release.md#release-distribution.
+# Builds and publishes a GitHub release when a version tag is pushed. It runs
+# no tests of its own: it requires a successful full-tier CI run of the tagged
+# commit. See docs/development/commit-and-release.md#publishing-a-release.
 name: Release
 
 on:
@@ -13,29 +14,28 @@ concurrency:
   group: release-${{ github.ref_name }}
   cancel-in-progress: false
 
+env:
+  TAG: ${{ github.ref_name }}
+
 jobs:
-  release:
-    name: Build and publish
-    runs-on: xcode-27
-    timeout-minutes: 75
+  verify:
+    name: Verify release source
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
     permissions:
-      contents: write
-    env:
-      TAG: ${{ github.ref_name }}
+      actions: read # Reads the CI runs of the tagged commit.
+      contents: read
     steps:
+      # Full history, so the tag can be compared with main.
       - name: Check out the tag
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
           persist-credentials: false
 
-      - name: Select Xcode
+      - name: Check the tag, version, and release note
         run: |
-          sudo xcode-select --switch /Applications/Xcode_27.0.app
-          xcodebuild -version
-
-      - name: Check the tag
-        run: |
+          python3 Tools/release-version.py "$TAG"
           if ! git merge-base --is-ancestor "$GITHUB_SHA" origin/main; then
             echo "::error::$TAG does not point to a commit on main"
             exit 1
@@ -45,48 +45,91 @@ jobs:
             exit 1
           fi
 
-      - name: Run fast checks and package tests
-        run: make ci-fast test-package
-
-      # The runner's simulators change with its image, so the step takes an
-      # available iPhone on the newest iOS runtime instead of naming one.
-      - name: Pick an iPhone simulator
-        shell: python3 -I {0}
+      # A push to main or a run started from the Actions page is a full-tier
+      # run; a pull request run is not, since it skips the macOS tests.
+      - name: Require a successful full-tier CI run of the tagged commit
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
-          import json, os, re, subprocess, sys
+          set -euo pipefail
+          runs_api="repos/$GITHUB_REPOSITORY/actions/workflows/ci.yml/runs?head_sha=$GITHUB_SHA&per_page=100"
+          passed=$(gh api "$runs_api&status=success" \
+            --jq '[.workflow_runs[] | select(.event == "push" or .event == "workflow_dispatch")] | length')
+          if [ "$passed" -gt 0 ]; then
+            echo "CI passed for $GITHUB_SHA."
+            exit 0
+          fi
+          echo "::error::No successful full-tier CI run exists for $GITHUB_SHA. Wait for CI on main to pass, or start CI on $TAG from the Actions page, then rerun this release."
+          gh api "$runs_api" --jq '.workflow_runs[] | "\(.html_url) event=\(.event) status=\(.status) conclusion=\(.conclusion)"' >&2
+          exit 1
 
-          listing = subprocess.run(
-              ["xcrun", "simctl", "list", "devices", "available", "--json"],
-              check=True, capture_output=True, text=True).stdout
-          devices = json.loads(listing)["devices"]
+  build:
+    name: Build release assets
+    needs: verify
+    runs-on: xcode-27
+    timeout-minutes: 45
+    permissions:
+      contents: read
+    steps:
+      - name: Check out the tag
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
 
-          def version(runtime):
-              match = re.search(r"\.iOS-([0-9-]+)$", runtime)
-              return tuple(int(part) for part in match.group(1).split("-")) if match else None
-
-          for runtime in sorted((r for r in devices if version(r)), key=version, reverse=True):
-              phones = [d for d in devices[runtime] if d.get("isAvailable") and d["name"].startswith("iPhone")]
-              if phones:
-                  phone = phones[0]
-                  break
-          else:
-              sys.exit("no available iPhone simulator")
-
-          print(f"{phone['name']} ({runtime}): {phone['udid']}")
-          with open(os.environ["GITHUB_ENV"], "a") as env:
-              env.write(f"IOS_DESTINATION=platform=iOS Simulator,id={phone['udid']}\n")
-
-      - name: Run the app and widget unit tests
-        run: make test-ios-unit IOS_DESTINATION="$IOS_DESTINATION"
+      - name: Select Xcode
+        run: |
+          sudo xcode-select --switch /Applications/Xcode_27.0.app
+          xcodebuild -version
 
       - name: Build release assets
         run: Tools/package-release.sh "$TAG"
 
-      - name: Publish the release
+      - name: Upload release assets
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: release-assets
+          path: build/release/
+          if-no-files-found: error
+          retention-days: 7
+
+  # The release stays a draft until every asset is attached, so a visitor never
+  # sees it with a missing download. A rerun updates an existing release in
+  # place and resynchronizes its text with the tracked note.
+  publish:
+    name: Publish release
+    needs: build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - name: Check out the tag
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Download release assets
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: release-assets
+          path: ${{ runner.temp }}/release
+
+      - name: Attach the assets to a draft release and publish it
         env:
           GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          ASSETS: ${{ runner.temp }}/release
         run: |
-          gh release create "$TAG" build/release/* \
-            --verify-tag \
-            --title "Kano Navi $TAG" \
-            --notes-file "docs/history/$TAG.md"
+          set -euo pipefail
+          notes="docs/history/$TAG.md"
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release edit "$TAG" --title "Kano Navi $TAG" --notes-file "$notes"
+            gh release upload "$TAG" "$ASSETS"/* --clobber
+          else
+            gh release create "$TAG" "$ASSETS"/* \
+              --draft \
+              --verify-tag \
+              --title "Kano Navi $TAG" \
+              --notes-file "$notes"
+          fi
+          gh release edit "$TAG" --draft=false

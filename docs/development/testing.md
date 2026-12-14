@@ -13,13 +13,14 @@ simulator or device.
 
 | Change or task                                       | Command              | Notes                                                             |
 | ---------------------------------------------------- | -------------------- | ----------------------------------------------------------------- |
-| Fast format, doc-link, tool tests, privacy, and boundary checks | `make ci-fast` | Runs `format-check`, `docs-check`, `test-checks`, `sensitive-check`, `boundary-check` |
+| Fast format, doc-link, tool tests, privacy, boundary, and workflow checks | `make ci-fast` | Runs `format-check`, `docs-check`, `test-checks`, `sensitive-check`, `boundary-check`, `actionlint` |
 | Format Swift sources in place                        | `make format`        | Applies `.swift-format` across all Swift targets                  |
 | Lint Swift formatting                                | `make format-check`  | `swift format lint --recursive ...`                               |
 | Verify Markdown relative links                       | `make docs-check`    | Runs `Tools/check-doc-links.py`                                   |
 | Scan for secrets, private paths, and unapproved hosts| `make sensitive-check` | Runs `Tools/check-sensitive.py` against `Tools/privacy-allowlist.json` |
 | Check code boundaries                                | `make boundary-check` | Runs `Tools/check-boundaries.py` against `Tools/boundary-allowlist.json`; see [Boundary check](#boundary-check) |
 | Unit tests for check tools                           | `make test-checks`   | Runs `Tools/test_checks.py`                                       |
+| Lint the GitHub Actions workflows                    | `make actionlint`    | Runs the pinned `actionlint` release with Go; `.github/actionlint.yaml` names the runner labels it does not know |
 | Shared package unit tests (`KanoNaviCore` & `Components`) | `make test-package` | `swift test --package-path Packages/KanoNaviKit` in the [test time zone](#test-time-zone) |
 | App, widget, unit, and UI tests on iOS Simulator     | `make test-ios`      | `xcodebuild test -project KanoNavi.xcodeproj -scheme KanoNavi ...` on an iPhone |
 | App and widget unit tests on iOS Simulator           | `make test-ios-unit` | `KanoNaviTests` and `KanoNaviWidgetsTests` on an iPhone, without the UI tests; CI runs it |
@@ -85,13 +86,22 @@ the app it launches does not.
 
 ## Continuous Integration
 
-The `CI` workflow (`.github/workflows/ci.yml`) runs on every pull request and
-every push to `main`, on GitHub's `xcode-27` runner: `make ci-fast`,
-`make test-package`, `make build-strict`, and `make test-ios-unit` on an
-available iPhone simulator of the newest iOS runtime, which the workflow picks
-and passes as `IOS_DESTINATION`. The UI tests and the macOS tests do not run
-there; run `make test-ios`, `make test-ipad`, and `make test-mac` locally for
-changes they cover.
+The `CI` workflow (`.github/workflows/ci.yml`) runs on GitHub's `xcode-27`
+runner in one of two tiers:
+
+- The **PR tier** runs on every pull request: `make ci-fast`,
+  `make test-package`, `make build-strict`, and `make test-ios-unit` on an
+  available iPhone simulator of the newest iOS runtime, which the workflow
+  picks and passes as `IOS_DESTINATION`. A new push to the pull request
+  cancels its running validation.
+- The **full tier** runs on every push to `main`, and on any branch or tag
+  started from the Actions page: the PR tier plus `make test-mac`. Every
+  full-tier run finishes, so each commit on `main` keeps a concluded result,
+  which a [release](commit-and-release.md#publishing-a-release) of that
+  commit requires.
+
+The UI tests run in neither tier; run `make test-ios` and `make test-ipad`
+locally for changes they cover.
 
 ## Test Scope and Layers
 

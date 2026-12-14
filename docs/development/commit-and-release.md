@@ -60,8 +60,10 @@ for the app, `com.yexca.kanonavi.widgets` for the widget extension). Do not
 invent bundle IDs, version numbers, or build numbers; read them from the Xcode
 project or obtain them from the user.
 
-Release tags use `v<major>.<minor>.<patch>` matching `MARKETING_VERSION` and
-point to a commit on `main`.
+Every target carries the same `MARKETING_VERSION`, which
+`Tools/release-version.py` prints and checks a tag against. Release tags use
+`v<major>.<minor>.<patch>` matching `MARKETING_VERSION` and point to a commit on
+`main`.
 
 ## Release Notes
 
@@ -120,18 +122,33 @@ Given a tag, the script stops unless the tag names `MARKETING_VERSION`.
 The `Release` workflow (`.github/workflows/release.yml`) publishes a GitHub
 release when a [version tag](#version-source) is pushed. To release:
 
-1. Run `make check` on `main`.
+1. Run `make check` on `main`; it covers the UI tests, which CI does not run.
 2. Move the pending changes from `docs/history/unreleased.md` into
    `docs/history/<tag>.md` and link it from the
    [history index](../history/index.md).
-3. Push `main`, then push the tag.
+3. Push `main`, wait for the full-tier
+   [CI](testing.md#continuous-integration) run of that commit to pass, then
+   push the tag.
 
-The workflow runs on GitHub's `xcode-27` runner with Xcode 27.0. It stops
-unless the tag points to a commit on `main` and `docs/history/<tag>.md`
-exists, runs `make ci-fast test-package` and `make test-ios-unit` on an
-available iPhone simulator, builds the assets with `Tools/package-release.sh`,
-and creates the release with that note as its text. The UI tests and the
-macOS tests do not run there, so step 1 covers them.
+The workflow runs no tests of its own; the full-tier CI run is the release's
+validation. Its jobs run in order:
+
+1. **Verify release source** (Ubuntu) stops unless the tag matches
+   `MARKETING_VERSION`, points to a commit on `main`, and has a
+   `docs/history/<tag>.md`, and unless a full-tier CI run of the tagged commit
+   (a push to `main` or a run started from the Actions page) succeeded.
+2. **Build release assets** (GitHub's `xcode-27` runner, Xcode 27.0) runs
+   `Tools/package-release.sh` and keeps the assets as a workflow artifact. Its
+   token can only read the repository.
+3. **Publish release** (Ubuntu) attaches the assets to a draft release with
+   the note as its text, then publishes it, so a visitor never sees the
+   release with a download missing.
+
+When the tag was pushed before the CI run of its commit passed, rerun the
+release's failed jobs once it passes; when the commit has no full-tier run,
+start CI on the tag from the Actions page first. A rerun
+updates an existing release in place: it replaces the assets and resets the
+text to the tracked note.
 
 ## Related Docs
 

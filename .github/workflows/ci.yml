@@ -1,7 +1,9 @@
-# Runs the fast checks, the package tests, a warnings-as-errors build of the
-# apps and their tests, and the app and widget unit tests on every pull request
-# and every push to main. See
-# docs/development/testing.md#continuous-integration.
+# Validates a commit in one of two tiers. Every pull request runs the PR tier:
+# the fast checks, the package tests, a warnings-as-errors build of the apps
+# and their tests, and the app and widget unit tests. Every push to main, and
+# any branch or tag on request from the Actions page, runs the full tier, which
+# adds the macOS tests; a release requires a successful full-tier run of its
+# commit. See docs/development/testing.md#continuous-integration.
 name: CI
 
 on:
@@ -9,9 +11,12 @@ on:
   push:
     branches:
       - main
+  workflow_dispatch:
 
 permissions: {}
 
+# A new push to a pull request supersedes its running validation. Every other
+# run finishes, so each commit on main keeps a concluded result for a release.
 concurrency:
   group: ci-${{ github.ref }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
@@ -20,7 +25,7 @@ jobs:
   check:
     name: Checks, strict build, and tests
     runs-on: xcode-27
-    timeout-minutes: 60
+    timeout-minutes: 75
     permissions:
       contents: read
     steps:
@@ -33,6 +38,14 @@ jobs:
         run: |
           sudo xcode-select --switch /Applications/Xcode_27.0.app
           xcodebuild -version
+
+      # make actionlint, part of the fast checks, runs the workflow linter
+      # with Go, which the runner holds in its tool cache but not on PATH.
+      - name: Set up Go
+        uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version: "1.27"
+          cache: false
 
       - name: Run fast checks
         run: make ci-fast
@@ -73,3 +86,7 @@ jobs:
 
       - name: Run the app and widget unit tests
         run: make test-ios-unit IOS_DESTINATION="$IOS_DESTINATION"
+
+      - name: Run the macOS tests (full tier)
+        if: github.event_name != 'pull_request'
+        run: make test-mac

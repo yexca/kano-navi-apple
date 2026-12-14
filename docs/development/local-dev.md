@@ -5,8 +5,9 @@
 - Xcode 27 or later with iOS 26.5 (or newer) Simulator runtimes and macOS 26 SDK
 - Swift 6 toolchain (bundled with Xcode)
 - Python 3 (for repository validation scripts and the local backend seeder)
+- Go (for the workflow lint in `make ci-fast`)
 - Optional for local API integration ([Tools/local-backend/README.md](../../Tools/local-backend/README.md)):
-  Go (matching `kano-navi`'s `backend/go.mod`), OpenSSL, and `curl`
+  Go matching `kano-navi`'s `backend/go.mod`, OpenSSL, and `curl`
 
 ## Configuration
 

@@ -2,6 +2,7 @@
 
 PYTHON ?= python3
 SWIFT ?= swift
+GO ?= go
 XCODEBUILD ?= xcodebuild
 IOS_DESTINATION ?= platform=iOS Simulator,name=iPhone 17e
 IPAD_DESTINATION ?= platform=iOS Simulator,name=iPad Pro 13-inch (M5)
@@ -11,19 +12,22 @@ MAC_DESTINATION ?= platform=macOS,arch=arm64
 # machine. The KanoNavi and KanoNaviMac schemes set the same TZ in their Test
 # action.
 TEST_TZ := America/Los_Angeles
+# Dependabot does not track this version; raise it by hand.
+ACTIONLINT_VERSION := v1.7.12
 
-.PHONY: help format format-check docs-check check-docs sensitive-check check-sensitive privacy-check boundary-check test-checks
+.PHONY: help format format-check docs-check check-docs sensitive-check check-sensitive privacy-check boundary-check test-checks actionlint
 .PHONY: test-package test-ios test-ios-unit test-ipad test-mac build-strict ci-fast check release-package
 
 help:
 	@echo "Targets:"
-	@echo "  ci-fast          Run format-check, docs-check, test-checks, sensitive-check, and boundary-check"
+	@echo "  ci-fast          Run format-check, docs-check, test-checks, sensitive-check, boundary-check, and actionlint"
 	@echo "  format           Format Swift sources with swift format"
 	@echo "  format-check     Lint Swift formatting without modifying files"
 	@echo "  docs-check       Verify local Markdown links"
 	@echo "  sensitive-check  Scan repository files for secrets, private paths, and unapproved hosts"
 	@echo "  boundary-check   Check module imports, platform checks, concurrency escapes, ATS, and dependencies"
 	@echo "  test-checks      Run unit tests for Tools check scripts"
+	@echo "  actionlint       Lint the GitHub Actions workflows"
 	@echo "  test-package     Run KanoNaviKit Swift package tests"
 	@echo "  test-ios         Run KanoNavi scheme tests on iOS Simulator"
 	@echo "  test-ios-unit    Run the app and widget unit tests, without UI tests, on iOS Simulator"
@@ -55,6 +59,10 @@ boundary-check:
 test-checks:
 	$(PYTHON) -m unittest Tools/test_checks.py
 
+# Shell snippets are additionally checked wherever shellcheck is installed.
+actionlint:
+	$(GO) run github.com/rhysd/actionlint/cmd/actionlint@$(ACTIONLINT_VERSION)
+
 test-package:
 	TZ=$(TEST_TZ) $(SWIFT) test --package-path Packages/KanoNaviKit
 
@@ -81,7 +89,7 @@ build-strict:
 	$(XCODEBUILD) build-for-testing -quiet -project KanoNavi.xcodeproj -scheme KanoNaviMac -destination '$(MAC_DESTINATION)' \
 		SWIFT_TREAT_WARNINGS_AS_ERRORS=YES
 
-ci-fast: format-check docs-check test-checks sensitive-check boundary-check
+ci-fast: format-check docs-check test-checks sensitive-check boundary-check actionlint
 
 check: ci-fast test-package build-strict test-ios test-ipad test-mac
 

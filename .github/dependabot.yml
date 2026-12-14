@@ -1,0 +1,17 @@
+# Keeps the SHA-pinned GitHub Actions current. The app and the KanoNaviKit
+# package have no dependencies to track. See
+# docs/development/security.md#workflows-and-dependency-updates.
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+    cooldown:
+      default-days: 7
+    commit-message:
+      prefix: ci(actions)
+    groups:
+      github-actions:
+        patterns: ["*"]
