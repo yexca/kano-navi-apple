@@ -28,15 +28,16 @@ instead.
 On wide iPad and Mac windows, reading-focused views (`Posts`, entry details,
 `Journey` timeline/milestones, `LINE BLOG` reader/comments, `Settings`,
 `Notifications`, and `About`) center their content using
-`readableContentWidth()` (672 pt base width, scaling with text size). `Now`
-lays its board out as a two-column dashboard when the window has room for it
-and in the readable column otherwise (see [Now](now.md#layout)). List indexes
-(`More`, `LINE BLOG` index), grids (including the `Videos` grid), `Schedule`
-months, `Works`, and `MediaViewer` span the full width and adapt to free
-resizing and orientation changes; `Works` switches to shelves, grids, and
-side-by-side details there ([Archives](../archives.md#wide-works-layout)). The
-`Videos` feed of compact windows keeps the readable column
-([Videos](videos-and-paging.md#videos)).
+`readableContentWidth()` (672 pt base width, scaling with text size). `Posts`
+adds an inspector of its controls beside its column
+([Posts screen](posts.md#posts)). `Now` lays its board out as a two-column
+dashboard when the window has room for it and in the readable column otherwise
+(see [Now](now.md#layout)). List indexes (`More`, `LINE BLOG` index), grids
+(including the `Videos` grid), `Schedule` months, `Works`, and `MediaViewer`
+span the full width and adapt to free resizing and orientation changes; `Works`
+switches to shelves, grids, and side-by-side details there
+([Archives](../archives.md#wide-works-layout)). The `Videos` feed of compact
+windows keeps the readable column ([Videos](videos-and-paging.md#videos)).
 
 ## More and Sidebar Tabs
 

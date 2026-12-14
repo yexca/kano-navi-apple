@@ -29,7 +29,7 @@ struct PostQuoteView: View {
                     NowTitle(text: text, switchable: true)
                         .font(.subheadline)
                 }
-                PostImageGrid(gallery: quote.gallery, limit: 2, open: openImage)
+                PostImageGrid(gallery: quote.gallery, limit: 2, maximumHeight: 180, open: openImage)
             }
             if let url = quote.url {
                 Button {

@@ -97,6 +97,30 @@
         }
       }
     },
+    "accountSection": {
+      "comment": "Heading of the account choices in the Posts timeline's inspector.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Account"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "アカウント"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "账号"
+          }
+        }
+      }
+    },
     "agencyPost": {
       "comment": "Chip on a post by a related account (the agency) that the site shows beside Kano's own posts. A post Kano reposted shows repostedBy instead.",
       "extractionState": "manual",
@@ -189,6 +213,30 @@
           "stringUnit": {
             "state": "translated",
             "value": "GIF"
+          }
+        }
+      }
+    },
+    "hideFilters": {
+      "comment": "Toolbar button that hides the Posts timeline's inspector with the type, account and month choices.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hide Filters"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "フィルタを隠す"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "隐藏筛选"
           }
         }
       }
@@ -333,6 +381,30 @@
           "stringUnit": {
             "state": "translated",
             "value": "%1$@，%2$@"
+          }
+        }
+      }
+    },
+    "monthSection": {
+      "comment": "Heading of the month grid in the Posts timeline's inspector.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Month"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "月"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "月份"
           }
         }
       }
@@ -789,6 +861,30 @@
           "stringUnit": {
             "state": "translated",
             "value": "收起"
+          }
+        }
+      }
+    },
+    "showFilters": {
+      "comment": "Toolbar button that shows the Posts timeline's inspector with the type, account and month choices.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Show Filters"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "フィルタを表示"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "显示筛选"
           }
         }
       }

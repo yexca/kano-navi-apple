@@ -16,6 +16,9 @@ window instead of a phone-width column.
 <details>
 <summary><strong>Posts and Videos</strong></summary>
 
+- On a Mac or a wide iPad window, Posts fits more on screen: closer cards,
+  shorter pictures, several pictures in one block, and the type, account
+  and month choices in a panel beside the timeline.
 - On a Mac or a wide iPad window, Videos fills the window with a grid of
   cards that adds columns as the window widens, under the same month
   headers.

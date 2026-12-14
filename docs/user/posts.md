@@ -26,7 +26,9 @@ opens with **Reposted by** and the account of Kano's that reposted it.
   the board has not copied yet opens the post on X, where it plays.
   Quoted posts appear nested inside the card with their own thumbnails,
   including deleted or withheld quote notices that keep the link to the
-  original post.
+  original post. On a Mac or a wide iPad window, cards sit closer together
+  and pictures stay short enough that several posts fit on screen: one
+  picture keeps its shape at a limited height, and several share one block.
 - **Avatars:** Each account shows its own avatar, related accounts and
   reposted authors included. An account whose avatar the board hides, or
   another account without one, shows its handle's initial.
@@ -67,6 +69,10 @@ once the app reaches the service again.
 - **Month picker:** The trailing calendar button opens a grid of years and
   months with post counts so you can jump directly to any month or back to the
   newest posts.
+- **Filters panel:** On a Mac or a wide iPad window, the type, account, and
+  month choices sit in a panel beside the timeline instead of these menus.
+  **Hide Filters** in the toolbar puts the menus back, and **Show Filters**
+  brings the panel back.
 
 ## Related Docs
 

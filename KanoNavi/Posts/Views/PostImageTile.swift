@@ -1,14 +1,17 @@
 import KanoNaviCore
 import SwiftUI
 
-/// One image of a post, cropped to fill a tile of the given shape. A photo
+/// One image of a post, cropped to fill a tile of the given shape, or the
+/// whole frame it is given when it has no shape of its own. A photo
 /// opens the viewer; a video's or GIF's still carries its mark and opens the
 /// viewer, which plays the service's copy, or without one the post on X,
 /// where it plays. The tile counting the images not drawn opens the viewer
 /// whatever it shows, since the viewer reaches them.
 struct PostImageTile: View {
     let image: PostImage
-    let aspectRatio: CGFloat
+    /// The tile's width over its height, or `nil` to fill the frame it is
+    /// given, as a tile of `PostImageMosaic` does.
+    let aspectRatio: CGFloat?
     /// Images not drawn after this one, shown as `+N` over it.
     let hiddenCount: Int
     /// Whether the image opens its post's page, where its video or GIF
@@ -23,9 +26,7 @@ struct PostImageTile: View {
 
     var body: some View {
         Button(action: plays ? play : open) {
-            Rectangle()
-                .fill(.fill.tertiary)
-                .aspectRatio(aspectRatio, contentMode: .fit)
+            surface
                 .overlay {
                     MediaImage(decorative: image.source, contentMode: .fill)
                 }
@@ -46,10 +47,23 @@ struct PostImageTile: View {
         .buttonStyle(.plain)
         // Keep the height the width gives; a List row placing the row
         // at its measured height must not squeeze the image narrower.
-        .fixedSize(horizontal: false, vertical: true)
+        .fixedSize(horizontal: false, vertical: aspectRatio != nil)
         .accessibilityLabel(Self.label(of: image))
         .accessibilityAddTraits(.isImage)
         .accessibilityHint(Text(hint))
+    }
+
+    /// The empty tile under the image: of the tile's shape, or as large as
+    /// the frame it is given.
+    @ViewBuilder private var surface: some View {
+        if let aspectRatio {
+            Rectangle()
+                .fill(.fill.tertiary)
+                .aspectRatio(aspectRatio, contentMode: .fit)
+        } else {
+            Rectangle()
+                .fill(.fill.tertiary)
+        }
     }
 
     /// What VoiceOver reads for an image, here and in the viewer: its

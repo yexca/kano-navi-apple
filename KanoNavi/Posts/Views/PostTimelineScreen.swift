@@ -7,6 +7,10 @@ import SwiftUI
 /// at a month chosen in the month picker. The navigation subtitle names the
 /// month at the top, abbreviated at accessibility text sizes. A failed read
 /// keeps the posts on screen and says so.
+///
+/// In the wide layout the kind, account and month controls sit in an
+/// inspector beside the timeline, shown at first and toggled from the
+/// toolbar; while it is hidden they are back in the toolbar.
 struct PostTimelineScreen: View {
     @State private var model: PostTimelineModel
     /// The `id` of the first section with a post on screen, once one is.
@@ -19,12 +23,15 @@ struct PostTimelineScreen: View {
     @State private var gallery: PostGallery?
     /// The image the viewer opens on; `nil` while it is closed.
     @State private var openedImage: PostImage?
+    /// Whether the wide layout shows the controls in the inspector.
+    @SceneStorage("posts.showsInspector") private var showsInspector = true
     /// The dashboard's revision, which changes when the service's data does.
     let revision: Int?
     let avatarFallback: PostAvatarFallback
 
     @Environment(\.locale) private var locale
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    @Environment(\.screenLayout) private var layout
 
     init(client: APIClient, revision: Int?, avatarFallback: PostAvatarFallback) {
         // Reads the cached newest page at once, so the timeline is on the
@@ -92,18 +99,41 @@ struct PostTimelineScreen: View {
         }
         .navigationTitle(.tabPosts)
         .navigationSubtitle(subtitle ?? Text(verbatim: ""))
+        .inspector(isPresented: layout == .wide ? $showsInspector : .constant(false)) {
+            PostTimelineInspector(
+                kind: $model.kind, account: $model.account, start: $model.start,
+                accountOptions: filterOptions,
+                index: model.index
+            )
+            .inspectorColumnWidth(min: 240, ideal: 270, max: 340)
+        }
         .toolbar {
-            ToolbarItemGroup(placement: .barLeading) {
-                PostKindMenu(selection: $model.kind)
-                ArchiveFilterMenu(
-                    options: filterOptions, selection: $model.account, title: .Posts.accountFilter
-                )
-                .accessibilityIdentifier("posts.filter")
+            if controlsInToolbar {
+                ToolbarItemGroup(placement: .barLeading) {
+                    PostKindMenu(selection: $model.kind)
+                    ArchiveFilterMenu(
+                        options: filterOptions, selection: $model.account, title: .Posts.accountFilter
+                    )
+                    .accessibilityIdentifier("posts.filter")
+                }
+                if let index = model.index, index.months.isEmpty == false {
+                    ToolbarItem(placement: .primaryAction) {
+                        MonthPickerButton(index: index, selection: $model.start, unit: .posts)
+                            .accessibilityIdentifier("posts.month")
+                    }
+                }
             }
-            if let index = model.index, index.months.isEmpty == false {
+            if layout == .wide {
                 ToolbarItem(placement: .primaryAction) {
-                    MonthPickerButton(index: index, selection: $model.start, unit: .posts)
-                        .accessibilityIdentifier("posts.month")
+                    Button(action: toggleInspector) {
+                        Label {
+                            Text(showsInspector ? .Posts.hideFilters : .Posts.showFilters)
+                        } icon: {
+                            Image(systemName: "sidebar.trailing")
+                        }
+                    }
+                    .help(Text(showsInspector ? .Posts.hideFilters : .Posts.showFilters))
+                    .accessibilityIdentifier("posts.inspector")
                 }
             }
         }
@@ -135,6 +165,13 @@ struct PostTimelineScreen: View {
         }
     }
 
+    /// Whether the toolbar holds the kind and account menus and the month
+    /// picker: always in the compact layout, and in the wide one while the
+    /// inspector is hidden.
+    private var controlsInToolbar: Bool {
+        layout == .compact || showsInspector == false
+    }
+
     /// The accounts the filter offers.
     private var accounts: [PostFilterAccount] {
         PostAccountFilter.accounts(model.accountIndex?.postAccounts)
@@ -157,6 +194,10 @@ struct PostTimelineScreen: View {
     private func openImage(in gallery: PostGallery, at image: PostImage) {
         self.gallery = gallery
         openedImage = image
+    }
+
+    private func toggleInspector() {
+        showsInspector.toggle()
     }
 
     private func retry() {

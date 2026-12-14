@@ -30,6 +30,8 @@ struct PostKindMenu: View {
                 Image(systemName: selection.symbol)
             }
         }
+        // A Mac toolbar would otherwise name the menu after its symbol.
+        .accessibilityLabel(Text(.Posts.kind))
         .accessibilityValue(Text(selection.label))
         .accessibilityIdentifier("posts.kind")
     }
