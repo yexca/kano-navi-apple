@@ -26,10 +26,10 @@
 Get the latest version from
 [Releases](https://github.com/yexca/kano-navi-apple/releases/latest).
 
-| Device          | File                           | Requires         |
-| --------------- | ------------------------------ | ---------------- |
-| iPhone and iPad | `KanoNavi-<version>.ipa`       | iOS or iPadOS 26 |
-| Mac             | `KanoNavi-<version>-macOS.zip` | macOS 26         |
+| Device          | File                                  | Requires         |
+| --------------- | ------------------------------------- | ---------------- |
+| iPhone and iPad | `KanoNavi-<version>-iOS-unsigned.ipa` | iOS or iPadOS 26 |
+| Mac             | `KanoNavi-<version>-macOS-adhoc.zip`  | macOS 26         |
 
 <details>
 <summary><strong>Install on iPhone or iPad</strong></summary>

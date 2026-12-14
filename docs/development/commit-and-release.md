@@ -107,9 +107,10 @@ Apple Developer team, signing certificate, or provisioning profile. See
 `Tools/package-release.sh` (`make release-package`) builds the assets into
 `build/release`:
 
-- `KanoNavi-<version>.ipa` for iPhone and iPad;
-- `KanoNavi-<version>-macOS.zip` holding `KanoNavi.app`, its ad-hoc signature
-  checked before packaging;
+- `KanoNavi-<version>-iOS-unsigned.ipa` for iPhone and iPad, its app checked
+  to carry no signature;
+- `KanoNavi-<version>-macOS-adhoc.zip` holding `KanoNavi.app`, its ad-hoc
+  signature checked before packaging;
 - `SHA256SUMS.txt` with the SHA-256 checksum of both.
 
 Given a tag, the script stops unless the tag names `MARKETING_VERSION`.

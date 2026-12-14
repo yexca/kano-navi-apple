@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Builds the release assets from the Release configuration: an unsigned IPA
 # for iPhone and iPad, the ad-hoc-signed macOS app in a zip, and a SHA-256
-# checksum file for both.
+# checksum file for both. Each asset name states its platform and signing.
 #
 # Usage: Tools/package-release.sh [tag]
 #
@@ -26,6 +26,8 @@ versions=$(sed -n 's/^[[:space:]]*MARKETING_VERSION = \(.*\);$/\1/p' "$project/p
 [ "$(printf '%s\n' "$versions" | wc -l | tr -d ' ')" = 1 ] ||
     fail "targets disagree on MARKETING_VERSION: $(echo $versions)"
 version=$versions
+ipa_name=KanoNavi-$version-iOS-unsigned.ipa
+mac_name=KanoNavi-$version-macOS-adhoc.zip
 
 tag=${1:-}
 if [ -n "$tag" ] && [ "$tag" != "v$version" ]; then
@@ -68,9 +70,12 @@ check_version() {
 archive KanoNavi "generic/platform=iOS" ios CODE_SIGNING_ALLOWED=NO
 ios_app=$(app_in ios)
 check_version "$ios_app/Info.plist"
+if codesign -dv "$ios_app" >/dev/null 2>&1; then
+    fail "the iOS app is signed"
+fi
 mkdir -p "$work/ipa/Payload"
 ditto "$ios_app" "$work/ipa/Payload/$(basename "$ios_app")"
-(cd "$work/ipa" && zip -qry -X "$out/KanoNavi-$version.ipa" Payload)
+(cd "$work/ipa" && zip -qry -X "$out/$ipa_name" Payload)
 
 archive KanoNaviMac "generic/platform=macOS" mac
 mac_app=$(app_in mac)
@@ -78,9 +83,9 @@ check_version "$mac_app/Contents/Info.plist"
 codesign --verify --deep --strict "$mac_app"
 signature=$(codesign -dv "$mac_app" 2>&1)
 grep -qx 'Signature=adhoc' <<<"$signature" || fail "the macOS app is not ad-hoc signed"
-ditto -c -k --keepParent "$mac_app" "$out/KanoNavi-$version-macOS.zip"
+ditto -c -k --keepParent "$mac_app" "$out/$mac_name"
 
-(cd "$out" && shasum -a 256 "KanoNavi-$version.ipa" "KanoNavi-$version-macOS.zip" > SHA256SUMS.txt)
+(cd "$out" && shasum -a 256 "$ipa_name" "$mac_name" > SHA256SUMS.txt)
 
 echo "==> Release assets in $out:"
 ls -l "$out"

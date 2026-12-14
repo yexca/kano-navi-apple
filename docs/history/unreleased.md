@@ -19,3 +19,12 @@ list Kano's replies and reposts.
   account names that repost under it.
 
 </details>
+
+<details>
+<summary><strong>Platform and Build</strong></summary>
+
+- Release downloads name their signing:
+  `KanoNavi-<version>-iOS-unsigned.ipa` for iPhone and iPad and
+  `KanoNavi-<version>-macOS-adhoc.zip` for Mac.
+
+</details>
