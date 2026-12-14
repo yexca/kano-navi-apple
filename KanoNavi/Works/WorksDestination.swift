@@ -1,5 +1,5 @@
-/// A screen the Works screen opens. `WorksView` registers them; the list
-/// screens push them.
+/// A screen the Works screen opens. `worksDestinations()` registers them on
+/// the navigation stack; the list screens push them.
 enum WorksDestination: Hashable {
     /// The personal releases by year.
     case releases

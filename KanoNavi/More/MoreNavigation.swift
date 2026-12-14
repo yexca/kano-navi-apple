@@ -1,7 +1,8 @@
 import SwiftUI
 
 extension View {
-    /// Registers More's screens on the enclosing `NavigationStack`.
+    /// Registers More's screens, and the screens the Works entry opens, on
+    /// the enclosing `NavigationStack`.
     ///
     /// - Parameter rootAppeared: Called with the screen at the bottom of
     ///   `path` whenever it comes into view.
@@ -16,11 +17,12 @@ extension View {
                     }
                 }
         }
+        .worksDestinations()
     }
 
     /// Lets a Journey milestone push its Works release onto the stack this
-    /// modifies, and replaces `path` with the one the router asks `tab` to
-    /// show.
+    /// modifies, gives the stack the Works documents its screens share, and
+    /// replaces `path` with the one the router asks `tab` to show.
     func moreStack(for tab: AppTab, path: Binding<NavigationPath>) -> some View {
         modifier(MoreStack(tab: tab, path: path))
     }
@@ -30,9 +32,11 @@ private struct MoreStack: ViewModifier {
     @Environment(AppRouter.self) private var router: AppRouter?
     let tab: AppTab
     @Binding var path: NavigationPath
+    @State private var worksDocuments = WorksDocumentsCache()
 
     func body(content: Content) -> some View {
         content
+            .environment(\.worksDocuments, worksDocuments)
             .environment(
                 \.journeyOpenRelease,
                 JourneyOpenRelease { releaseID in
