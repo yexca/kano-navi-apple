@@ -2,7 +2,7 @@ import KanoNaviCore
 import SwiftUI
 
 /// The list sections of a release below its header: tracks by disc, disc
-/// photos, each edition, store bonuses and where to listen.
+/// photos, the editions, store bonuses and where to listen.
 struct WorksReleaseRecordSections: View {
     let release: WorksRelease
     let open: (WorksImage) -> Void
@@ -13,9 +13,7 @@ struct WorksReleaseRecordSections: View {
         WorksImageSection(
             title: .Works.discPhotos, images: WorksGallery.discPhotos(of: release), open: open)
 
-        ForEach(WorksEditionSummary.summaries(of: release)) { summary in
-            WorksEditionSection(summary: summary, releaseTitle: release.title, open: open)
-        }
+        WorksEditionSections(release: release, open: open)
 
         WorksStoreBonusSection(
             bonuses: release.storeBonuses, isForAnyEdition: release.editions.isEmpty == false,

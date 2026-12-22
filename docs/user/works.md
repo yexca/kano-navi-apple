@@ -17,17 +17,24 @@ On a Mac, and on iPad in a wide window, the entry screen shows shelves
 instead: the newest **Own Releases**, **Featured On** works, and **Uploads**,
 each with its count and **See All**, showing as many covers as the window
 holds, then **On This Day**. There, **Featured On** and **Uploads** are grids,
-a release opens as an album page (its cover and details in a banner, then
-its tracks beside where to listen, then each edition), and a work shows its
-cover and details beside its tracks.
+a release opens as an album page, and a work shows its cover and details
+beside its tracks.
+
+The album page has the cover and details in a banner. When a release came out
+in several editions, pick one under **Editions** in the banner: the cover, the
+track list, and the details (price, catalog number, what is in the package,
+disc photos) change to that edition's. When it has more than one cover, the
+small ones under the large cover switch it. Where to listen sits beside the
+tracks, and the store bonuses are at the bottom.
 
 ## Sections
 
 - **Own Releases:** A cover grid (rows at accessibility text sizes) grouped by
   year, with a format filter (**All**, **Album**, **Single**, **EP**, **Doujin**,
   **Other**) and sort order switch. Opening a release shows all covers, catalog
-  details, shared and edition-specific track lists, disc photos, store bonuses,
-  and official streaming/download links with Hi-Res marks.
+  details, track lists, disc photos, store bonuses, and official
+  streaming/download links with Hi-Res marks. On iPhone, tap an edition to
+  unfold its details and the tracks only it has.
 - **Featured On:** Participation works by year, highlighting the tracks Kano
   took part in and her credits.
 - **Uploads:** Searchable list of uploaded songs joined with live cover and

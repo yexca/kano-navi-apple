@@ -1,6 +1,42 @@
 {
   "sourceLanguage": "en",
   "strings": {
+    "addedTracks": {
+      "comment": "Title over the tracks an edition has beyond those every edition shares. %lld is how many.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Only in this edition · %lld track"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Only in this edition · %lld tracks"
+                }
+              }
+            }
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "この形態のみ · %lld 曲"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "仅此版本收录 · %lld 首"
+          }
+        }
+      }
+    },
     "anyEdition": {
       "comment": "Footer of the store bonuses of a release with editions: they came with any edition.",
       "extractionState": "manual",
@@ -405,6 +441,30 @@
           "stringUnit": {
             "state": "translated",
             "value": "版本 %lld"
+          }
+        }
+      }
+    },
+    "editions": {
+      "comment": "Header over the editions of a release, such as 初回限定盤 and 通常盤, to pick or unfold one.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Editions"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "形態"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "版本"
           }
         }
       }

@@ -59,11 +59,15 @@ blanking the base collection when they fail:
   sort toggle (newest/oldest first).
 - **Release (`WorksReleaseScreen(releaseID:)`):** Independently loads `/api/works`
   so Journey links push directly, showing "Release Not Found" with **Try Again**
-  only after a fresh read completes. Shows covers, metadata, shared disc track
-  lists with watch links from `listen`, disc photos, edition sections (folding
-  track lists and disc photos unless different from shared), store bonuses, and
-  streaming/download stores with Hi-Res marks. All release images share one
-  deduplicated viewer list with linked contributor credits.
+  only after a fresh read completes. Shows covers, metadata (the catalog number
+  only when no edition states its own), shared disc track lists with watch links
+  from `listen`, disc photos, the editions, store bonuses, and
+  streaming/download stores with Hi-Res marks. Several editions fold into one
+  section, each row its cover, name, price, and format, and unfold to what sets
+  the edition apart, with only the tracks and disc photos it adds to the shared
+  ones; a single edition is a section of its own. Store bonuses pictured
+  together show their pictures once (`WorksStoreBonusGroup`). All release images
+  share one deduplicated viewer list with linked contributor credits.
 - **Featured On:** Participation works by year ("Work Not Found" if absent),
   showing metadata, Kano's participated tracks and credits, folded full track
   list when longer, and source link.
@@ -94,13 +98,19 @@ titles.
   cards like **Own Releases** for participation works, and tiles holding the
   full upload row (newer uploads included) for uploads, under the same pinned
   filter and search.
-- **Release detail:** An album page (`WorksReleaseWideDetail`): a banner
-  with the cover large on a blurred wash of it, beside the format, title,
-  unit, date and track count, label and catalog number, and the other
-  covers; then the tracks on a card beside a column of store buttons
-  (**Where to Listen**), disc photos, and store bonuses, which moves below
-  the tracks when the window cannot give the tracks 400 pt beside it; then a
-  card for each edition.
+- **Release detail:** An album page (`WorksReleaseWideDetail`) that shows one
+  edition at a time (`WorksReleaseAlbum`): a banner with the edition's cover
+  large on a blurred wash of it, beside the format, title, unit, date and
+  track count, label and catalog number, and a tile for each edition to pick
+  from when there are several; an edition with more covers has them small
+  under the large one, to pick the one shown there; then the edition's full
+  track list on a card beside a column of its details and the store buttons
+  (**Where to Listen**), which moves below the tracks when the window cannot
+  give the tracks 400 pt beside it; then the store bonuses. The page opens on
+  the edition with the cover the shelf shows. Its grids are `WorksTileGrid`,
+  which measures every tile: a lazy grid inside a card only estimates its
+  height off screen, and correcting the estimate moves the page back against a
+  scroll up.
 - **Work detail:** The cover, title, marks, facts, and source link sit in a
   leading column that scrolls on its own, beside a list of the tracks
   (`WorksDetailColumns`). A window too

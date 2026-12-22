@@ -9,6 +9,12 @@ nonisolated struct WorksEditionSummary: Equatable, Identifiable, Sendable {
     /// The edition's full track list, or `nil` when it is the list every
     /// edition shares, which the release already shows.
     let tracks: [WorksTrack]?
+    /// The tracks the edition adds after the shared ones, or `nil` when it
+    /// adds none or its list does not start with them.
+    let addedTracks: [WorksTrack]?
+    /// The edition's covers, or none when its only one is among the
+    /// release's, which the top of the release already shows.
+    let covers: [WorksImage]
     /// The edition's disc photos, or none when they are the release's.
     let discs: [WorksDiscImage]
 
@@ -18,6 +24,13 @@ nonisolated struct WorksEditionSummary: Equatable, Identifiable, Sendable {
         self.index = index
         self.edition = edition
         tracks = edition.tracks.isEmpty || edition.tracks == release.tracks ? nil : edition.tracks
+        let added = edition.tracks.dropFirst(release.tracks.count)
+        addedTracks =
+            added.isEmpty == false && edition.tracks.starts(with: release.tracks) ? Array(added) : nil
+        let showsCovers =
+            edition.covers.count > 1
+            || edition.covers.contains { cover in release.covers.contains { $0.url == cover.url } == false }
+        covers = showsCovers ? edition.covers : []
         discs = edition.discs == release.discs ? [] : edition.discs
     }
 

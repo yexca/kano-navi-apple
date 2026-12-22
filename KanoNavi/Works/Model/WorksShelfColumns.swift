@@ -9,4 +9,13 @@ nonisolated enum WorksShelfColumns {
         guard width > 0, minimumTileWidth > 0 else { return 1 }
         return max(1, Int(((width + spacing) / (minimumTileWidth + spacing)).rounded(.down)))
     }
+
+    /// The columns that spread `tiles` tiles evenly when at most `most` fit
+    /// side by side: one row when they all fit, else rows as equal as they
+    /// can be, so five tiles make rows of three and two, not four and one.
+    static func evenCount(tiles: Int, most: Int) -> Int {
+        guard tiles > most, most > 0 else { return max(1, tiles) }
+        let rows = (tiles + most - 1) / most
+        return (tiles + rows - 1) / rows
+    }
 }

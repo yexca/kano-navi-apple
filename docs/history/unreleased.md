@@ -47,8 +47,14 @@ window instead of a phone-width column.
 - On a Mac or a wide iPad window, a release opens as an album page: its
   cover large in a banner tinted by it, with the format, title, date, label
   and catalog number; then its tracks beside **Where to Listen** as a grid
-  of buttons, the disc photos and the store bonuses; then a card for each
-  edition.
+  of buttons; then the store bonuses. A release with several editions shows
+  them as tiles in the banner: picking one changes the cover, the tracks and
+  the details to that edition's. More than one cover shows as small pictures
+  under the large one that switch it.
+- On iPhone, the editions of a release fold into one row each, with the
+  cover, price and format, and unfold to their details and the tracks only
+  they have.
+- Store bonuses photographed together show their picture once.
 - On a Mac, the About Works and About This Archive sheets show their text
   instead of only a title.
 

@@ -19,10 +19,7 @@ struct WorksStoreGrid: View {
                             .font(.subheadline.weight(.semibold))
                             .accessibilityAddTraits(.isHeader)
                     }
-                    LazyVGrid(
-                        columns: [GridItem(.adaptive(minimum: minimumWidth), spacing: 8)],
-                        alignment: .leading, spacing: 8
-                    ) {
+                    WorksTileGrid(minimumTileWidth: minimumWidth, spacing: 8) {
                         ForEach(listing.links.enumerated(), id: \.offset) { _, link in
                             if let url = OutsideURL.web(link.url) {
                                 WorksStoreButton(link: link, url: url)

@@ -13,6 +13,8 @@ struct WorksReleaseDetail: View {
     @ContentLocaleSetting private var contentLocale
     @Environment(\.worksLayout) private var layout
     @State private var opened: WorksPicture?
+    /// The index of the edition picked on the album page.
+    @State private var pickedEdition: Int?
 
     var body: some View {
         let locale = contentLocale
@@ -33,7 +35,8 @@ struct WorksReleaseDetail: View {
                 .readableContentWidth()
             case .shelves:
                 WorksReleaseWideDetail(
-                    release: release, facts: facts, notice: notice, reload: reload, open: open)
+                    release: release, facts: facts, notice: notice, pickedEdition: $pickedEdition,
+                    reload: reload, open: open)
             }
         }
         .refreshableScreen {
@@ -54,8 +57,7 @@ struct WorksReleaseDetail: View {
     }
 
     private var facts: [WorksFact] {
-        [WorksFact.localized(.label, release.label), WorksFact.localized(.catalog, release.catalog)]
-            .compactMap(\.self)
+        WorksFact.facts(of: release)
     }
 
     private func open(_ image: WorksImage) {

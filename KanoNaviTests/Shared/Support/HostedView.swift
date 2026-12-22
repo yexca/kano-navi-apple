@@ -21,6 +21,24 @@ final class HostedView {
             window.isHidden = true
             window.rootViewController = nil
         }
+
+        /// The height of what the first vertical scroll view scrolls, or
+        /// `nil` without one.
+        var scrollHeight: CGFloat? { scrollView(in: window)?.contentSize.height }
+
+        func scroll(to offset: CGFloat) {
+            scrollView(in: window)?.contentOffset.y = offset
+        }
+
+        /// The first scroll view, outermost first, that scrolls vertically.
+        private func scrollView(in view: UIView) -> UIScrollView? {
+            if let scrollView = view as? UIScrollView,
+                scrollView.contentSize.height > scrollView.bounds.height
+            {
+                return scrollView
+            }
+            return view.subviews.lazy.compactMap { self.scrollView(in: $0) }.first
+        }
     #else
         private let window: NSWindow
 
@@ -37,6 +55,28 @@ final class HostedView {
         func close() {
             window.contentView = nil
             window.close()
+        }
+
+        /// The height of what the first vertical scroll view scrolls, or
+        /// `nil` without one.
+        var scrollHeight: CGFloat? {
+            window.contentView.flatMap { scrollView(in: $0) }?.documentView?.frame.height
+        }
+
+        func scroll(to offset: CGFloat) {
+            guard let scrollView = window.contentView.flatMap({ scrollView(in: $0) }) else { return }
+            scrollView.contentView.scroll(to: CGPoint(x: 0, y: offset))
+            scrollView.reflectScrolledClipView(scrollView.contentView)
+        }
+
+        /// The first scroll view, outermost first, that scrolls vertically.
+        private func scrollView(in view: NSView) -> NSScrollView? {
+            if let scrollView = view as? NSScrollView,
+                (scrollView.documentView?.frame.height ?? 0) > scrollView.frame.height
+            {
+                return scrollView
+            }
+            return view.subviews.lazy.compactMap { self.scrollView(in: $0) }.first
         }
     #endif
 }

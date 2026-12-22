@@ -1,3 +1,4 @@
+import KanoNaviComponents
 import KanoNaviCore
 import SwiftUI
 
@@ -20,6 +21,7 @@ struct WorksPackageBonuses: View {
                     Image(systemName: "gift")
                         .foregroundStyle(.secondary)
                 }
+                .labelStyle(.compactButton)
             }
             if images.isEmpty == false {
                 WorksImageStrip(

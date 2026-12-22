@@ -39,15 +39,16 @@ enum WorksFixtures {
     static func edition(
         name: String? = "Edition", catalog: String? = nil, price: String? = nil, format: String? = nil,
         packaging: String? = nil, date: String? = nil, cancelled: Bool = false, jan: String = "",
-        covers: [[String: Any]] = [], bonusImages: [[String: Any]] = [], storeBonuses: [[String: Any]] = [],
-        tracks: [[String: Any]] = [], discs: [[String: Any]] = []
+        covers: [[String: Any]] = [], bonuses: [String] = [], bonusImages: [[String: Any]] = [],
+        storeBonuses: [[String: Any]] = [], stores: [[String: Any]] = [], tracks: [[String: Any]] = [],
+        discs: [[String: Any]] = []
     ) -> [String: Any] {
         [
             "name": name.map { text($0) } ?? NSNull(), "catalog": catalog.map { text($0) } ?? NSNull(),
             "price": price.map { text($0) } ?? NSNull(), "format": format.map { text($0) } ?? NSNull(),
             "packaging": packaging.map { text($0) } ?? NSNull(), "date": date ?? NSNull(),
-            "cancelled": cancelled, "jan": jan, "covers": covers, "bonuses": [[String: Any]](),
-            "bonusImages": bonusImages, "storeBonuses": storeBonuses, "stores": [[String: Any]](),
+            "cancelled": cancelled, "jan": jan, "covers": covers, "bonuses": bonuses.map { text($0) },
+            "bonusImages": bonusImages, "storeBonuses": storeBonuses, "stores": stores,
             "tracks": tracks, "discs": discs, "printedDisc": false,
         ]
     }
@@ -56,9 +57,20 @@ enum WorksFixtures {
         ["store": text(store), "item": text("Bonus item"), "images": images]
     }
 
+    /// A store listing with one page on each of `platforms`.
+    static func storeListing(_ platforms: [String]) -> [String: Any] {
+        [
+            "item": NSNull(),
+            "links": platforms.map {
+                ["platform": $0, "url": "https://example.com/" + $0, "hiRes": false] as [String: Any]
+            },
+        ]
+    }
+
     static func release(
         id: String, date: String, format: String = "album", digital: Bool = false, cancelled: Bool = false,
-        unit: String? = nil, covers: [[String: Any]] = [], disc: [String: Any]? = nil,
+        unit: String? = nil, label: String? = nil, catalog: String? = nil, covers: [[String: Any]] = [],
+        disc: [String: Any]? = nil,
         tracks: [[String: Any]] = [], discs: [[String: Any]] = [], editions: [[String: Any]] = [],
         storeBonuses: [[String: Any]] = []
     ) throws -> WorksRelease {
@@ -66,8 +78,9 @@ enum WorksFixtures {
             WorksRelease.self,
             [
                 "id": id, "date": date, "title": "Synthetic " + id, "format": format, "digital": digital,
-                "cancelled": cancelled, "unit": unit ?? NSNull(), "label": NSNull(), "catalog": NSNull(),
-                "covers": covers, "disc": disc ?? NSNull(), "printedDisc": false, "cutout": NSNull(),
+                "cancelled": cancelled, "unit": unit ?? NSNull(), "label": label.map { text($0) } ?? NSNull(),
+                "catalog": catalog.map { text($0) } ?? NSNull(), "covers": covers, "disc": disc ?? NSNull(),
+                "printedDisc": false, "cutout": NSNull(),
                 "tracks": tracks, "discs": discs, "editions": editions, "storeBonuses": storeBonuses,
                 "stores": [[String: Any]](),
             ])

@@ -4,14 +4,24 @@ import SwiftUI
 /// its content on a quiet rounded ground.
 struct WorksDetailCard<Content: View>: View {
     let title: Text
+    /// Which part of the release the block shows, quiet beside the title.
+    var subtitle: Text?
     var footer: Text?
     @ViewBuilder let content: Content
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
-            title
-                .font(.title3.weight(.semibold))
-                .accessibilityAddTraits(.isHeader)
+            HStack(alignment: .firstTextBaseline, spacing: 8) {
+                title
+                    .font(.title3.weight(.semibold))
+                if let subtitle {
+                    subtitle
+                        .font(.subheadline)
+                        .foregroundStyle(.secondary)
+                }
+            }
+            .accessibilityElement(children: .combine)
+            .accessibilityAddTraits(.isHeader)
             VStack(alignment: .leading, spacing: 12) {
                 content
             }

@@ -6,26 +6,14 @@ import SwiftUI
 struct WorksFactRow: View {
     let fact: WorksFact
 
-    @Environment(\.locale) private var locale
-
     var body: some View {
         VStack(alignment: .leading, spacing: 2) {
             Text(Self.title(for: fact.kind))
                 .font(.footnote)
                 .foregroundStyle(.secondary)
-            value
-                .textSelection(.enabled)
+            WorksFactValue(fact: fact)
         }
         .accessibilityElement(children: .combine)
-    }
-
-    @ViewBuilder
-    private var value: some View {
-        switch fact.value {
-        case .localized(let text): WorksText(text)
-        case .plain(let text): Text(verbatim: text)
-        case .date(let date): Text(verbatim: WorksDateFormat.date(date, locale: locale))
-        }
     }
 
     /// The name of a fact.

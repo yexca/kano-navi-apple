@@ -13,8 +13,8 @@ struct WorksStoreBonusSection: View {
     var body: some View {
         if bonuses.isEmpty == false {
             Section {
-                ForEach(bonuses.enumerated(), id: \.offset) { _, bonus in
-                    WorksStoreBonusRow(bonus: bonus, fallbackTitle: releaseTitle, open: open)
+                ForEach(WorksStoreBonusGroup.groups(of: bonuses)) { group in
+                    WorksStoreBonusGroupView(group: group, fallbackTitle: releaseTitle, open: open)
                 }
             } header: {
                 Text(.Works.storeBonuses)
