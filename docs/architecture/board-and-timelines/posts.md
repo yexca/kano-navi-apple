@@ -81,9 +81,10 @@ after it when the same account reposted on the same Japan day.
   at **Posts** on launch. An empty timeline names its kind. In the wide
   layout an inspector beside the timeline (`PostTimelineInspector`) holds
   the same choices, the kind and the account as inline pickers and the
-  month as **Newest** over the month grid, applied at once; it shows at
-  first, and the trailing **Hide Filters** / **Show Filters** button toggles
-  it per window. While it shows, the toolbar has no Type, Filter or Month
+  month as **Newest** over the month grid
+  [a year at a time](videos-and-paging.md#month-picker), applied at once; it
+  shows at first, and the trailing **Hide Filters** / **Show Filters** button
+  toggles it per window. While it shows, the toolbar has no Type, Filter or Month
   control; while it is hidden, they return. The compact layout has no
   inspector, not even a hidden one (`wideInspector`): it would sit between
   the navigation bar and the list, and a fast scroll to the top could then

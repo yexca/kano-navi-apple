@@ -69,6 +69,37 @@ final class HostedView {
             scrollView.reflectScrolledClipView(scrollView.contentView)
         }
 
+        /// Presses the element with an accessibility identifier through the
+        /// system's accessibility API, as VoiceOver does. `false` when no
+        /// such element shows up. SwiftUI makes its elements only once the
+        /// API has asked for them, so the first look may find none.
+        func press(identifier: String) async throws -> Bool {
+            let windowIdentifier = UUID().uuidString
+            window.setAccessibilityIdentifier(windowIdentifier)
+            let app = AXUIElementCreateApplication(getpid())
+            for _ in 0..<50 {
+                if let window = element(windowIdentifier, in: app),
+                    let target = element(identifier, in: window)
+                {
+                    return AXUIElementPerformAction(target, kAXPressAction as CFString) == .success
+                }
+                try await Task.sleep(for: .milliseconds(20))
+            }
+            return false
+        }
+
+        private func element(_ identifier: String, in element: AXUIElement) -> AXUIElement? {
+            if attribute(kAXIdentifierAttribute, of: element) as? String == identifier { return element }
+            let children = attribute(kAXChildrenAttribute, of: element) as? [AXUIElement] ?? []
+            return children.lazy.compactMap { self.element(identifier, in: $0) }.first
+        }
+
+        private func attribute(_ name: String, of element: AXUIElement) -> CFTypeRef? {
+            var value: CFTypeRef?
+            AXUIElementCopyAttributeValue(element, name as CFString, &value)
+            return value
+        }
+
         /// The first scroll view, outermost first, that scrolls vertically.
         private func scrollView(in view: NSView) -> NSScrollView? {
             if let scrollView = view as? NSScrollView,

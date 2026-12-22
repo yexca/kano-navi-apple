@@ -28,12 +28,15 @@ window instead of a phone-width column.
 
 - On a Mac or a wide iPad window, Posts fits more on screen: closer cards,
   shorter pictures, several pictures in one block, and the type, account
-  and month choices in a panel beside the timeline.
+  and month choices in a panel beside the timeline. The panel shows one
+  year of months, with arrows to the other years.
 - On a Mac or a wide iPad window, Videos fills the window with a grid of
   cards that adds columns as the window widens, under the same month
   headers.
 - Posts and Videos scroll without stutters past pictures already saved on the
   device.
+- On a Mac, a month chosen under the calendar button applies at once, and
+  VoiceOver can choose one.
 
 </details>
 

@@ -71,6 +71,8 @@ once the app reaches the service again.
   newest posts.
 - **Filters panel:** On a Mac or a wide iPad window, the type, account, and
   month choices sit in a panel beside the timeline instead of these menus.
+  The panel shows the months of one year; the arrows beside the year move to
+  the year before or after.
   **Hide Filters** in the toolbar puts the menus back, and **Show Filters**
   brings the panel back.
 
