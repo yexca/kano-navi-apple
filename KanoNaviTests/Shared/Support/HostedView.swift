@@ -6,7 +6,7 @@ import Testing
 @MainActor
 final class HostedView {
     #if canImport(UIKit)
-        private let window: UIWindow
+        let window: UIWindow
 
         init(_ view: some View, size: CGSize) throws {
             let scenes = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }

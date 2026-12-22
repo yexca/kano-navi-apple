@@ -84,7 +84,10 @@ after it when the same account reposted on the same Japan day.
   month as **Newest** over the month grid, applied at once; it shows at
   first, and the trailing **Hide Filters** / **Show Filters** button toggles
   it per window. While it shows, the toolbar has no Type, Filter or Month
-  control; while it is hidden, they return.
+  control; while it is hidden, they return. The compact layout has no
+  inspector, not even a hidden one (`wideInspector`): it would sit between
+  the navigation bar and the list, and a fast scroll to the top could then
+  lay the large title and the list out against each other without end.
 - **Consistency:** Appending pages deduplicates offset shifts; revision changes
   or mismatched page revisions reload loaded pages atomically while anchoring
   the topmost visible post (or inserting above at the very top). Reads of the

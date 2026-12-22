@@ -93,8 +93,17 @@ struct PostTimelineScreen: View {
         .id(model.key)
         .decodesFirstScreenImagesAtOnce()
         .refreshableScreen(action: model.refresh)
+        .wideInspector(isPresented: $showsInspector) {
+            PostTimelineInspector(
+                kind: $model.kind, account: $model.account, start: $model.start,
+                accountOptions: filterOptions,
+                index: model.index
+            )
+            .inspectorColumnWidth(min: 240, ideal: 270, max: 340)
+        }
         // The viewer belongs to the screen rather than to a card, which the
-        // lazy stack may release while it is open.
+        // lazy stack may release while it is open, or to the list, which is
+        // made again when the window gains or loses the inspector.
         .mediaViewer(item: $openedImage, in: gallery?.images ?? [], video: \.video) { image in
             image.source
         } label: { image in
@@ -106,14 +115,6 @@ struct PostTimelineScreen: View {
         }
         .navigationTitle(.tabPosts)
         .navigationSubtitle(subtitle ?? Text(verbatim: ""))
-        .inspector(isPresented: layout == .wide ? $showsInspector : .constant(false)) {
-            PostTimelineInspector(
-                kind: $model.kind, account: $model.account, start: $model.start,
-                accountOptions: filterOptions,
-                index: model.index
-            )
-            .inspectorColumnWidth(min: 240, ideal: 270, max: 340)
-        }
         .toolbar {
             if controlsInToolbar {
                 ToolbarItemGroup(placement: .barLeading) {
