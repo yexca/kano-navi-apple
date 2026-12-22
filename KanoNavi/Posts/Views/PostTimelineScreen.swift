@@ -12,7 +12,8 @@ import SwiftUI
 /// inspector beside the timeline, shown at first and toggled from the
 /// toolbar; while it is hidden they are back in the toolbar.
 struct PostTimelineScreen: View {
-    @State private var model: PostTimelineModel
+    /// Built when the body first reads it; see ``model``.
+    @State private var lazyModel: LazyValue<PostTimelineModel>
     /// The `id` of the first section with a post on screen, once one is.
     @State private var topSectionID: String?
     /// The post at the top, which stays in place when the pages are read
@@ -35,17 +36,25 @@ struct PostTimelineScreen: View {
 
     init(client: APIClient, revision: Int?, avatarFallback: PostAvatarFallback) {
         // Reads the cached newest page at once, so the timeline is on the
-        // first frame. `PostsView` builds this screen once per services.
-        let model = PostTimelineModel(
-            months: PostTimelineSource.months(client: client), page: PostTimelineSource.page(client: client),
-            cachedFirstPage: PostTimelineSource.cachedFirstPage(client: client))
-        model.avatarFallback = avatarFallback
-        _model = State(initialValue: model)
+        // first frame, but only for the model that is kept: this runs each
+        // time `PostsView` is drawn.
+        _lazyModel = State(
+            initialValue: LazyValue {
+                let model = PostTimelineModel(
+                    months: PostTimelineSource.months(client: client),
+                    page: PostTimelineSource.page(client: client),
+                    cachedFirstPage: PostTimelineSource.cachedFirstPage(client: client))
+                model.avatarFallback = avatarFallback
+                return model
+            })
         self.revision = revision
         self.avatarFallback = avatarFallback
     }
 
+    private var model: PostTimelineModel { lazyModel.value }
+
     var body: some View {
+        @Bindable var model = model
         ScrollView {
             LazyVStack(alignment: .leading, spacing: 0) {
                 if let notice = model.notice {
@@ -82,9 +91,7 @@ struct PostTimelineScreen: View {
         // Each kind, start and account is its own timeline, shown from its top,
         // even when its pages were read before.
         .id(model.key)
-        // The images at the top are drawn on the first frame when the disk
-        // cache has them.
-        .environment(\.mediaImageDecodesCachedFilesAtOnce, true)
+        .decodesFirstScreenImagesAtOnce()
         .refreshableScreen(action: model.refresh)
         // The viewer belongs to the screen rather than to a card, which the
         // lazy stack may release while it is open.

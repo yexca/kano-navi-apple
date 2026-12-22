@@ -53,4 +53,23 @@ struct ScheduleMonthSwipeTests {
         #expect(ScheduleMonthSwipe.relativeVelocity(-5000, from: -299, to: -300) == 0)
         #expect(ScheduleMonthSwipe.relativeVelocity(-90_000, from: 0, to: -300) == 30)
     }
+
+    @Test(arguments: [(-40.0, -40.0), (180.0, 180.0), (-380.0, -300.0), (300.0, 250.0)])
+    func dragStopsWhereANeighbourFillsTheArea(_ offset: CGFloat, _ clamped: CGFloat) {
+        #expect(ScheduleMonthSwipe.clampedOffset(offset, height: 300, previousHeight: 250) == clamped)
+    }
+
+    /// A drag that catches the months while they settle makes the month they
+    /// settle on the month on screen; no month may jump as it does.
+    @Test(arguments: [
+        // The next month sits a month's height below, the previous one its
+        // own height above.
+        (1, -120.0, 180.0), (-1, 90.0, -160.0), (0, 35.0, 35.0),
+    ])
+    func caughtMonthStaysWhereItIsDrawn(_ direction: Int, _ drawn: CGFloat, _ caught: CGFloat) {
+        let target = ScheduleMonthSwipe.settledOffset(
+            direction: direction, height: height, previousHeight: 250)
+
+        #expect(ScheduleMonthSwipe.caughtOffset(drawn: drawn, target: target) == caught)
+    }
 }

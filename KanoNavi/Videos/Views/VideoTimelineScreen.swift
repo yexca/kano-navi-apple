@@ -8,7 +8,8 @@ import SwiftUI
 /// at the top, On Air or a month, abbreviated at accessibility text sizes. A
 /// failed read keeps the videos on screen and says so.
 struct VideoTimelineScreen: View {
-    @State private var model: VideoTimelineModel
+    /// Built when the body first reads it; see ``model``.
+    @State private var lazyModel: LazyValue<VideoTimelineModel>
     /// The `id` of the first section with a video on screen, once one is.
     @State private var topSectionID: String?
     /// The video at the top, which stays in place when the pages are read
@@ -24,16 +25,22 @@ struct VideoTimelineScreen: View {
 
     init(client: APIClient, revision: Int?) {
         // Reads the cached newest page at once, so the timeline is on the
-        // first frame. `VideosView` builds this screen once per services.
-        _model = State(
-            initialValue: VideoTimelineModel(
-                months: VideoTimelineSource.months(client: client),
-                page: VideoTimelineSource.page(client: client),
-                cachedFirstPage: VideoTimelineSource.cachedFirstPage(client: client)))
+        // first frame, but only for the model that is kept: this runs each
+        // time `VideosView` is drawn.
+        _lazyModel = State(
+            initialValue: LazyValue {
+                VideoTimelineModel(
+                    months: VideoTimelineSource.months(client: client),
+                    page: VideoTimelineSource.page(client: client),
+                    cachedFirstPage: VideoTimelineSource.cachedFirstPage(client: client))
+            })
         self.revision = revision
     }
 
+    private var model: VideoTimelineModel { lazyModel.value }
+
     var body: some View {
+        @Bindable var model = model
         let metrics = VideoTimelineMetrics.forLayout(layout)
         ScrollView {
             VideoTimelineStack(metrics: metrics) {
@@ -76,9 +83,7 @@ struct VideoTimelineScreen: View {
         // Each start is its own feed, shown from its top, even when its
         // pages were read before.
         .id(model.start)
-        // The covers at the top are drawn on the first frame when the disk
-        // cache has them.
-        .environment(\.mediaImageDecodesCachedFilesAtOnce, true)
+        .decodesFirstScreenImagesAtOnce()
         .refreshableScreen(action: model.refresh)
         .navigationTitle(.tabVideos)
         .navigationSubtitle(subtitle ?? Text(verbatim: ""))

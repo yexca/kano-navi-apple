@@ -33,10 +33,13 @@ The phone layout follows iPhone Calendar:
     and neighboring months smoothly clipped to the month area; crossing one
     third of the month height (with momentum on release) commits the adjacent
     month and animates the four-to-six-week height change (Reduce Motion
-    cross-fades). Every day exposes VoiceOver Previous/Next Month actions. Day
-    rows omit repeated `JST` suffixes in favor of one "Times in JST" caption
-    when timed entries exist; untimed entries sort first, then by start time in
-    server order.
+    cross-fades). A drag that starts before the months have settled catches
+    them where they are drawn (`ScheduleMonthDrawnOffset`) and goes on from the
+    month they were settling on, so quick swipes each page
+    (`ScheduleMonthSettling`). Every day exposes VoiceOver Previous/Next Month
+    actions. Day rows omit repeated `JST` suffixes in favor of one "Times in
+    JST" caption when timed entries exist; untimed entries sort first, then by
+    start time in server order.
   - **Grid:** Vertically scrolling months under the pinned month title and
     weekday row, reading the visible month plus two months on each side. The
     month in view is the first whose weeks reach below the top third of the

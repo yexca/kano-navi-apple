@@ -1,13 +1,20 @@
 import Foundation
 
 public enum KanoNaviDateCoding {
+    /// Format styles read a date without building a formatter first, which
+    /// would cost far more than the reading; a response holds many dates.
+    private static let withFraction = Date.ISO8601FormatStyle(includingFractionalSeconds: true)
+    private static let withoutFraction = Date.ISO8601FormatStyle()
+
+    /// The instant an ISO 8601 timestamp names, to the millisecond, as
+    /// `JSONEncoder.kanoNavi()` writes it: a date read from the service
+    /// equals the same date saved and read back.
     public static func date(from string: String) -> Date? {
-        let withFraction = ISO8601DateFormatter()
-        withFraction.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
-        if let value = withFraction.date(from: string) { return value }
-        let withoutFraction = ISO8601DateFormatter()
-        withoutFraction.formatOptions = [.withInternetDateTime]
-        return withoutFraction.date(from: string)
+        guard let value = (try? withFraction.parse(string)) ?? (try? withoutFraction.parse(string)) else {
+            return nil
+        }
+        let milliseconds = (value.timeIntervalSinceReferenceDate * 1000).rounded()
+        return Date(timeIntervalSinceReferenceDate: milliseconds / 1000)
     }
 }
 

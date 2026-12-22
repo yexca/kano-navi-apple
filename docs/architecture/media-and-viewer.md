@@ -46,10 +46,14 @@ sent ([API and caching](api-and-caching.md#api-contract)).
   from its first frame, and takes that copy's shape when the source has no
   size, so neither a placeholder nor a 3:2 box shows first. When it resolves
   its size, it checks the memory cache synchronously on the main actor to draw
-  a hit at that size in the same frame. Launch
-  screens (Now, Posts, Videos) set `\.mediaImageDecodesCachedFilesAtOnce` to
-  decode disk-cached files synchronously; archive screens (Journey, Works, LINE
-  BLOG) do not, fading in newly loaded images over a sized placeholder.
+  a hit at that size in the same frame. With
+  `\.mediaImageDecodesCachedFilesAtOnce` it also decodes a disk-cached file
+  there and then, which costs the main actor up to tens of milliseconds an
+  image. Now, a short board, sets it throughout; Posts and Videos set it for
+  the images they open on, until the list first scrolls
+  (`decodesFirstScreenImagesAtOnce()`). Everywhere else, and once those lists
+  have scrolled, newly loaded images decode in the background and fade in over
+  a sized placeholder.
 - **States.** Missing server files (`404 media_not_found`) and non-image bodies
   display "Image unavailable"; failed fetches display a **Try Again** button.
   Both keep the screen's provenance link beside the image. These states appear

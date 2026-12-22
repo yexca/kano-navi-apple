@@ -12,6 +12,8 @@ window instead of a phone-width column.
   window keeps one list.
 - On a Mac, the entries under Coming Up and Recently are list rows instead of
   gray buttons with centered titles.
+- In **List**, quick swipes on the month each move one month, also before the
+  one before has come to rest.
 - On iPhone and iPad, icons sit close to their names in link buttons and
   beside "Machine translation".
 - On a Mac, the Data Freshness sheet and the entry a Now row opens show their
@@ -30,6 +32,8 @@ window instead of a phone-width column.
 - On a Mac or a wide iPad window, Videos fills the window with a grid of
   cards that adds columns as the window widens, under the same month
   headers.
+- Posts and Videos scroll without stutters past pictures already saved on the
+  device.
 
 </details>
 
@@ -53,6 +57,7 @@ window instead of a phone-width column.
 <details>
 <summary><strong>Platform and Build</strong></summary>
 
+- Saved data is read faster when the app or a tab opens.
 - The image viewer opens on the picture tapped, without first showing
   another picture or a blank frame.
 - On a Mac, the image viewer is a lightbox over the whole window: the

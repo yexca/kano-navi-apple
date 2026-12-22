@@ -7,7 +7,9 @@ import SwiftUI
 /// already drawn and indexed, so a drag only moves them. Past the threshold
 /// it reports the month a release would show, for the header; on release it
 /// settles on that month, or springs back, with the finger's speed, the area
-/// growing or shrinking to the new month's weeks in the same motion.
+/// growing or shrinking to the new month's weeks in the same motion. A drag
+/// can start before it has settled: it catches the months where they are and
+/// moves on from the month being settled on, so quick swipes each page.
 ///
 /// While List turns into the grid it draws just the month on screen, as the
 /// grid's month.
@@ -27,8 +29,12 @@ struct ScheduleMonthPager: View {
     @State private var dragOffset: CGFloat = 0
     /// The month area's height while settling, moving to the new month's.
     @State private var settlingHeight: CGFloat?
-    /// Whether a page is settling; drags wait until it has.
-    @State private var isSettling = false
+    /// The page settling after a release, which a new drag catches.
+    @State private var settling = ScheduleMonthSettling()
+    /// Where the months are drawn, also while they settle.
+    @State private var drawnOffset = ScheduleMonthDrawnOffset()
+    /// Where the current drag found the months: 0 at rest.
+    @State private var dragStart: CGFloat = 0
     /// Whether the current drag is vertical, decided when it starts.
     @State private var isVerticalDrag: Bool?
 
@@ -50,7 +56,7 @@ struct ScheduleMonthPager: View {
                     .opacity(page == month || rowHeight > 0 ? 1 : 0)
             }
         }
-        .offset(y: dragOffset)
+        .modifier(ScheduleMonthOffset(offset: dragOffset, drawn: drawnOffset))
         .frame(height: areaHeight(for: month), alignment: .top)
         .clipped()
         .contentShape(.rect)
@@ -96,6 +102,21 @@ struct ScheduleMonthPager: View {
         }
     }
 
+    /// Where a page `direction` months away settles.
+    private func settledOffset(_ direction: Int) -> CGFloat {
+        let month = model.displayedMonth
+        return ScheduleMonthSwipe.settledOffset(
+            direction: direction, height: height(of: month),
+            previousHeight: height(of: month.addingMonths(-1)))
+    }
+
+    /// `offset`, kept to where a neighbour fills the area.
+    private func clamped(_ offset: CGFloat) -> CGFloat {
+        let month = model.displayedMonth
+        return ScheduleMonthSwipe.clampedOffset(
+            offset, height: height(of: month), previousHeight: height(of: month.addingMonths(-1)))
+    }
+
     /// The month area's height: the month on screen's, or the one it is
     /// settling to; its own once measured, and natural outside List.
     private func areaHeight(for month: JapanDate) -> CGFloat? {
@@ -109,17 +130,17 @@ struct ScheduleMonthPager: View {
         DragGesture(minimumDistance: 8)
             .onChanged { value in
                 if isVerticalDrag == nil {
-                    isVerticalDrag = abs(value.translation.height) > abs(value.translation.width)
+                    beginDrag(isVertical: abs(value.translation.height) > abs(value.translation.width))
                 }
-                guard isVerticalDrag == true, isSettling == false, reducesMotion == false else { return }
-                dragOffset = value.translation.height
+                guard isVerticalDrag == true, reducesMotion == false else { return }
+                dragOffset = clamped(dragStart + value.translation.height)
                 show(
                     ScheduleMonthSwipe.preview(
                         translation: value.translation.height, height: height(of: model.displayedMonth)))
             }
             .onEnded { value in
                 defer { isVerticalDrag = nil }
-                guard isVerticalDrag == true, isSettling == false else { return }
+                guard isVerticalDrag == true else { return }
                 page(
                     ScheduleMonthSwipe.offset(
                         translation: value.translation.height,
@@ -127,6 +148,14 @@ struct ScheduleMonthPager: View {
                         height: height(of: model.displayedMonth)),
                     velocity: value.velocity.height)
             }
+    }
+
+    /// Starts a drag from where the months are drawn, whatever is left of
+    /// their settling.
+    private func beginDrag(isVertical: Bool) {
+        isVerticalDrag = isVertical
+        guard isVertical, reducesMotion == false else { return }
+        dragStart = clamped(catchSettling() ?? drawnOffset.value)
     }
 
     /// Shows the month a release would land on in the header.
@@ -146,31 +175,47 @@ struct ScheduleMonthPager: View {
             withAnimation(ScheduleModeSwitch.crossFadeAnimation) { model.showMonth(offset: direction) }
             return
         }
+        catchSettling()
         let month = model.displayedMonth
-        let target = ScheduleMonthSwipe.settledOffset(
-            direction: direction, height: height(of: month),
-            previousHeight: height(of: month.addingMonths(-1)))
+        let target = settledOffset(direction)
         let spring = ScheduleMonthSwipe.settleAnimation(
             from: dragOffset, to: target, velocity: velocity)
         show(direction)
-        isSettling = true
+        let page = settling.begin(direction)
         withAnimation(spring, completionCriteria: .logicallyComplete) {
             dragOffset = target
             settlingHeight = height(of: month.addingMonths(direction))
         } completion: {
-            // The month it settled on is drawn exactly where its neighbour
-            // was, so the swap shows no change.
-            var swap = Transaction()
-            swap.disablesAnimations = true
-            withTransaction(swap) {
-                if direction != 0 {
-                    model.showMonth(offset: direction)
-                }
-                dragOffset = 0
-                settlingHeight = nil
-                preview = 0
+            if let direction = settling.end(page) {
+                finishPage(direction, at: 0)
             }
-            isSettling = false
+        }
+    }
+
+    /// Ends the page that is settling, if any, for the drag or page that
+    /// starts now, and returns the offset it left the months at.
+    @discardableResult
+    private func catchSettling() -> CGFloat? {
+        guard let direction = settling.end() else { return nil }
+        let offset = ScheduleMonthSwipe.caughtOffset(
+            drawn: drawnOffset.value, target: settledOffset(direction))
+        finishPage(direction, at: offset)
+        return offset
+    }
+
+    /// Makes the month a page settles on the month on screen, `offset` from
+    /// rest. It is drawn exactly where its neighbour was, so the swap shows
+    /// no change.
+    private func finishPage(_ direction: Int, at offset: CGFloat) {
+        var swap = Transaction()
+        swap.disablesAnimations = true
+        withTransaction(swap) {
+            if direction != 0 {
+                model.showMonth(offset: direction)
+            }
+            dragOffset = offset
+            settlingHeight = nil
+            preview = 0
         }
     }
 }

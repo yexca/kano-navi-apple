@@ -60,6 +60,19 @@ nonisolated enum ScheduleMonthSwipe {
         return 0
     }
 
+    /// `offset` kept to where the month before or the month after fills the
+    /// area, since nothing is drawn past those two.
+    static func clampedOffset(_ offset: CGFloat, height: CGFloat, previousHeight: CGFloat) -> CGFloat {
+        min(max(offset, -height), previousHeight)
+    }
+
+    /// The offset that draws the month being settled on where it is now,
+    /// once it is the month on screen: the months are `drawn` on their way
+    /// to `target`.
+    static func caughtOffset(drawn: CGFloat, target: CGFloat) -> CGFloat {
+        drawn - target
+    }
+
     /// The month's offset while it settles after a release: up by its own
     /// height for the next month, down by the previous month's height for
     /// that one, else back to rest.
