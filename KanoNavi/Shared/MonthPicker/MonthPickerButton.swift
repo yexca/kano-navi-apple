@@ -2,11 +2,11 @@ import KanoNaviCore
 import SwiftUI
 
 /// Starts a timeline at a month: a calendar button in the navigation bar
-/// that opens the month grid, as a sheet on iPhone and a popover on iPad.
+/// that opens the month grid, as a sheet on iPhone and a popover elsewhere.
 /// VoiceOver reads the chosen month, or Newest, as its value.
 ///
-/// A choice is applied only once the grid has closed, so the timeline is
-/// rebuilt after the closing animation rather than under it.
+/// A choice is applied only when the grid closes, on iOS after the closing
+/// animation, so the timeline is not rebuilt under it.
 struct MonthPickerButton: View {
     let index: ArchiveMonthIndex
     /// The chosen month, or `nil` for the newest item.
@@ -28,7 +28,7 @@ struct MonthPickerButton: View {
             }
         }
         .accessibilityValue(Text(verbatim: MonthGrid.title(of: selection, locale: locale)))
-        .popover(isPresented: $isPresented) {
+        .popover(isPresented: $isPresented, onClose: applyChoice) {
             MonthPickerSheet(
                 grid: MonthGrid(index: index, today: .today), selection: selection, choice: $choice,
                 unit: unit,
@@ -38,7 +38,6 @@ struct MonthPickerButton: View {
             )
             .frame(idealWidth: 400, idealHeight: 600)
             .presentationDetents([.medium, .large])
-            .onDisappear(perform: applyChoice)
         }
     }
 

@@ -32,10 +32,9 @@ struct MonthGridCellButton: View {
         }
         .buttonStyle(.plain)
         .disabled(cell.isEnabled == false)
-        .accessibilityElement(children: .ignore)
         .accessibilityLabel(Text(verbatim: cell.month.title(locale: locale)))
         .accessibilityValue(cell.count > 0 ? Text(unit.count(cell.count)) : Text(verbatim: ""))
-        .accessibilityAddTraits(isSelected ? [.isButton, .isSelected] : .isButton)
+        .accessibilityAddTraits(isSelected ? .isSelected : [])
         .accessibilityIdentifier("month." + cell.month.rawValue)
     }
 

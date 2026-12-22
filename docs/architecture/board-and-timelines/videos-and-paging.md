@@ -53,8 +53,9 @@ iPhone, popover on iPad/Mac. Leads with **Newest**, followed by years from the
 current Japan year down to the oldest indexed month in a four-column grid (two
 columns at accessibility text sizes). Active months display item counts and
 allow selection; empty or future months stay dimmed. Choosing closes the grid,
-and the timeline moves to the month once the grid has closed, so it is not
-rebuilt under the closing animation.
+and the timeline moves to the month: on iOS once the grid has closed, so it is
+not rebuilt under the closing animation, and on a Mac as the popover starts to
+close, since macOS reports its content gone only late.
 
 The Posts inspector shows the grid a year at a time (`MonthGridYearPager`):
 the chosen month's year, or the current one for **Newest**, with arrows to the
