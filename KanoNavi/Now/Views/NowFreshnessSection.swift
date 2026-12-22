@@ -66,7 +66,7 @@ struct NowFreshnessSection: View {
                 } icon: {
                     Image(systemName: "exclamationmark.triangle.fill")
                 }
-                .labelStyle(NowCompactLabelStyle())
+                .labelStyle(.compact)
                 .foregroundStyle(.orange)
             }
         }

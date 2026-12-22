@@ -21,6 +21,7 @@ public struct TranslationMark: View {
         } icon: {
             Image(systemName: "translate")
         }
+        .labelStyle(.compact)
         .font(.caption)
         .foregroundStyle(.secondary)
     }

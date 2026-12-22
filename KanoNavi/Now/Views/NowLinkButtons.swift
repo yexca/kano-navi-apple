@@ -32,7 +32,7 @@ struct NowLinkButtons: View {
                 Self.icon(for: link.destination)
             }
         }
-        .labelStyle(.titleAndIcon)
+        .labelStyle(.compactButton)
         .accessibilityHint(Text(verbatim: NowLink.displayHost(of: link.url)))
     }
 

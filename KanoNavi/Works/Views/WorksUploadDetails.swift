@@ -43,7 +43,7 @@ struct WorksUploadDetails: View {
                     } icon: {
                         Image(systemName: "clock")
                     }
-                    .labelStyle(.titleAndIcon)
+                    .labelStyle(.compact)
                     .accessibilityElement(children: .ignore)
                     .accessibilityLabel(Text(.Works.uploadLengthSpoken(spoken)))
                 }

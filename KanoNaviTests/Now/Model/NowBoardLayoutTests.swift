@@ -16,7 +16,7 @@ struct NowBoardLayoutTests {
         layout: ScreenLayout, width: CGFloat, expected: NowBoardLayout
     ) {
         #expect(
-            NowBoardLayout.forWindow(layout, width: width, sideColumnWidth: 340, mainColumnMinimumWidth: 460)
+            NowBoardLayout.forWindow(layout, width: width, sideColumnWidth: 360, mainColumnMinimumWidth: 440)
                 == expected)
     }
 

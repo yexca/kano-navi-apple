@@ -10,8 +10,14 @@ window instead of a phone-width column.
   spotlight, with its cover beside the time and links, heads the main column
   above Coming Up, and the profile card and On Sale sit beside it. A narrow
   window keeps one list.
-- On a Mac, the Data Freshness sheet shows its details instead of only a
-  title.
+- On a Mac, the entries under Coming Up and Recently are list rows instead of
+  gray buttons with centered titles.
+- On iPhone and iPad, icons sit close to their names in link buttons and
+  beside "Machine translation".
+- On a Mac, the Data Freshness sheet and the entry a Now row opens show their
+  details instead of only a title.
+- On a Mac, an entry's details show its links as list rows instead of gray
+  buttons, and the note on its source in full.
 
 </details>
 

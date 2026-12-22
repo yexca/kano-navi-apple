@@ -1,3 +1,4 @@
+import KanoNaviComponents
 import SwiftUI
 
 /// The month grid's first choice: the timeline from its newest item.
@@ -20,6 +21,7 @@ struct MonthPickerNewestButton: View {
             } icon: {
                 Image(systemName: "arrow.up.to.line")
             }
+            .labelStyle(.compactButton)
             .frame(maxWidth: .infinity)
             .padding(.vertical, 4)
         }

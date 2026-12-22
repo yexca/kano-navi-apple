@@ -14,6 +14,10 @@ traceability.
   symbols in `PlatformLogos.xcassets` built from Simple Icons so they tint and
   scale like SF Symbols; other platforms and sites use SF Symbols. See
   [PlatformLogos README](../../Packages/KanoNaviKit/Sources/KanoNaviComponents/Resources/PlatformLogos.xcassets/README.md).
+- **Icon and title spacing:** A label inside a list row that is not the row's
+  own title, such as a button, a chip, or the translation mark, uses
+  `CompactLabelStyle` (`.compact`, `.compactButton`); the system's label
+  styles set its icon in the row's wide icon column and draw it in the tint.
 - **Accent and category colors:** Home Screen widgets use the Berry accent
   (`#DC4560` light, `#FF7088` dark). `ScheduleTag`, `JourneyColors.xcassets`,
   and the app's `Berry` keep text at ≥ 4.5:1 contrast across light/dark

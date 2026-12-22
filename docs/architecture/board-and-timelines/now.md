@@ -17,15 +17,16 @@ The board's layout follows the window's `ScreenLayout` and width:
   the [readable column](tabs-and-layout.md), in the order listed. In a wide
   window the spotlight's cover sits beside its details.
 - **Dashboard:** In a wide layout (a Mac window, or an iPad window at regular
-  width) at least as wide as the side column plus a 460 pt main column, the
+  width) at least as wide as the side column plus a 440 pt main column, the
   board is two lists side by side, as the web board's wide layout sets the
   next-up stage beside the profile card. The main column holds any failure
-  banner, the spotlight ticket with its cover beside its details, the Bilibili
-  live card, Coming Up, and Recently; the side column (340 pt) after a divider
-  holds the profile card, On Sale, and the freshness footer. Each column
-  scrolls on its own, so the spotlight stays at the top of the window. Both
-  widths scale with text size, and the two columns together are at most
-  1160 pt wide, centered in a wider window.
+  banner, the spotlight ticket with its cover beside its details (above them in
+  a column too narrow for both), the Bilibili live card, Coming Up, and
+  Recently; the side column (360 pt) after a divider holds the profile card, On
+  Sale, and the freshness footer. Each column scrolls on its own, so the
+  spotlight stays at the top of the window. Both widths scale with text size,
+  and the two columns together are at most 1160 pt wide, centered in a wider
+  window.
 
 The board's sections (below any failure banner):
 
@@ -47,18 +48,19 @@ The board's sections (below any failure banner):
   YouTube (`youtubeUrl`) and Bilibili (first `bilibili.com` resource) as round
   logo-only buttons with VoiceOver platform names (the profile card is the
   deliberate exception to the logo-and-name link rule in
-  [Design](../../development/design.md)). Narrow cards try tighter spacing, cap
-  link text at extra-large then large sizes, and scale handles before wrapping
-  only at accessibility text sizes. Counts show `summary.counts` as symbol +
-  number buttons: `upcomingEvents` opens **Schedule** on today, `posts` (over
-  `meta.postWindowDays`) opens **Posts**, and `videos` (the API's seven-day
-  window) opens **Videos**; each carries its full phrase, such as "34 posts in
-  3 days", as VoiceOver label and pointer tooltip. The row is omitted without
-  `summary.counts` and wraps at accessibility text sizes. The banner and
-  the avatar open the [image viewer](../media-and-viewer.md#image-viewer) over
-  both (banner first), captioned with the display name and **Banner** or
-  **Avatar**, which VoiceOver also reads for each; VoiceOver reads the
-  display name once as a heading.
+  [Design](../../development/design.md)). Narrow cards try tighter spacing, then
+  smaller text sizes down to extra small, the same for every handle; the links
+  wrap at accessibility text sizes, or when no size fits. Counts show
+  `summary.counts` as symbol + number buttons: `upcomingEvents` opens
+  **Schedule** on today, `posts` (over `meta.postWindowDays`) opens **Posts**,
+  and `videos` (the API's seven-day window) opens **Videos**; each carries its
+  full phrase, such as "34 posts in 3 days", as VoiceOver label and pointer
+  tooltip. The row is omitted without `summary.counts` and wraps at
+  accessibility text sizes. The banner and the avatar open the [image
+  viewer](../media-and-viewer.md#image-viewer) over both (banner first),
+  captioned with the display name and **Banner** or **Avatar**, which
+  VoiceOver also reads for each; VoiceOver reads the display name once as a
+  heading.
 - **Spotlight ticket and Bilibili live:** Shows `projection.spotlight` (live,
   next with countdown and links, or latest video); a next entry whose event
   `view.state` is `ongoing` and that is not on air is headed **Happening

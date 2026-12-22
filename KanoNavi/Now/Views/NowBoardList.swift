@@ -22,11 +22,11 @@ struct NowBoardList: View {
 
     @Environment(\.screenLayout) private var layout
 
-    /// The side column's width.
-    @ScaledMetric(relativeTo: .body) private var sideColumnWidth: CGFloat = 340
+    /// The side column's width, enough for the profile card's links in a row.
+    @ScaledMetric(relativeTo: .body) private var sideColumnWidth: CGFloat = 360
     /// The narrowest the main column gets before the board falls back to one
     /// column.
-    @ScaledMetric(relativeTo: .body) private var mainColumnMinimumWidth: CGFloat = 460
+    @ScaledMetric(relativeTo: .body) private var mainColumnMinimumWidth: CGFloat = 440
     /// The widest the two columns get together; a wider window centres them.
     @ScaledMetric(relativeTo: .body) private var dashboardMaximumWidth: CGFloat = 1160
 

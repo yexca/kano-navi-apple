@@ -242,98 +242,87 @@ struct NowProfileCard: View {
 
     /// The links in one row: the X handles, then YouTube and Bilibili as
     /// round logo buttons. A row too wide for the card is tried with tighter
-    /// spacing, between the buttons and between each X logo and its handle,
-    /// then at the extra large and large text sizes; past that the handles
-    /// shrink to keep the row. Only at accessibility text sizes do the links
-    /// wrap instead.
+    /// spacing, then at ever smaller text sizes, so the handles always share
+    /// one size. At accessibility text sizes, or when even the smallest size
+    /// is too wide, the links wrap instead.
     private var links: some View {
         ViewThatFits(in: .horizontal) {
-            linkRow(spacing: 8)
-            linkRow(spacing: 4, logoSpacing: 4)
-            if dynamicTypeSize.isAccessibilitySize {
-                NowFlowLayout(spacing: 8) {
-                    linkButtons()
-                }
-            } else {
-                linkRow(spacing: 4, logoSpacing: 4)
-                    .dynamicTypeSize(...DynamicTypeSize.xLarge)
-                linkRow(spacing: 4, logoSpacing: 4)
-                    .dynamicTypeSize(...DynamicTypeSize.large)
-                HStack(spacing: 4) {
-                    linkButtons(logoSpacing: 4)
+            HStack(spacing: 8) {
+                handleLinks
+                logoLinks
+            }
+            .fixedSize()
+            tightLinkRow
+            if dynamicTypeSize.isAccessibilitySize == false {
+                ForEach(Self.linkTextSizes, id: \.self) { size in
+                    tightLinkRow
+                        .dynamicTypeSize(...size)
                 }
             }
-        }
-    }
-
-    /// The links in one row, none of them shrunk.
-    private func linkRow(spacing: CGFloat, logoSpacing: CGFloat? = nil) -> some View {
-        HStack(spacing: spacing) {
-            linkButtons(logoSpacing: logoSpacing)
-        }
-        .fixedSize()
-    }
-
-    /// The links' buttons, small except at accessibility text sizes.
-    /// - Parameter logoSpacing: The gap between each X logo and its handle;
-    ///   `nil` keeps the label's own.
-    private func linkButtons(logoSpacing: CGFloat? = nil) -> some View {
-        Group {
-            ForEach(profile.xAccounts) { account in
-                Button {
-                    openURL(account.url)
-                } label: {
-                    handleLabel(account.handle, logoSpacing: logoSpacing)
-                }
-                .accessibilityLabel(Text(.Now.profileXAccount(account.handle)))
-            }
-            if let url = profile.youtubeURL {
-                logoLink(to: url, title: .Now.sourceYouTube, logo: .youtube)
-            }
-            if let url = profile.bilibiliURL {
-                logoLink(to: url, title: .Now.sourceBilibili, logo: .bilibili)
+            NowFlowLayout(spacing: 8) {
+                handleLinks
+                logoLinks
             }
         }
         .buttonStyle(.bordered)
         .controlSize(dynamicTypeSize.isAccessibilitySize ? .regular : .small)
     }
 
+    /// The text sizes the links' row is tried at, largest first, when it does
+    /// not fit at the user's own.
+    private static let linkTextSizes: [DynamicTypeSize] = [.xLarge, .large, .medium, .small, .xSmall]
+
+    /// The links in one row with the least space between them. A round
+    /// button's frame is wider than its circle, so the logos need no gap.
+    private var tightLinkRow: some View {
+        HStack(spacing: 4) {
+            handleLinks
+            HStack(spacing: 0) {
+                logoLinks
+            }
+        }
+        .fixedSize()
+    }
+
+    private var handleLinks: some View {
+        ForEach(profile.xAccounts) { account in
+            Button {
+                openURL(account.url)
+            } label: {
+                Label {
+                    // A handle has no word breaks, so it stays whole on one
+                    // line.
+                    Text(verbatim: "@" + account.handle)
+                        .lineLimit(1)
+                } icon: {
+                    PlatformLogo.x.image
+                }
+                .labelStyle(.compact)
+            }
+            .accessibilityLabel(Text(.Now.profileXAccount(account.handle)))
+        }
+    }
+
     @ViewBuilder
-    private func handleLabel(_ handle: String, logoSpacing: CGFloat?) -> some View {
-        // A handle has no word breaks; when the links do not fit at their
-        // full size it shrinks to stay whole on one line.
-        let text = Text(verbatim: "@" + handle)
-            .lineLimit(1)
-            .minimumScaleFactor(0.5)
-        if let logoSpacing {
-            HStack(spacing: logoSpacing) {
-                PlatformLogo.x.image
-                text
-            }
-        } else {
-            Label {
-                text
-            } icon: {
-                PlatformLogo.x.image
-            }
-            .labelStyle(.titleAndIcon)
+    private var logoLinks: some View {
+        if let url = profile.youtubeURL {
+            logoLink(to: url, title: .Now.sourceYouTube, logo: .youtube)
+        }
+        if let url = profile.bilibiliURL {
+            logoLink(to: url, title: .Now.sourceBilibili, logo: .bilibili)
         }
     }
 
     /// A round button showing only the platform's logo, by the user's choice
-    /// for this card; VoiceOver reads the platform's name from the label.
+    /// for this card; VoiceOver reads the platform's name.
     private func logoLink(to url: URL, title: LocalizedStringResource, logo: PlatformLogo) -> some View {
         Button {
             openURL(url)
         } label: {
-            Label {
-                Text(title)
-            } icon: {
-                logo.image
-            }
-            .labelStyle(.iconOnly)
+            logo.image
         }
         .buttonBorderShape(.circle)
+        .accessibilityLabel(Text(title))
     }
 
     /// The counts in one row, wrapping only at accessibility text sizes.
@@ -391,7 +380,7 @@ struct NowProfileCard: View {
             } icon: {
                 Image(systemName: systemImage)
             }
-            .labelStyle(NowCompactLabelStyle())
+            .labelStyle(.compact)
             .padding(.vertical, 4)
             .contentShape(.rect)
         }

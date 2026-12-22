@@ -13,8 +13,9 @@ struct WorksReleaseWideDetail: View {
     let reload: () async -> Void
     let open: (WorksImage) -> Void
 
-    /// The column beside the tracks.
-    @ScaledMetric(relativeTo: .body) private var sideWidth: CGFloat = 300
+    /// The column beside the tracks, wide enough for two store buttons in a
+    /// row (`WorksStoreGrid`).
+    @ScaledMetric(relativeTo: .body) private var sideWidth: CGFloat = 360
     /// The narrowest the tracks get beside that column.
     @ScaledMetric(relativeTo: .body) private var minimumTrackWidth: CGFloat = 400
     @ScaledMetric(relativeTo: .body) private var editionWidth: CGFloat = 340

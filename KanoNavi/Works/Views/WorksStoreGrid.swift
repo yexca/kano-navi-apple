@@ -8,7 +8,7 @@ import SwiftUI
 struct WorksStoreGrid: View {
     let listings: [WorksStoreListing]
 
-    @ScaledMetric(relativeTo: .body) private var minimumWidth: CGFloat = 130
+    @ScaledMetric(relativeTo: .body) private var minimumWidth: CGFloat = 160
 
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
@@ -40,7 +40,9 @@ struct WorksStoreGrid: View {
     }
 }
 
-/// One store page as a button that opens it in the browser.
+/// One store page as a button that opens it in the browser. A name too long
+/// for the button wraps, and the Hi-Res mark moves under a name it does not
+/// fit beside.
 private struct WorksStoreButton: View {
     let link: WorksStoreLink
     let url: URL
@@ -50,11 +52,19 @@ private struct WorksStoreButton: View {
     var body: some View {
         Link(destination: url) {
             HStack(spacing: 6) {
-                Text(WorksCodeLabels.storePlatform(link.platform))
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.8)
                 if link.hiRes {
-                    ComponentChip(title: .Works.hiRes, tint: .orange)
+                    ViewThatFits(in: .horizontal) {
+                        HStack(spacing: 6) {
+                            name
+                            hiResMark
+                        }
+                        VStack(alignment: .leading, spacing: 4) {
+                            name
+                            hiResMark
+                        }
+                    }
+                } else {
+                    name
                 }
                 Spacer(minLength: 4)
                 Image(systemName: "arrow.up.right")
@@ -76,5 +86,15 @@ private struct WorksStoreButton: View {
         .buttonStyle(.plain)
         .onHover { isHovered = $0 }
         .accessibilityHint(Text(verbatim: WorksImageProvenance.displayHost(of: url)))
+    }
+
+    private var name: some View {
+        Text(WorksCodeLabels.storePlatform(link.platform))
+            .multilineTextAlignment(.leading)
+    }
+
+    private var hiResMark: some View {
+        ComponentChip(title: .Works.hiRes, tint: .orange)
+            .fixedSize()
     }
 }

@@ -165,7 +165,7 @@ public struct EventTicketRow: View {
     private var marks: some View {
         FlowLayout(spacing: 6) {
             if let platform = platforms.first {
-                PlatformMark(platform: platform)
+                PlatformMark(platform: platform, isCompact: true)
             }
             ForEach(platforms.dropFirst(), id: \.rawValue) { platform in
                 PlatformMark(platform: platform, showsName: false)

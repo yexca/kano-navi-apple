@@ -97,9 +97,14 @@ struct NowComingUpSections: View {
             router.scheduleFocus = .event(id: entry.eventID)
         } label: {
             EventTicketRow(
-                event: entry.event, entry: entry.calendarEntry, contentLanguage: contentLanguage, now: now)
+                event: entry.event, entry: entry.calendarEntry, contentLanguage: contentLanguage, now: now
+            )
+            .contentShape(.rect)
         }
         .tint(.primary)
+        .listRowButtonStyle()
+        // From the stub's edge, not from the time inside it.
+        .alignmentGuide(.listRowSeparatorLeading) { $0[.leading] }
     }
 
     private var emptyRow: some View {
@@ -119,6 +124,7 @@ struct NowComingUpSections: View {
                             .multilineTextAlignment(.leading)
                     } else {
                         Label(.Now.subscribeToCalendar, systemImage: "calendar.badge.plus")
+                            .labelStyle(.compactButton)
                     }
                 }
                 .buttonStyle(.borderless)
@@ -141,6 +147,7 @@ struct NowComingUpSections: View {
         } label: {
             HStack {
                 Text(.Now.seeFullSchedule)
+                    .foregroundStyle(.tint)
                 Spacer()
                 Image(systemName: "chevron.forward")
                     .font(.footnote.weight(.semibold))
@@ -149,5 +156,6 @@ struct NowComingUpSections: View {
             }
             .contentShape(.rect)
         }
+        .listRowButtonStyle()
     }
 }

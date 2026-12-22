@@ -39,11 +39,15 @@ struct ScheduleEventDetailView: View {
                         }
                     }
             }
+            // A Mac sheet takes its content's ideal size, and a form has none,
+            // so without one the sheet shows only its bar.
+            .frame(idealWidth: 480, idealHeight: 620)
         }
     }
 
     private var sections: some View {
-        List {
+        // A grouped form, unlike a Mac list, wraps its footer.
+        Form {
             Section {
                 titleBlock
             }
@@ -55,7 +59,7 @@ struct ScheduleEventDetailView: View {
             platformSection
             sourceSection
         }
-        .insetGroupedListStyle()
+        .formStyle(.grouped)
     }
 
     // MARK: Title
@@ -187,7 +191,10 @@ struct ScheduleEventDetailView: View {
                                     .accessibilityHidden(true)
                             }
                         }
+                        .foregroundStyle(.tint)
+                        .contentShape(.rect)
                     }
+                    .listRowButtonStyle()
                 }
             }
         } else if platforms.isEmpty == false {
@@ -213,7 +220,11 @@ struct ScheduleEventDetailView: View {
                     openURL(url)
                 } label: {
                     Label(.Schedule.openOriginal, systemImage: "arrow.up.right.square")
+                        .foregroundStyle(.tint)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .contentShape(.rect)
                 }
+                .listRowButtonStyle()
             }
         } header: {
             Text(.Schedule.detailSource)

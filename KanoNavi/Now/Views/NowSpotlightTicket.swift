@@ -4,12 +4,14 @@ import SwiftUI
 
 /// The ticket at the top of the Now tab. Its cover opens the viewer.
 ///
-/// The cover sits above the details, or beside them in the wide dashboard,
-/// where a cover across the column would push the time below the window.
+/// The cover sits above the details, or beside them in a wide window's
+/// column, where a cover across the column would push the time below the
+/// window. A column too narrow for both keeps it above.
 struct NowSpotlightTicket: View {
     let spotlight: NowSpotlight
     let now: Date
-    /// Whether the cover sits beside the details instead of above them.
+    /// Whether the cover sits beside the details, where both fit, instead of
+    /// above them.
     var coverBeside = false
 
     /// The cover while the viewer shows it; `nil` while it is closed.
@@ -21,17 +23,19 @@ struct NowSpotlightTicket: View {
     var body: some View {
         Group {
             if coverBeside, coverURL != nil {
-                HStack(alignment: .top, spacing: 16) {
-                    cover
-                        .frame(minWidth: 180, maxWidth: 360)
-                    details
-                        .frame(minWidth: 220, maxWidth: .infinity, alignment: .leading)
+                ViewThatFits(in: .horizontal) {
+                    // The stack shares its width equally until the cover is
+                    // at its widest, so both need the details' least width.
+                    HStack(alignment: .top, spacing: 16) {
+                        cover
+                            .frame(minWidth: 180, idealWidth: 220, maxWidth: 360)
+                        details
+                            .frame(minWidth: 220, idealWidth: 220, maxWidth: .infinity, alignment: .leading)
+                    }
+                    coverAbove
                 }
             } else {
-                VStack(alignment: .leading, spacing: 12) {
-                    cover
-                    details
-                }
+                coverAbove
             }
         }
         .padding(.vertical, 8)
@@ -43,6 +47,13 @@ struct NowSpotlightTicket: View {
             NowTitle(text: title, switchable: false)
                 .font(.headline)
                 .frame(maxWidth: .infinity, alignment: .leading)
+        }
+    }
+
+    private var coverAbove: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            cover
+            details
         }
     }
 

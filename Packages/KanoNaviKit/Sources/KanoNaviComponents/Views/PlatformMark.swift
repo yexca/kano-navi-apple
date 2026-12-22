@@ -5,15 +5,20 @@ import SwiftUI
 ///
 /// YouTube and Bilibili show their monochrome ``PlatformLogo``; any other
 /// platform shows a link symbol. With `showsName` set to `false` only the
-/// icon is drawn, and VoiceOver still reads the name. Safe in widgets.
+/// icon is drawn, and VoiceOver still reads the name. `isCompact` sets the
+/// logo close to the name (``CompactLabelStyle``), for a line of marks; a
+/// menu item or a list row of its own keeps the system's spacing. Safe in
+/// widgets.
 public struct PlatformMark: View {
     private let platform: EventPlatform
     private let showsName: Bool
+    private let isCompact: Bool
 
     /// Creates a mark for a platform code from the API.
-    public init(platform: EventPlatform, showsName: Bool = true) {
+    public init(platform: EventPlatform, showsName: Bool = true, isCompact: Bool = false) {
         self.platform = platform
         self.showsName = showsName
+        self.isCompact = isCompact
     }
 
     public var body: some View {
@@ -22,10 +27,12 @@ public struct PlatformMark: View {
         } icon: {
             Self.image(for: platform)
         }
-        if showsName {
-            label.labelStyle(.titleAndIcon)
-        } else {
+        if showsName == false {
             label.labelStyle(.iconOnly)
+        } else if isCompact {
+            label.labelStyle(.compact)
+        } else {
+            label.labelStyle(.titleAndIcon)
         }
     }
 
@@ -45,7 +52,7 @@ public struct PlatformMark: View {
 #Preview {
     VStack(alignment: .leading) {
         PlatformMark(platform: .youtube)
-        PlatformMark(platform: .bilibili)
+        PlatformMark(platform: .bilibili, isCompact: true)
         PlatformMark(platform: .other, showsName: false)
     }
 }

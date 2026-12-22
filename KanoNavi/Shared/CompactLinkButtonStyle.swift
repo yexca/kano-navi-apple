@@ -1,3 +1,4 @@
+import KanoNaviComponents
 import SwiftUI
 
 /// A secondary link button: bordered and small, with its icon. At
@@ -11,14 +12,14 @@ struct CompactLinkButtonStyle: PrimitiveButtonStyle {
         if dynamicTypeSize.isAccessibilitySize {
             Button(role: configuration.role, action: configuration.trigger) {
                 configuration.label
-                    .labelStyle(.titleAndIcon)
+                    .labelStyle(.compactButton)
                     .multilineTextAlignment(.leading)
             }
             .buttonStyle(.bordered)
         } else {
             Button(role: configuration.role, action: configuration.trigger) {
                 configuration.label
-                    .labelStyle(.titleAndIcon)
+                    .labelStyle(.compactButton)
             }
             .buttonStyle(.bordered)
             .controlSize(.small)

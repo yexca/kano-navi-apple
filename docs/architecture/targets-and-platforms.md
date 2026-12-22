@@ -39,6 +39,7 @@ provides the counterpart so screens need no platform checks of their own:
 | `CalendarMonthScrolling.platform`                   | Each month on rows of its own; scrolling stops anywhere | Weeks run on across months; scrolling settles on a week |
 | `inlineNavigationTitle()`                           | `navigationBarTitleDisplayMode(.inline)`  | No-op (a window title is inline)                             |
 | `insetGroupedListStyle()`                           | `.insetGrouped`                           | `.inset`                                                     |
+| `listRowButtonStyle()`                              | No-op (a list draws the button as its row) | `.plain`, instead of a push button inside the row          |
 | `SearchFieldPlacement.alwaysInBar`                  | Navigation bar drawer, always shown       | Toolbar                                                      |
 | `Color.groupedBackground`/`groupedCellBackground`   | System grouped backgrounds                | Light gray and white; window background and lifted gray in dark |
 | `Pasteboard.copy(_:)`                               | `UIPasteboard`                            | `NSPasteboard`                                               |
