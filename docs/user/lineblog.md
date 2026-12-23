@@ -11,12 +11,18 @@ articles recovered from web archives after LINE BLOG closed.
 - **Reader:** Displays the article title, Japan timestamp, selectable text with
   in-line pictographs, pictures (tappable to open the image viewer with recovery
   notes and original links), quotes, link cards, embedded videos with in-place
-  playback, older/newer article navigation, and source capture links.
+  playback, and source capture links. On iPhone, a large picture an article
+  opens with fills the width above the title.
 - **Translations:** When **Content Language** is English or Simplified Chinese,
-  machine translations appear below the title and each paragraph; a toolbar toggle
-  lets you hide or show translations on the current article.
-- **Comments:** Each article links to its archived visitor comments with
-  original writer names, Japan timestamps, and ratings.
+  choose **Original**, **Both**, or **Translation** under the title or in the
+  toolbar. **Both** shows the machine translation below the title and each
+  paragraph; **Translation** shows it in their place. The choice applies to
+  every article.
+- **Comments:** The newest archived visitor comments appear at the end of each
+  article, with original writer names, Japan timestamps, and ratings; **See All
+  Comments** opens the rest.
+- **Older and newer articles:** Cards at the end of an article show the picture,
+  title, and date of the articles before and after it.
 
 ## Related Docs
 

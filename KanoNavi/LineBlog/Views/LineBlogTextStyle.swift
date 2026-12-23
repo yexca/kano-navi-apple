@@ -1,8 +1,8 @@
 import SwiftUI
 
-/// How a piece of running text is set: the article's own words, or a
-/// translation under them.
+/// How a piece of running text is set: at reading size, or as a translation
+/// under the article's own words, smaller and quieter than they are.
 nonisolated enum LineBlogTextStyle: Sendable {
-    case original
+    case reading
     case translation
 }

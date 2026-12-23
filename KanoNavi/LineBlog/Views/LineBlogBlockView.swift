@@ -1,11 +1,9 @@
-import KanoNaviCore
 import SwiftUI
 
 /// One block of an article.
 struct LineBlogBlockView: View {
     let block: LineBlogReaderBlock
-    /// The language whose translations show, or `nil` for none.
-    let translation: ContentLocale?
+    let display: LineBlogTranslationDisplay
     let pictographs: LineBlogPictographStore
     /// Opens a picture in the viewer.
     let open: (LineBlogPicture) -> Void
@@ -13,16 +11,8 @@ struct LineBlogBlockView: View {
     var body: some View {
         switch block.content {
         case .paragraph(let paragraph):
-            VStack(alignment: .leading, spacing: 6) {
-                LineBlogSegmentsView(segments: paragraph.segments, pictographs: pictographs, open: open)
-                let translated = paragraph.translation(in: translation)
-                ForEach(translated.indices, id: \.self) { index in
-                    LineBlogTranslationMark {
-                        LineBlogTextView(
-                            text: translated[index], style: .translation, pictographs: pictographs)
-                    }
-                }
-            }
+            LineBlogParagraphView(
+                paragraph: paragraph, display: display, pictographs: pictographs, open: open)
         case .quote(let segments):
             LineBlogSegmentsView(segments: segments, pictographs: pictographs, open: open)
                 .padding(.vertical, 10)

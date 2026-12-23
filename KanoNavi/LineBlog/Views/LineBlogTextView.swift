@@ -11,7 +11,7 @@ struct LineBlogTextView: View {
     /// A pictograph is a little taller than the letters, like an emoji,
     /// and stays inside the line so lines with and without one are evenly
     /// spaced.
-    @ScaledMetric(relativeTo: .body) private var originalGlyph: CGFloat = 19
+    @ScaledMetric(relativeTo: .body) private var readingGlyph: CGFloat = 19
     @ScaledMetric(relativeTo: .callout) private var translationGlyph: CGFloat = 18
     @ScaledMetric(relativeTo: .body) private var lineSpacing: CGFloat = 5
 
@@ -22,10 +22,10 @@ struct LineBlogTextView: View {
         let content = LineBlogTextBuilder.text(
             text, images: hasPictographs ? pictographs.images : [:],
             unavailable: hasPictographs ? pictographs.unavailable : [],
-            glyphHeight: style == .original ? originalGlyph : translationGlyph
+            glyphHeight: style == .reading ? readingGlyph : translationGlyph
         )
-        .font(style == .original ? .body : .callout)
-        .foregroundStyle(style == .original ? .primary : .secondary)
+        .font(style == .reading ? .body : .callout)
+        .foregroundStyle(style == .reading ? .primary : .secondary)
         .lineSpacing(lineSpacing)
         .frame(maxWidth: .infinity, alignment: .leading)
         // Pictographs without a description alone leave nothing to read,

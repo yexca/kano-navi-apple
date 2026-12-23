@@ -1,37 +1,52 @@
+import KanoNaviComponents
 import KanoNaviCore
 import SwiftUI
 
-/// A button to the older or the newer article, with that article's title
-/// when the article list is at hand.
+/// A card to the older or the newer article, with that article's picture,
+/// title and date when the article list is at hand.
 struct LineBlogNeighborButton: View {
     let direction: LineBlogNeighborDirection
-    let title: LocalizedText?
+    let summary: LineBlogPostSummary?
+    let display: LineBlogTranslationDisplay
     let action: () -> Void
 
-    @ContentLocaleSetting private var contentLocale
+    @Environment(\.locale) private var locale
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     var body: some View {
         Button(action: action) {
-            VStack(alignment: .leading, spacing: 4) {
-                Label {
-                    Text(direction.label)
-                } icon: {
-                    Image(systemName: direction.systemImage)
+            VStack(alignment: .leading, spacing: 0) {
+                if let summary {
+                    LineBlogThumbnail(media: summary.thumbnail, cornerRadius: 0)
+                        .frame(height: 96)
                 }
-                .font(.subheadline.weight(.semibold))
-                .foregroundStyle(.tint)
-                if let title, let text = LineBlogTitle.listTitle(title, locale: contentLocale) {
-                    Text(verbatim: text)
+                VStack(alignment: .leading, spacing: 4) {
+                    Label {
+                        Text(direction.label)
+                    } icon: {
+                        Image(systemName: direction.systemImage)
+                    }
+                    .labelStyle(.compact)
+                    .font(.footnote.weight(.semibold))
+                    .foregroundStyle(.tint)
+                    if let summary {
+                        LineBlogNeighborTitle(title: LineBlogTitle(summary.title, display: display))
+                            .lineLimit(dynamicTypeSize.isAccessibilitySize ? nil : 2)
+                        Text(
+                            verbatim: JSTTimeFormat.day(
+                                JapanDate.date(from: summary.published), locale: locale, includesYear: true)
+                        )
                         .font(.footnote)
+                        .monospacedDigit()
                         .foregroundStyle(.secondary)
-                        .lineLimit(2)
+                    }
                 }
+                .multilineTextAlignment(.leading)
+                .padding(12)
             }
-            .multilineTextAlignment(.leading)
-            .padding(.vertical, 10)
-            .padding(.horizontal, 12)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .background(.fill.quaternary, in: .rect(cornerRadius: 12))
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+            .background(.fill.quaternary)
+            .clipShape(.rect(cornerRadius: 12))
             .contentShape(.rect(cornerRadius: 12))
         }
         .buttonStyle(.plain)

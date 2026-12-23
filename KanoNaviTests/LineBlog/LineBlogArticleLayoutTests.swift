@@ -8,6 +8,36 @@ import Testing
 struct LineBlogArticleLayoutTests {
     typealias Fixtures = LineBlogFixtures
 
+    // MARK: Lead picture
+
+    @Test(arguments: [
+        (480, 360, true), (479, 360, false), (1536, 2048, true), (1500, 2048, false), (660, 660, true),
+    ])
+    func articleLeadsWithALargePictureThatIsNotTooTall(width: Int, height: Int, leads: Bool) throws {
+        let layout = try Fixtures.layout(
+            Fixtures.paragraph(Fixtures.image("photo.jpg", width: width, height: height)),
+            Fixtures.paragraph(Fixtures.text("本文")))
+
+        #expect((layout.leadPicture != nil) == leads)
+        #expect(layout.pictures.count == 1, "the viewer still pages through it")
+    }
+
+    @Test func onlyAPictureAloneAtTheTopLeads() throws {
+        let photo = Fixtures.image("photo.jpg")
+        let text = Fixtures.paragraph(Fixtures.text("本文"))
+
+        #expect(try Fixtures.layout(text, Fixtures.paragraph(photo)).leadPicture == nil)
+        #expect(try Fixtures.layout(Fixtures.paragraph(photo, Fixtures.text("本文"))).leadPicture == nil)
+        #expect(
+            try Fixtures.layout(Fixtures.paragraph(photo, Fixtures.image("photo2.jpg"))).leadPicture == nil)
+        #expect(
+            try Fixtures.layout(Fixtures.paragraph(Fixtures.image("photo.jpg", recovery: "tweet")))
+                .leadPicture
+                == nil,
+            "its recovery note shows only with the row of pictures")
+        #expect(try Fixtures.layout(Fixtures.paragraph(Fixtures.image(nil))).leadPicture == nil)
+    }
+
     // MARK: Running text
 
     @Test func neighbouringTextIsOneRunAndKeepsItsLineBreaks() throws {

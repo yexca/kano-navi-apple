@@ -14,6 +14,7 @@ struct LineBlogFigurePicture: View {
     let picture: LineBlogPicture
     /// A square, cropped thumbnail instead of the whole picture.
     let isThumbnail: Bool
+    var cornerRadius: CGFloat = 8
     let open: (LineBlogPicture) -> Void
 
     @State private var load = LineBlogPictureLoad()
@@ -28,7 +29,7 @@ struct LineBlogFigurePicture: View {
 
     var body: some View {
         content
-            .clipShape(.rect(cornerRadius: 8))
+            .clipShape(.rect(cornerRadius: cornerRadius))
             .onGeometryChange(for: CGSize.self) { proxy in
                 proxy.size
             } action: { newSize in

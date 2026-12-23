@@ -48,6 +48,16 @@ nonisolated struct LineBlogRichText: Hashable, Sendable {
         }
     }
 
+    /// Where the text's links lead, each once.
+    var links: Set<LineBlogLinkTarget> {
+        Set(
+            runs.compactMap { run in
+                switch run {
+                case .text(_, let link), .pictograph(_, let link): link
+                }
+            })
+    }
+
     /// The pictographs' files, in reading order.
     var pictographSources: [MediaImageSource] {
         runs.compactMap { run in

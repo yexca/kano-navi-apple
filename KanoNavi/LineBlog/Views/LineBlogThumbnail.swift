@@ -1,10 +1,11 @@
 import KanoNaviCore
 import SwiftUI
 
-/// An article's first picture as a square thumbnail, or a quiet mark for an
-/// article without one. Decorative: the row's title says what it is.
+/// An article's first picture filling the frame it is given, or a quiet mark
+/// for an article without one. Decorative: the row's title says what it is.
 struct LineBlogThumbnail: View {
     let media: LineBlogMedia?
+    var cornerRadius: CGFloat = 8
 
     var body: some View {
         if let media, media.isVideo == false {
@@ -12,9 +13,9 @@ struct LineBlogThumbnail: View {
                 decorative: MediaImageSource(url: media.url, width: media.width, height: media.height),
                 contentMode: .fill
             )
-            .clipShape(.rect(cornerRadius: 8))
+            .clipShape(.rect(cornerRadius: cornerRadius))
         } else {
-            RoundedRectangle(cornerRadius: 8)
+            RoundedRectangle(cornerRadius: cornerRadius)
                 .fill(.fill.tertiary)
                 .overlay {
                     Image(systemName: "text.alignleft")

@@ -146,12 +146,27 @@ Recovered 2015–2019 LINE BLOG archive across three `DocumentModel` screens:
     when scrolled off-screen. A copy this device cannot decode displays
     "Can't play this video", keeping YouTube and archive capture links
     below.
-  - *Translations and navigation:* Shows translated title and per-paragraph
-    machine translations in English or Chinese with a toolbar toggle whenever
-    any translation exists in that language. Closes with archived comment count,
-    in-place **Older Article** / **Newer Article** swaps (`previousId` /
-    `nextId`), and **Sources** links. Invalid or missing IDs show "Article Not
-    Found" before requesting non-numeric paths.
+  - *Lead picture:* In the compact layout, except on a phone on its side, a
+    picture alone in the first block fills the width above the title
+    (`LineBlogArticleLayout.leadPicture`: at least 480 px wide, no taller than
+    3:4, without a recovery note). The wide layout draws it in its place.
+  - *Reading modes:* `LineBlogReadingMode` (**Original**, **Both**,
+    **Translation**) is one stored choice for every article, offered under the
+    title and in the toolbar when a translation exists in the content language,
+    English or Chinese. **Both** sets each translation smaller and quieter under
+    its paragraph. **Translation** puts it in the text's place and leaves
+    pictures where they are; a paragraph without a translation stays Japanese,
+    and one whose translation lacks a link of the original shows both. A change
+    of mode keeps the block being read at the top. VoiceOver reads "Machine
+    translation" with each translation.
+  - *End of the article:* The three newest comments on cards with **See All
+    Comments** when there are more, or the row that opens the comments while
+    they load or when they fail; then in-place **Older Article** / **Newer
+    Article** cards (`previousId` / `nextId`) with the article list's picture,
+    title and date; then the original address and archived capture links.
+    Comments are not requested when the article's count is zero.
+  - *Invalid or missing IDs:* Show "Article Not Found" before requesting
+    non-numeric paths.
 - **Comments (`/api/lineblog/posts/{id}/comments`):** Newest-first selectable
   comments with number, writer name, JST timestamp, and star/face ratings (or
   "No Archived Comments").

@@ -58,6 +58,11 @@ window instead of a phone-width column.
   cover, price and format, and unfold to their details and the tracks only
   they have.
 - Store bonuses photographed together show their picture once.
+- A LINE BLOG article shows the original, both languages, or the translation
+  alone, and the choice is kept for every article.
+- A LINE BLOG article ends with its newest comments and cards with the picture
+  and title of the older and newer articles. On iPhone, a large picture it
+  opens with fills the width above the title.
 - On a Mac, the About Works and About This Archive sheets show their text
   instead of only a title.
 

@@ -54,6 +54,15 @@ struct LineBlogStringsTests {
         #expect(resolved(.LineBlog.titleWithCount("2019", 6), "en") == "2019 (6)")
     }
 
+    @Test func readingModesAreNamedInEachLanguage() {
+        #expect(
+            LineBlogReadingMode.allCases.map { resolved($0.label, "en") } == [
+                "Original", "Both", "Translation",
+            ])
+        #expect(LineBlogReadingMode.allCases.map { resolved($0.label, "ja") } == ["原文", "併記", "翻訳"])
+        #expect(LineBlogReadingMode.allCases.map { resolved($0.label, "zh-Hans") } == ["原文", "对照", "译文"])
+    }
+
     @Test func neighboursAreNamedByAge() {
         #expect(resolved(LineBlogNeighborDirection.older.label, "en") == "Older Article")
         #expect(resolved(LineBlogNeighborDirection.newer.label, "en") == "Newer Article")

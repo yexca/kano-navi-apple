@@ -265,6 +265,30 @@
         }
       }
     },
+    "commentsSeeAll": {
+      "comment": "Button under an article’s newest comments that opens all of them.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "See All Comments"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "コメントをすべて表示"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "查看全部评论"
+          }
+        }
+      }
+    },
     "info": {
       "comment": "Title of the LINE BLOG info button and the sheet it opens: what the archive is and whose its contents are.",
       "extractionState": "manual",
@@ -721,6 +745,102 @@
         }
       }
     },
+    "readingMode": {
+      "comment": "Name of the choice of which languages an article shows: the Japanese, both, or the translation.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Article Language"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "表示する言語"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "文章语言"
+          }
+        }
+      }
+    },
+    "readingModeBoth": {
+      "comment": "Reading mode: each paragraph in Japanese with its translation under it.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Both"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "併記"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "对照"
+          }
+        }
+      }
+    },
+    "readingModeOriginal": {
+      "comment": "Reading mode: the article in Japanese alone, as written.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Original"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "原文"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "原文"
+          }
+        }
+      }
+    },
+    "readingModeTranslation": {
+      "comment": "Reading mode: the machine translation alone.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Translation"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "翻訳"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "译文"
+          }
+        }
+      }
+    },
     "recoveredFrom": {
       "comment": "Link in the image viewer to the address a picture's file was recovered from. The site's host is shown under it.",
       "extractionState": "manual",
@@ -841,30 +961,6 @@
         }
       }
     },
-    "sources": {
-      "comment": "Header of the provenance links at the end of an article.",
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Sources"
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "出典"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "来源"
-          }
-        }
-      }
-    },
     "title": {
       "comment": "Navigation title of the LINE BLOG archive's article list.",
       "extractionState": "manual",
@@ -909,30 +1005,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "%1$@（%2$lld）"
-          }
-        }
-      }
-    },
-    "translationToggle": {
-      "comment": "Toolbar switch that shows or hides the translations of the article on screen.",
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Show Translation"
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "翻訳を表示"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "显示翻译"
           }
         }
       }

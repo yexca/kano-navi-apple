@@ -3,15 +3,19 @@ import SwiftUI
 
 /// The article laid out for reading: its title and date, its blocks, then
 /// the comments, the neighbouring articles and where it was recovered
-/// from. Pictures open in the image viewer, which pages through all of the
-/// article's pictures.
+/// from. On a phone held upright, a picture the article opens with fills the
+/// width above the title. Pictures open in the image viewer, which pages
+/// through all of the article's pictures.
 struct LineBlogArticleContent: View {
     let response: LineBlogPostResponse
     let layout: LineBlogArticleLayout
-    /// The language whose translations show, or `nil` for none.
-    let translation: ContentLocale?
+    let display: LineBlogTranslationDisplay
+    /// The reading mode, or `nil` for an article without a translation.
+    let mode: Binding<LineBlogReadingMode>?
+    /// The article's comments, or `nil` while they have not been read.
+    let comments: [LineBlogComment]?
     /// The archive's article list, for the comment count and the
-    /// neighbours' titles; empty when it has not been read.
+    /// neighbours' titles and pictures; empty when it has not been read.
     let summaries: [LineBlogPostSummary]
     let notice: DocumentNotice?
     let reload: () async -> Void
@@ -19,40 +23,71 @@ struct LineBlogArticleContent: View {
 
     @State private var pictographs = LineBlogPictographStore()
     @State private var openedPicture: LineBlogPicture?
+    @State private var place = LineBlogReadingPlace()
+    /// The gap between paragraphs, wide enough at every text size to tell it
+    /// from the gap between lines.
+    @ScaledMetric(relativeTo: .body) private var blockSpacing: CGFloat = 20
     @Environment(\.mediaImageLoader) private var loader
     @Environment(\.displayScale) private var displayScale
+    @Environment(\.screenLayout) private var screenLayout
+    @Environment(\.verticalSizeClass) private var verticalSizeClass
 
     var body: some View {
-        ScrollView {
-            // Not a lazy stack: an article is a few dozen blocks of very
-            // different heights (a line of text, a tall photo), which a
-            // lazy stack has to estimate and could fail to settle on. Laid
-            // out whole, every block has its real height from the start;
-            // pictures still load only once they scroll into view.
-            VStack(alignment: .leading, spacing: 14) {
-                if let notice {
-                    DocumentStatusNotice(notice: notice, reload: reload)
-                        .padding(12)
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                        .background(.fill.quaternary, in: .rect(cornerRadius: 12))
+        let lead = fillsWidth ? layout.leadPicture : nil
+        ScrollViewReader { proxy in
+            ScrollView {
+                // Not a lazy stack: an article is a few dozen blocks of very
+                // different heights (a line of text, a tall photo), which a
+                // lazy stack has to estimate and could fail to settle on.
+                // Laid out whole, every block has its real height from the
+                // start; pictures still load only once they scroll into view.
+                VStack(alignment: .leading, spacing: 0) {
+                    if let lead {
+                        LineBlogFigurePicture(picture: lead, isThumbnail: false, cornerRadius: 0, open: open)
+                    }
+
+                    VStack(alignment: .leading, spacing: blockSpacing) {
+                        if let notice {
+                            DocumentStatusNotice(notice: notice, reload: reload)
+                                .padding(12)
+                                .frame(maxWidth: .infinity, alignment: .leading)
+                                .background(.fill.quaternary, in: .rect(cornerRadius: 12))
+                        }
+
+                        LineBlogArticleHeader(
+                            title: LineBlogTitle(response.post.title, display: display),
+                            published: response.post.published, mode: mode
+                        )
+                        .padding(.bottom, 4)
+                        .id(LineBlogReadingPlace.header)
+
+                        ForEach(lead == nil ? layout.blocks[...] : layout.blocks.dropFirst()) { block in
+                            LineBlogBlockView(
+                                block: block, display: display, pictographs: pictographs, open: open)
+                        }
+
+                        LineBlogArticleFooter(
+                            response: response, comments: comments, display: display, summaries: summaries,
+                            show: show
+                        )
+                        .padding(.top, 12)
+                        .id(LineBlogReadingPlace.footer)
+                    }
+                    .scrollTargetLayout()
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .padding()
                 }
-
-                LineBlogArticleHeader(
-                    title: LineBlogTitle(response.post.title, translation: translation),
-                    published: response.post.published, showsTranslationMark: translation != nil
-                )
-                .padding(.bottom, 6)
-
-                ForEach(layout.blocks) { block in
-                    LineBlogBlockView(
-                        block: block, translation: translation, pictographs: pictographs, open: open)
-                }
-
-                LineBlogArticleFooter(response: response, summaries: summaries, show: show)
-                    .padding(.top, 18)
             }
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .padding()
+            .onScrollTargetVisibilityChange(idType: Int.self, threshold: 0.01) { visible in
+                place.see(visible, in: display)
+            }
+            .onChange(of: display) {
+                // The text above changes height with the languages shown, so
+                // the block being read is put back at the top.
+                if let block = place.topBlock(beforeChangeTo: display) {
+                    proxy.scrollTo(block, anchor: .top)
+                }
+            }
         }
         .readableContentWidth()
         .refreshableScreen {
@@ -72,6 +107,13 @@ struct LineBlogArticleContent: View {
         }
     }
 
+    /// Whether a picture can fill the screen's width and leave the title in
+    /// sight: on a phone held upright or a narrow window, not in the wide
+    /// layout's column or on a phone on its side.
+    private var fillsWidth: Bool {
+        screenLayout == .compact && verticalSizeClass != .compact
+    }
+
     private func open(_ picture: LineBlogPicture) {
         openedPicture = picture
     }
@@ -83,7 +125,7 @@ struct LineBlogArticleContent: View {
             NavigationStack {
                 LineBlogArticleContent(
                     response: response, layout: LineBlogArticleLayout(article: response.post),
-                    translation: .en,
+                    display: .both(.en), mode: .constant(.both), comments: nil,
                     summaries: LineBlogPreviewData.summaries, notice: nil, reload: {}, show: { _ in })
             }
             .environment(\.mediaImageLoader, LineBlogPreviewData.loader)
@@ -95,7 +137,7 @@ struct LineBlogArticleContent: View {
             NavigationStack {
                 LineBlogArticleContent(
                     response: response, layout: LineBlogArticleLayout(article: response.post),
-                    translation: .en,
+                    display: .both(.en), mode: .constant(.both), comments: nil,
                     summaries: [], notice: nil, reload: {}, show: { _ in })
             }
             .environment(\.mediaImageLoader, LineBlogPreviewData.loader)
@@ -107,7 +149,7 @@ struct LineBlogArticleContent: View {
             NavigationStack {
                 LineBlogArticleContent(
                     response: response, layout: LineBlogArticleLayout(article: response.post),
-                    translation: nil,
+                    display: .original, mode: nil, comments: nil,
                     summaries: [], notice: .saved(fetchedAt: Date(timeIntervalSince1970: 1_794_000_000)),
                     reload: {}, show: { _ in })
             }

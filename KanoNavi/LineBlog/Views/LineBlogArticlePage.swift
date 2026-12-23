@@ -11,7 +11,8 @@ struct LineBlogArticlePage: View {
     let show: (String) -> Void
 
     @State private var model: DocumentModel<LineBlogPostRequest>
-    @State private var showsTranslations = true
+    @State private var comments: DocumentModel<LineBlogCommentsRequest>
+    @AppStorage(AppSettings.lineBlogReadingModeKey) private var mode = LineBlogReadingMode.both
     /// The article a link in the text asked for.
     @State private var linkedArticleID: String?
     @ContentLocaleSetting private var contentLocale
@@ -27,6 +28,9 @@ struct LineBlogArticlePage: View {
         self.show = show
         _model = State(
             initialValue: DocumentModel(client: client, request: LineBlogPostRequest(id: articleID)))
+        _comments = State(
+            initialValue: DocumentModel(
+                client: client, request: LineBlogCommentsRequest(articleID: articleID)))
     }
 
     var body: some View {
@@ -37,21 +41,16 @@ struct LineBlogArticlePage: View {
                     content: contentLocale, title: response.post.title, layout: layout)
                 LineBlogArticleContent(
                     response: response, layout: layout,
-                    translation: LineBlogTranslationDisplay.locale(
-                        content: contentLocale, isOffered: offersTranslation, isOn: showsTranslations),
-                    summaries: index.value?.posts ?? [], notice: model.notice, reload: model.reload,
+                    display: LineBlogTranslationDisplay(
+                        content: contentLocale, isOffered: offersTranslation, mode: mode),
+                    mode: offersTranslation ? $mode : nil, comments: comments.value?.comments,
+                    summaries: index.value?.posts ?? [], notice: model.notice, reload: reload,
                     show: show
                 )
                 .toolbar {
                     if offersTranslation {
                         ToolbarItem(placement: .primaryAction) {
-                            Toggle(isOn: $showsTranslations) {
-                                Label {
-                                    Text(.LineBlog.translationToggle)
-                                } icon: {
-                                    Image(systemName: "translate")
-                                }
-                            }
+                            LineBlogReadingModeMenu(mode: $mode)
                         }
                     }
                 }
@@ -66,9 +65,29 @@ struct LineBlogArticlePage: View {
         .task {
             await model.load()
         }
+        .task(id: hasComments) {
+            // A failed read leaves the row that opens the comments' screen.
+            if hasComments {
+                await comments.load()
+            }
+        }
         .environment(\.openURL, OpenURLAction(handler: open))
         .navigationDestination(item: $linkedArticleID) { id in
             LineBlogArticleScreen(client: client, index: index, articleID: id)
+        }
+    }
+
+    /// Whether the article is on screen and may have comments to show under
+    /// it: a copy cached before the service counted them does not say.
+    private var hasComments: Bool {
+        guard let post = model.value?.post else { return false }
+        return post.commentCount != 0
+    }
+
+    private func reload() async {
+        await model.reload()
+        if hasComments {
+            await comments.reload()
         }
     }
 

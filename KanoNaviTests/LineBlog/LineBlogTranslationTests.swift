@@ -9,16 +9,17 @@ struct LineBlogTranslationTests {
     typealias Fixtures = LineBlogFixtures
 
     @Test(arguments: [
-        (ContentLocale.en, true, true, ContentLocale?.some(.en)), (.en, true, false, nil),
-        (.en, false, true, nil),
-        (.zhHans, true, true, .zhHans), (.zhHans, true, false, nil), (.zhHans, false, true, nil),
-        (.ja, true, true, nil), (.ja, false, true, nil),
+        (ContentLocale.en, true, LineBlogReadingMode.both, LineBlogTranslationDisplay.both(.en)),
+        (.en, true, .translation, .translation(.en)), (.en, true, .original, .original),
+        (.en, false, .both, .original), (.en, false, .translation, .original),
+        (.zhHans, true, .both, .both(.zhHans)), (.zhHans, true, .translation, .translation(.zhHans)),
+        (.ja, true, .both, .original), (.ja, true, .translation, .original),
     ])
-    func translationShowsWhenOfferedAndNotTurnedOff(
-        content: ContentLocale, isOffered: Bool, isOn: Bool, expected: ContentLocale?
+    func readingModeAppliesOnlyWhereATranslationIsOffered(
+        content: ContentLocale, isOffered: Bool, mode: LineBlogReadingMode,
+        expected: LineBlogTranslationDisplay
     ) {
-        #expect(
-            LineBlogTranslationDisplay.locale(content: content, isOffered: isOffered, isOn: isOn) == expected)
+        #expect(LineBlogTranslationDisplay(content: content, isOffered: isOffered, mode: mode) == expected)
     }
 
     @Test func translationIsOfferedForATranslatedParagraph() throws {
@@ -84,31 +85,77 @@ struct LineBlogTranslationTests {
         #expect(paragraphs.map { $0.translation(in: .en).count } == [1, 0])
     }
 
-    // MARK: Titles
+    // MARK: Paragraphs
 
-    @Test func readerTitleIsTheJapaneseOriginalWithTheTranslationUnderIt() {
-        let title = LocalizedText(ja: "合成の題名", zhCN: "合成标题", en: "Synthetic Title")
+    @Test func bothLanguagesPutTheTranslationAfterTheWholeParagraph() throws {
+        let paragraph = try paragraph(
+            Fixtures.paragraph(
+                Fixtures.text("前"), Fixtures.image("photo.jpg"), Fixtures.text("後"),
+                english: [[Fixtures.text("Before and after")]]))
 
-        #expect(LineBlogTitle(title, translation: .en) == LineBlogTitle(title, translation: .en))
-        #expect(LineBlogTitle(title, translation: .en).original == "合成の題名")
-        #expect(LineBlogTitle(title, translation: .en).translated == "Synthetic Title")
-        #expect(LineBlogTitle(title, translation: .zhHans).translated == "合成标题")
-        #expect(LineBlogTitle(title, translation: nil).translated == nil)
+        #expect(kinds(paragraph.pieces(for: .both(.en))) == ["前", "figures", "後", "under: Before and after"])
+        #expect(kinds(paragraph.pieces(for: .original)) == ["前", "figures", "後"])
     }
 
-    @Test func translatedTitleIsLeftOutWhenMissingOrTheSame() {
+    @Test func translationAloneTakesTheFirstTextsPlaceAndKeepsThePictures() throws {
+        let paragraph = try paragraph(
+            Fixtures.paragraph(
+                Fixtures.image("photo.jpg"), Fixtures.text("一"), Fixtures.image("photo2.jpg"),
+                Fixtures.text("二"), english: [[Fixtures.text("One and two")]]))
+
         #expect(
-            LineBlogTitle(LocalizedText(ja: "🎈🎈", zhCN: nil, en: "🎈🎈"), translation: .en).translated == nil)
-        #expect(
-            LineBlogTitle(LocalizedText(ja: "題名", zhCN: "", en: "Title"), translation: .zhHans).translated
-                == nil)
+            kinds(paragraph.pieces(for: .translation(.en))) == ["figures", "alone: One and two", "figures"])
+    }
+
+    @Test func paragraphWithoutATranslationStaysInJapanese() throws {
+        let paragraph = try paragraph(
+            Fixtures.paragraph(Fixtures.text("鹿乃"), english: [[Fixtures.text("Kano")]]))
+
+        #expect(kinds(paragraph.pieces(for: .translation(.zhHans))) == ["鹿乃"])
+    }
+
+    @Test func translationThatLostALinkShowsBothLanguages() throws {
+        let link = Fixtures.link("https://example.com/page", Fixtures.text("こちら"))
+        let lost = try paragraph(Fixtures.paragraph(link, english: [[Fixtures.text("Here")]]))
+        let kept = try paragraph(
+            Fixtures.paragraph(
+                link, english: [[Fixtures.link("https://example.com/page", Fixtures.text("Here"))]]))
+
+        #expect(kinds(lost.pieces(for: .translation(.en))) == ["こちら", "under: Here"])
+        #expect(kinds(kept.pieces(for: .translation(.en))) == ["alone: Here"])
+    }
+
+    // MARK: Titles
+
+    @Test func readerTitleFollowsTheLanguagesShown() {
+        let title = LocalizedText(ja: "合成の題名", zhCN: "合成标题", en: "Synthetic Title")
+
+        let both = LineBlogTitle(title, display: .both(.en))
+        #expect(both.original == "合成の題名")
+        #expect(both.translated == "Synthetic Title")
+        let alone = LineBlogTitle(title, display: .translation(.zhHans))
+        #expect(alone.original == nil)
+        #expect(alone.translated == "合成标题")
+        let original = LineBlogTitle(title, display: .original)
+        #expect(original.original == "合成の題名")
+        #expect(original.translated == nil)
+    }
+
+    @Test(arguments: [LineBlogTranslationDisplay.both(.en), .translation(.en)])
+    func titleWithoutATranslationOfItsOwnStaysAsWritten(display: LineBlogTranslationDisplay) {
+        for title in [
+            LocalizedText(ja: "🎈🎈", zhCN: nil, en: "🎈🎈"), LocalizedText(ja: "🎈🎈", zhCN: nil, en: ""),
+        ] {
+            #expect(LineBlogTitle(title, display: display).original == "🎈🎈")
+            #expect(LineBlogTitle(title, display: display).translated == nil)
+        }
     }
 
     @Test func readerTitleFallsBackWhenTheArchiveHasNoJapaneseTitle() {
         #expect(
-            LineBlogTitle(LocalizedText(ja: nil, zhCN: "标题", en: "Title"), translation: nil).original
+            LineBlogTitle(LocalizedText(ja: nil, zhCN: "标题", en: "Title"), display: .original).original
                 == "Title")
-        #expect(LineBlogTitle(LocalizedText(), translation: .en).original == nil)
+        #expect(LineBlogTitle(LocalizedText(), display: .both(.en)).original == nil)
     }
 
     @Test(arguments: [
@@ -118,5 +165,29 @@ struct LineBlogTranslationTests {
         let title = LocalizedText(ja: "合成の題名", zhCN: nil, en: "Synthetic Title")
 
         #expect(LineBlogTitle.listTitle(title, locale: locale) == expected)
+    }
+
+    // MARK: Helpers
+
+    private func paragraph(_ block: Fixtures.JSON) throws -> LineBlogReaderParagraph {
+        let content = try #require(try Fixtures.layout(block).blocks.first?.content)
+        guard case .paragraph(let paragraph) = content else {
+            throw NotAParagraph()
+        }
+        return paragraph
+    }
+
+    private struct NotAParagraph: Error {}
+
+    /// Each piece as its text, with where a translation stands.
+    private func kinds(_ pieces: [LineBlogParagraphPiece]) -> [String] {
+        pieces.map { piece in
+            switch piece {
+            case .original(let text): text.plainText
+            case .translation(let text): "under: " + text.plainText
+            case .translationAlone(let text): "alone: " + text.plainText
+            case .figures: "figures"
+            }
+        }
     }
 }

@@ -14,6 +14,9 @@ nonisolated enum AppSettings {
     /// The Schedule tab's mode in the wide layout of a Mac window or a
     /// regular-width iPad, a `ScheduleWideMode` raw value; `month` by default.
     static let scheduleWideModeKey = "scheduleWideMode"
+    /// The languages the LINE BLOG reader shows, a `LineBlogReadingMode` raw
+    /// value; `both` by default.
+    static let lineBlogReadingModeKey = "lineBlogReadingMode"
     /// The selected server's `ServiceServer` ID; the default built-in server
     /// when unset.
     static let selectedServerKey = "selectedServer"

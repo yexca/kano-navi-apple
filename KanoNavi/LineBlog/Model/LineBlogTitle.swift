@@ -1,23 +1,28 @@
 import Foundation
 import KanoNaviCore
 
-/// An article's title as the reader shows it: the Japanese original and,
-/// when translations show, the title in their language.
+/// An article's title as the reader shows it: the Japanese original, the
+/// title in the translations' language, or both.
 nonisolated struct LineBlogTitle: Equatable, Sendable {
     /// The title as written, or the first language that has one. `nil`
-    /// when the archive has no title at all.
+    /// when the translation stands in its place, and when the archive has
+    /// no title at all.
     let original: String?
-    /// The title in the translations' language, when it differs.
+    /// The title in the translations' language, when translations show and
+    /// it differs from the original.
     let translated: String?
 
-    /// - Parameter translation: The language whose translations show, from
-    ///   `LineBlogTranslationDisplay`.
-    init(_ title: LocalizedText, translation: ContentLocale?) {
-        original = title.resolved(for: .ja, fallback: LocalizedText.japaneseOriginalFallback)?.text
-        if let translation, let text = title.text(in: translation), text != original {
+    init(_ title: LocalizedText, display: LineBlogTranslationDisplay) {
+        let written = title.resolved(for: .ja, fallback: LocalizedText.japaneseOriginalFallback)?.text
+        if let locale = display.locale, let text = title.text(in: locale), text != written {
             translated = text
         } else {
             translated = nil
+        }
+        if case .translation = display, translated != nil {
+            original = nil
+        } else {
+            original = written
         }
     }
 

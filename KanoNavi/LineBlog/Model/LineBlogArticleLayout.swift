@@ -28,6 +28,19 @@ nonisolated struct LineBlogArticleLayout: Hashable, Sendable {
         pictographs = builder.pictographs
     }
 
+    /// The picture an article opens with, when it can fill a phone's width
+    /// above the title: alone in the first paragraph, at least 480 pixels
+    /// wide, no taller than 3:4, and without a recovery note, which only the
+    /// row of pictures shows.
+    var leadPicture: LineBlogPicture? {
+        guard case .paragraph(let paragraph)? = blocks.first?.content, paragraph.segments.count == 1,
+            case .figures(let figures)? = paragraph.segments.first, figures.count == 1,
+            case .picture(let picture)? = figures.first, picture.recovery == nil,
+            let size = picture.source.pixelSize, size.width >= 480, size.height * 3 <= size.width * 4
+        else { return nil }
+        return picture
+    }
+
     /// Whether any paragraph has a translation shown for `locale`.
     func hasTranslation(in locale: ContentLocale) -> Bool {
         blocks.contains { block in
