@@ -16,7 +16,6 @@ import SwiftUI
 struct NowProfileCard: View {
     let profile: NowProfile
 
-    @Environment(\.openURL) private var openURL
     @Environment(AppRouter.self) private var router
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @Environment(\.horizontalSizeClass) private var horizontalSizeClass
@@ -57,20 +56,7 @@ struct NowProfileCard: View {
                 regularBody
             }
         }
-        .mediaViewer(item: $openedPicture, in: NowPicture.profile(profile)) { picture in
-            MediaImageSource(url: picture.url)
-        } label: { picture in
-            Text(picture.role.name)
-        } caption: { [displayName = profile.displayName] picture in
-            VStack(alignment: .leading, spacing: 2) {
-                Text(verbatim: displayName)
-                    .font(.headline)
-                Text(picture.role.name)
-                    .font(.subheadline)
-                    .foregroundStyle(.secondary)
-            }
-            .frame(maxWidth: .infinity, alignment: .leading)
-        }
+        .nowProfileViewer($openedPicture, profile: profile)
     }
 
     private var regularBody: some View {
@@ -88,7 +74,7 @@ struct NowProfileCard: View {
                 name
             }
             catchphrase
-            links
+            NowProfileLinks(profile: profile)
             countsRow(profile.counts)
         }
         .padding(.horizontal, 16)
@@ -112,7 +98,7 @@ struct NowProfileCard: View {
                 compactName
             }
             catchphrase
-            links
+            NowProfileLinks(profile: profile)
             countsRow(profile.counts)
         }
         .padding(.top, Self.compactTopPadding)
@@ -130,7 +116,7 @@ struct NowProfileCard: View {
     }
 
     private var banner: some View {
-        opener(for: .banner, url: profile.bannerURL) {
+        NowPictureButton(role: .banner, url: profile.bannerURL, opened: $openedPicture) {
             Rectangle()
                 .fill(.fill.tertiary)
                 .frame(maxWidth: .infinity)
@@ -148,7 +134,7 @@ struct NowProfileCard: View {
     }
 
     private var avatar: some View {
-        opener(for: .avatar, url: profile.avatarURL) {
+        NowPictureButton(role: .avatar, url: profile.avatarURL, opened: $openedPicture) {
             Circle()
                 .fill(.fill.secondary)
                 .overlay {
@@ -164,28 +150,6 @@ struct NowProfileCard: View {
                 .padding(metrics.ringWidth)
                 .background(Self.background, in: .circle)
                 .contentShape(.circle)
-        }
-    }
-
-    /// The banner or the avatar as a button that opens the viewer on it; the
-    /// bare fill, hidden from VoiceOver, while the profile has no such image.
-    @ViewBuilder
-    private func opener(
-        for role: NowPicture.Role, url: URL?, @ViewBuilder label: () -> some View
-    ) -> some View {
-        if let url {
-            Button {
-                openedPicture = NowPicture(role: role, url: url)
-            } label: {
-                label()
-            }
-            .buttonStyle(.plain)
-            .accessibilityLabel(Text(role.name))
-            .accessibilityAddTraits(.isImage)
-            .accessibilityHint(Text(.Now.openImageHint))
-        } else {
-            label()
-                .accessibilityHidden(true)
         }
     }
 
@@ -238,91 +202,6 @@ struct NowProfileCard: View {
                 .foregroundStyle(.secondary)
                 .fixedSize(horizontal: false, vertical: true)
         }
-    }
-
-    /// The links in one row: the X handles, then YouTube and Bilibili as
-    /// round logo buttons. A row too wide for the card is tried with tighter
-    /// spacing, then at ever smaller text sizes, so the handles always share
-    /// one size. At accessibility text sizes, or when even the smallest size
-    /// is too wide, the links wrap instead.
-    private var links: some View {
-        ViewThatFits(in: .horizontal) {
-            HStack(spacing: 8) {
-                handleLinks
-                logoLinks
-            }
-            .fixedSize()
-            tightLinkRow
-            if dynamicTypeSize.isAccessibilitySize == false {
-                ForEach(Self.linkTextSizes, id: \.self) { size in
-                    tightLinkRow
-                        .dynamicTypeSize(...size)
-                }
-            }
-            NowFlowLayout(spacing: 8) {
-                handleLinks
-                logoLinks
-            }
-        }
-        .buttonStyle(.bordered)
-        .controlSize(dynamicTypeSize.isAccessibilitySize ? .regular : .small)
-    }
-
-    /// The text sizes the links' row is tried at, largest first, when it does
-    /// not fit at the user's own.
-    private static let linkTextSizes: [DynamicTypeSize] = [.xLarge, .large, .medium, .small, .xSmall]
-
-    /// The links in one row with the least space between them. A round
-    /// button's frame is wider than its circle, so the logos need no gap.
-    private var tightLinkRow: some View {
-        HStack(spacing: 4) {
-            handleLinks
-            HStack(spacing: 0) {
-                logoLinks
-            }
-        }
-        .fixedSize()
-    }
-
-    private var handleLinks: some View {
-        ForEach(profile.xAccounts) { account in
-            Button {
-                openURL(account.url)
-            } label: {
-                Label {
-                    // A handle has no word breaks, so it stays whole on one
-                    // line.
-                    Text(verbatim: "@" + account.handle)
-                        .lineLimit(1)
-                } icon: {
-                    PlatformLogo.x.image
-                }
-                .labelStyle(.compact)
-            }
-            .accessibilityLabel(Text(.Now.profileXAccount(account.handle)))
-        }
-    }
-
-    @ViewBuilder
-    private var logoLinks: some View {
-        if let url = profile.youtubeURL {
-            logoLink(to: url, title: .Now.sourceYouTube, logo: .youtube)
-        }
-        if let url = profile.bilibiliURL {
-            logoLink(to: url, title: .Now.sourceBilibili, logo: .bilibili)
-        }
-    }
-
-    /// A round button showing only the platform's logo, by the user's choice
-    /// for this card; VoiceOver reads the platform's name.
-    private func logoLink(to url: URL, title: LocalizedStringResource, logo: PlatformLogo) -> some View {
-        Button {
-            openURL(url)
-        } label: {
-            logo.image
-        }
-        .buttonBorderShape(.circle)
-        .accessibilityLabel(Text(title))
     }
 
     /// The counts in one row, wrapping only at accessibility text sizes.

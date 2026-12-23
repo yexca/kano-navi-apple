@@ -53,6 +53,33 @@ struct NowComingUpTests {
 
         #expect(
             result.days.flatMap(\.entries).map(\.eventID) == ["day-1", "day-2", "day-3", "day-4", "day-5"])
+        // The heading counts the two past the limit too.
+        #expect(result.total == 7)
+    }
+
+    @Test func aShorterLimitKeepsTheTotal() throws {
+        var fixture = DashboardFixture()
+        fixture.events = (1...3).map { day in
+            DashboardFixture.event(id: "day-\(day)", startsOn: "2026-11-1\(day)")
+        }
+
+        let result = NowComingUp(
+            calendarEvents: try fixture.dashboard().events, dashboardEvents: [],
+            now: try DashboardFixture.instant(now), limit: 2)
+
+        #expect(result.days.flatMap(\.entries).map(\.eventID) == ["day-1", "day-2"])
+        #expect(result.total == 3)
+    }
+
+    @Test func totalLeavesOutWhatTheScreenShowsElsewhere() throws {
+        let result = try comingUp(
+            [
+                DashboardFixture.event(id: "next", startsOn: "2026-11-11", startsAt: "2026-11-11T12:00:00Z"),
+                DashboardFixture.event(id: "later", startsOn: "2026-11-12", startsAt: "2026-11-12T12:00:00Z"),
+                DashboardFixture.event(id: "sale", startsOn: "2026-11-12", type: "sale"),
+            ], shownAbove: NowComingUp.ShownAbove(eventIDs: ["next"]))
+
+        #expect(result.total == 1)
     }
 
     @Test func salesAreLeftOutAtTheirOpeningAndTheirClose() throws {
@@ -113,6 +140,23 @@ struct NowComingUpTests {
         #expect(result.days.isEmpty)
         #expect(result.isAllShownAbove)
         #expect(result.recent.isEmpty)
+    }
+
+    @Test func columnIsLeftOutOnlyWhenEverythingIsShownElsewhere() throws {
+        let next = DashboardFixture.event(
+            id: "next", startsOn: "2026-11-11", startsAt: "2026-11-11T02:00:00Z")
+        let later = DashboardFixture.event(
+            id: "later", startsOn: "2026-11-12", startsAt: "2026-11-12T12:00:00Z")
+        let shownAbove = NowComingUp.ShownAbove(eventIDs: ["next"])
+        let allShownAbove = try comingUp([next], shownAbove: shownAbove)
+
+        #expect(NowComingUp.needsColumn(allShownAbove, notice: nil) == false)
+        // A range that could not be read afresh still says so.
+        #expect(NowComingUp.needsColumn(allShownAbove, notice: .updateFailed))
+        #expect(NowComingUp.needsColumn(try comingUp([next, later], shownAbove: shownAbove), notice: nil))
+        // Nothing scheduled, and nothing read yet.
+        #expect(NowComingUp.needsColumn(try comingUp([]), notice: nil))
+        #expect(NowComingUp.needsColumn(nil, notice: nil))
     }
 
     @Test func nothingComingUpIsEmptyAndListsRecentEntries() throws {

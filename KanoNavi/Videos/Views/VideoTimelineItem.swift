@@ -9,6 +9,9 @@ import SwiftUI
 /// original and copies or shares the link.
 struct VideoTimelineItem: View {
     let card: VideoCard
+    /// Whether the platform's logo leads the title; a narrow tile leaves the
+    /// width to the title.
+    var showsPlatform = true
 
     @AppStorage(AppSettings.contentLanguageKey) private var contentLanguage: ContentLanguage = .system
     @Environment(\.locale) private var locale
@@ -23,7 +26,7 @@ struct VideoTimelineItem: View {
             VStack(alignment: .leading, spacing: 12) {
                 VideoCover(card: card)
                 HStack(alignment: .top, spacing: 12) {
-                    if dynamicTypeSize.isAccessibilitySize == false {
+                    if showsPlatform, dynamicTypeSize.isAccessibilitySize == false {
                         VideoPlatformAvatar(destination: card.primaryLink?.destination)
                     }
                     VStack(alignment: .leading, spacing: 4) {

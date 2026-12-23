@@ -5,20 +5,27 @@ import SwiftUI
 struct NowCountdown: View {
     let date: Date
     let now: Date
+    var font = Font.title2.weight(.semibold)
+    /// Whether a phrase such as "in 3 days", which says it is a start on its
+    /// own, comes under "Starts in" as the timer does.
+    var labelsPhrase = true
 
     var body: some View {
+        let usesTimer = NowTimeFormat.usesTimer(until: date, now: now)
         VStack(alignment: .leading, spacing: 2) {
-            Text(.Now.startsIn)
-                .font(.subheadline)
-                .foregroundStyle(.secondary)
+            if usesTimer || labelsPhrase {
+                Text(.Now.startsIn)
+                    .font(.subheadline)
+                    .foregroundStyle(.secondary)
+            }
             Group {
-                if NowTimeFormat.usesTimer(until: date, now: now) {
+                if usesTimer {
                     Text(timerInterval: now...date, countsDown: true)
                 } else {
                     Text(date, format: .relative(presentation: .named))
                 }
             }
-            .font(.title2.weight(.semibold))
+            .font(font)
             .monospacedDigit()
         }
         .accessibilityElement(children: .combine)

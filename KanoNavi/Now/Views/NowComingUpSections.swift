@@ -19,9 +19,6 @@ struct NowComingUpSections: View {
     let now: Date
 
     @Environment(AppRouter.self) private var router
-    @Environment(\.locale) private var locale
-    @Environment(\.openURL) private var openURL
-    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @AppStorage(AppSettings.contentLanguageKey) private var contentLanguage: ContentLanguage = .system
 
     var body: some View {
@@ -42,18 +39,19 @@ struct NowComingUpSections: View {
                     // When everything coming up is in the spotlight or On
                     // Sale, there is nothing to call empty.
                     if comingUp.isAllShownAbove == false {
-                        emptyRow
+                        NowComingUpEmpty(feedURL: feedURL)
                     }
                 } else {
                     ForEach(comingUp.days) { day in
-                        dayHeader(day.date, today: comingUp.today)
+                        NowComingUpDayHeader(date: day.date, today: comingUp.today)
+                            .listRowSeparator(.hidden)
                         ForEach(day.entries) { entry in
                             ticket(entry)
                         }
                     }
                 }
             } else if model.notice == nil {
-                loadingRow
+                NowComingUpLoading()
             }
             if showsRecent == false {
                 fullScheduleRow
@@ -74,22 +72,6 @@ struct NowComingUpSections: View {
         }
     }
 
-    private func dayHeader(_ date: JapanDate, today: JapanDate) -> some View {
-        Group {
-            if date == today {
-                Text(.Now.comingUpToday)
-            } else if date == today.addingDays(1) {
-                Text(.Now.comingUpTomorrow)
-            } else {
-                Text(verbatim: JSTTimeFormat.day(date, locale: locale))
-            }
-        }
-        .font(.subheadline.weight(.semibold))
-        .foregroundStyle(.secondary)
-        .accessibilityAddTraits(.isHeader)
-        .listRowSeparator(.hidden)
-    }
-
     /// One entry; tapping it opens the entry in the Schedule tab.
     private func ticket(_ entry: NowEntry) -> some View {
         Button {
@@ -105,39 +87,6 @@ struct NowComingUpSections: View {
         .listRowButtonStyle()
         // From the stub's edge, not from the time inside it.
         .alignmentGuide(.listRowSeparatorLeading) { $0[.leading] }
-    }
-
-    private var emptyRow: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            Text(.Now.comingUpEmpty)
-                .foregroundStyle(.secondary)
-            if let feedURL,
-                let webcal = CalendarSubscription.webcalURL(from: feedURL, interfaceLocale: locale)
-            {
-                Button {
-                    openURL(webcal)
-                } label: {
-                    // Beside the symbol, the title breaks inside a word at
-                    // accessibility sizes.
-                    if dynamicTypeSize.isAccessibilitySize {
-                        Text(.Now.subscribeToCalendar)
-                            .multilineTextAlignment(.leading)
-                    } else {
-                        Label(.Now.subscribeToCalendar, systemImage: "calendar.badge.plus")
-                            .labelStyle(.compactButton)
-                    }
-                }
-                .buttonStyle(.borderless)
-            }
-        }
-    }
-
-    private var loadingRow: some View {
-        HStack(spacing: 8) {
-            ProgressView()
-            Text(.Now.loading)
-                .foregroundStyle(.secondary)
-        }
     }
 
     private var fullScheduleRow: some View {

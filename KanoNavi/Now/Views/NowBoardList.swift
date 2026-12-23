@@ -2,15 +2,12 @@ import KanoNaviComponents
 import KanoNaviCore
 import SwiftUI
 
-/// The Now tab's sections for one snapshot: the profile card, the spotlight, Coming Up, on-sale
-/// items and the freshness line.
+/// The Now tab's board for one snapshot, in the layout its width allows.
 ///
-/// In a compact width, and in a wide window too narrow for two columns, they
-/// form one list in a readable column. A wide window wide enough holds a
-/// dashboard of two lists, as the web board's wide layout: the spotlight,
-/// Coming Up and Recently in a main column, and beside it a side column with
-/// the profile card, On Sale and the freshness line. Each column scrolls on
-/// its own, so the spotlight stays at the top of the window.
+/// In a compact width, and in a wide window too narrow for the dashboard,
+/// it is one list in a readable column: the profile card, the spotlight,
+/// Coming Up, on-sale items and the freshness line. A wide window with the
+/// room shows ``NowDashboard``.
 struct NowBoardList: View {
     let board: NowBoard
     let comingUp: NowComingUpModel
@@ -21,14 +18,10 @@ struct NowBoardList: View {
     let retry: () async -> Void
 
     @Environment(\.screenLayout) private var layout
+    @Environment(\.locale) private var locale
 
-    /// The side column's width, enough for the profile card's links in a row.
-    @ScaledMetric(relativeTo: .body) private var sideColumnWidth: CGFloat = 360
-    /// The narrowest the main column gets before the board falls back to one
-    /// column.
-    @ScaledMetric(relativeTo: .body) private var mainColumnMinimumWidth: CGFloat = 440
-    /// The widest the two columns get together; a wider window centres them.
-    @ScaledMetric(relativeTo: .body) private var dashboardMaximumWidth: CGFloat = 1160
+    /// The narrowest page the spotlight and Coming Up fit side by side in.
+    @ScaledMetric(relativeTo: .body) private var dashboardMinimumWidth: CGFloat = 800
 
     /// The width the board has, which picks its layout.
     @State private var containerWidth: CGFloat = 0
@@ -36,7 +29,10 @@ struct NowBoardList: View {
     var body: some View {
         Group {
             switch boardLayout {
-            case .dashboard: dashboard
+            case .dashboard:
+                NowDashboard(
+                    board: board, comingUp: comingUp, feedURL: feedURL, now: now, notice: notice,
+                    fetchedAt: fetchedAt, retry: retry)
             case .oneColumn: singleColumn
             }
         }
@@ -57,8 +53,7 @@ struct NowBoardList: View {
 
     private var boardLayout: NowBoardLayout {
         NowBoardLayout.forWindow(
-            layout, width: containerWidth, sideColumnWidth: sideColumnWidth,
-            mainColumnMinimumWidth: mainColumnMinimumWidth)
+            layout, width: containerWidth, dashboardMinimumWidth: dashboardMinimumWidth)
     }
 
     /// The phone's layout, and a narrow window's: every section in one list.
@@ -70,9 +65,7 @@ struct NowBoardList: View {
                 profileCard
             }
 
-            // A wide window's column has room for the cover beside the
-            // details, which keeps the time higher up.
-            spotlightSections(coverBeside: layout == .wide)
+            spotlightSections
 
             comingUpSections
 
@@ -81,33 +74,7 @@ struct NowBoardList: View {
             freshnessSection
         }
         .readableContentWidth()
-    }
-
-    /// The wide layout: the main column, and the side column after it.
-    private var dashboard: some View {
-        HStack(alignment: .top, spacing: 0) {
-            List {
-                statusSection
-                spotlightSections(coverBeside: true)
-                comingUpSections
-            }
-
-            Divider()
-
-            List {
-                Section {
-                    profileCard
-                }
-                salesSection
-                freshnessSection
-            }
-            .frame(width: sideColumnWidth)
-        }
-        // A window wider than both columns centres them, the lists' own
-        // backgrounds still spanning it.
-        .safeAreaPadding(
-            .horizontal,
-            NowBoardLayout.centeringPadding(width: containerWidth, maximumWidth: dashboardMaximumWidth))
+        .nowGreetingBar(updatedLine: board.freshness.updatedLine(now: now, locale: locale))
     }
 
     @ViewBuilder
@@ -133,13 +100,13 @@ struct NowBoardList: View {
 
     /// The spotlight, then an unannounced Bilibili broadcast it does not
     /// show.
-    /// - Parameter coverBeside: Whether the spotlight's cover sits beside its
-    ///   details instead of above them.
     @ViewBuilder
-    private func spotlightSections(coverBeside: Bool) -> some View {
+    private var spotlightSections: some View {
         Section {
             if let spotlight = board.spotlight {
-                NowSpotlightTicket(spotlight: spotlight, now: now, coverBeside: coverBeside)
+                // A wide window's column has room for the cover beside the
+                // details, which keeps the time higher up.
+                NowSpotlightTicket(spotlight: spotlight, now: now, coverBeside: layout == .wide)
             } else {
                 NowEmptyTicket()
             }

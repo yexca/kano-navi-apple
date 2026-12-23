@@ -14,7 +14,6 @@ struct NowScreen: View {
     let feedURL: URL?
 
     @Environment(DashboardStore.self) private var dashboard
-    @Environment(\.locale) private var locale
 
     init(calendar: CalendarReader?, feedURL: URL?) {
         // Reads the cached range at once, so Coming Up is on the first frame.
@@ -32,14 +31,6 @@ struct NowScreen: View {
             content
                 // Kano's greeting; the tab keeps its Now label.
                 .navigationTitle(.Now.screenTitle)
-                .toolbar {
-                    // A mark, not a control, so the bar's glass behind it
-                    // is hidden.
-                    ToolbarItem(placement: .barLeading) {
-                        NowUnofficialMark()
-                    }
-                    .sharedBackgroundVisibility(.hidden)
-                }
         }
     }
 
@@ -47,9 +38,8 @@ struct NowScreen: View {
     private var content: some View {
         if let snapshot = dashboard.snapshot {
             TimelineView(.everyMinute) { context in
-                let board = NowBoard(dashboard: snapshot, now: context.date)
                 NowBoardList(
-                    board: board,
+                    board: NowBoard(dashboard: snapshot, now: context.date),
                     comingUp: comingUp,
                     feedURL: feedURL,
                     now: context.date,
@@ -59,10 +49,6 @@ struct NowScreen: View {
                     fetchedAt: dashboard.fetchedAt,
                     retry: refresh
                 )
-                // When the service last collected data; blank until its
-                // time can be trusted.
-                .navigationSubtitle(
-                    Text(verbatim: board.freshness.updatedLine(now: context.date, locale: locale) ?? ""))
             }
             .overlay(alignment: .bottom) {
                 NowSavedCopyNotice(dashboard: dashboard)
@@ -88,10 +74,12 @@ struct NowScreen: View {
                     .buttonStyle(.borderedProminent)
                 }
             }
+            .nowGreetingBar()
         } else {
             ProgressView {
                 Text(.Now.loading)
             }
+            .nowGreetingBar()
         }
     }
 

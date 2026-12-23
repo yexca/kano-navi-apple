@@ -21,7 +21,7 @@ struct NowFreshnessFooter: View {
             HStack(alignment: .firstTextBaseline, spacing: 4) {
                 Image(systemName: freshness.needsAttention ? "exclamationmark.triangle.fill" : "info.circle")
                     .accessibilityHidden(true)
-                Text(line)
+                Text(freshness.summary.title)
             }
             .font(.footnote)
             .foregroundStyle(freshness.needsAttention ? AnyShapeStyle(.orange) : AnyShapeStyle(.secondary))
@@ -32,16 +32,6 @@ struct NowFreshnessFooter: View {
         .accessibilityHint(Text(.Now.freshnessDetailHint))
         .sheet(isPresented: $showsDetail) {
             NowFreshnessSheet(freshness: freshness, fetchedAt: fetchedAt)
-        }
-    }
-
-    private var line: LocalizedStringResource {
-        switch freshness.summary {
-        case .healthy: .Now.freshnessHeader
-        case .running: .Now.freshnessRunning
-        case .warnings: .Now.freshnessWarnings
-        case .notReadForADay: .Now.freshnessNotReadForADaySummary
-        case .failed: .Now.freshnessFailed
         }
     }
 }

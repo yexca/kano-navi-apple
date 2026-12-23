@@ -6,10 +6,11 @@ window instead of a phone-width column.
 <details>
 <summary><strong>Now and Schedule</strong></summary>
 
-- On a Mac or a wide iPad window, **Now** is a two-column dashboard: the
-  spotlight, with its cover beside the time and links, heads the main column
-  above Coming Up, and the profile card and On Sale sit beside it. A narrow
-  window keeps one list.
+- On a Mac or a wide iPad window, **Now** is one page across the window: the
+  banner runs under the toolbar and sidebar, a large card counts down to what
+  is next beside **Coming Up**, and a row of the latest videos follows. A
+  button in the toolbar shows when the data was updated. A narrow window keeps
+  one list.
 - On a Mac, the entries under Coming Up and Recently are list rows instead of
   gray buttons with centered titles.
 - In **List**, quick swipes on the month each move one month, also before the

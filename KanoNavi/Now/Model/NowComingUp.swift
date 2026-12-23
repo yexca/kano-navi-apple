@@ -16,7 +16,7 @@ import KanoNaviCore
 ///   start when it has no end time), so a stream that just finished is still
 ///   there, dimmed. Entries the screen shows elsewhere are left out: the
 ///   spotlight's event (``ShownAbove``) and every sale entry, opening and
-///   close, which On Sale lists. The first ``limit`` of the rest are shown;
+///   close, which On Sale lists. The first `limit` of the rest are shown;
 ///   days without entries do not appear.
 /// - Recent entries come from the dashboard's events: the entries that are
 ///   done and have a clock time, latest end first, one per event, at most
@@ -29,7 +29,8 @@ struct NowComingUp: Equatable {
         var id: JapanDate { date }
     }
 
-    /// The number of upcoming entries shown.
+    /// The number of upcoming entries shown in a list; the wide dashboard's
+    /// column passes its own.
     static let limit = 5
     /// The number of Japan days read, today included.
     static let dayCount = 14
@@ -57,6 +58,9 @@ struct NowComingUp: Equatable {
 
     var today: JapanDate
     var days: [Day]
+    /// How many entries are coming up beyond those shown elsewhere, the ones
+    /// past the limit included.
+    var total: Int
     /// The most recently ended entries; empty unless nothing at all is coming
     /// up.
     var recent: [NowEntry]
@@ -67,15 +71,16 @@ struct NowComingUp: Equatable {
     init(
         calendarEvents: [ScheduleEvent], dashboardEvents: [ScheduleEvent],
         shownAbove: ShownAbove = ShownAbove(),
-        now: Date
+        now: Date, limit: Int = Self.limit
     ) {
         let today = JapanDate.today(at: now)
         self.today = today
         let comingUp = NowEntry.entries(in: Self.events(calendar: calendarEvents, dashboard: dashboardEvents))
             .filter { Self.isComingUp($0, today: today, now: now) }
-        let upcoming = comingUp.filter { Self.isListed($0, shownAbove: shownAbove) }.prefix(Self.limit)
+        let upcoming = comingUp.filter { Self.isListed($0, shownAbove: shownAbove) }
+        total = upcoming.count
         var days: [Day] = []
-        for entry in upcoming {
+        for entry in upcoming.prefix(limit) {
             if days.last?.date == entry.date {
                 days[days.count - 1].entries.append(entry)
             } else {
@@ -85,6 +90,15 @@ struct NowComingUp: Equatable {
         self.days = days
         isAllShownAbove = days.isEmpty && comingUp.isEmpty == false
         recent = comingUp.isEmpty ? Self.recent(in: dashboardEvents, now: now) : []
+    }
+
+    /// Whether the wide dashboard gives Coming Up a column beside the
+    /// spotlight. It goes without one when everything coming up is already on
+    /// the page, which would leave a heading over nothing. An empty schedule
+    /// keeps it, to say so, as does a range not read yet (`comingUp` is
+    /// `nil`) or one with a `notice` to show.
+    static func needsColumn(_ comingUp: NowComingUp?, notice: NowComingUpNotice?) -> Bool {
+        notice != nil || comingUp?.isAllShownAbove != true
     }
 
     /// The range's events and the dashboard's live and in-progress events

@@ -39,15 +39,7 @@ struct NowSpotlightTicket: View {
             }
         }
         .padding(.vertical, 8)
-        .mediaViewer(item: $openedCover, in: openedCover.map { [$0] } ?? []) { picture in
-            MediaImageSource(url: picture.url)
-        } label: { picture in
-            Text(picture.role.name)
-        } caption: { [title = spotlight.title] _ in
-            NowTitle(text: title, switchable: false)
-                .font(.headline)
-                .frame(maxWidth: .infinity, alignment: .leading)
-        }
+        .nowCoverViewer($openedCover, title: spotlight.title)
     }
 
     private var coverAbove: some View {
@@ -67,15 +59,9 @@ struct NowSpotlightTicket: View {
     @ViewBuilder
     private var cover: some View {
         if let url = coverURL {
-            Button {
-                openedCover = NowPicture(role: .cover, url: url)
-            } label: {
+            NowPictureButton(role: .cover, url: url, opened: $openedCover) {
                 NowThumbnail(url: url)
             }
-            .buttonStyle(.plain)
-            .accessibilityLabel(Text(.Now.spotlightCover))
-            .accessibilityAddTraits(.isImage)
-            .accessibilityHint(Text(.Now.openImageHint))
         }
     }
 
@@ -86,7 +72,7 @@ struct NowSpotlightTicket: View {
                 if spotlight.isLive {
                     LiveIndicator()
                 }
-                if let kicker {
+                if let kicker = spotlight.kicker {
                     Text(kicker)
                         .font(.subheadline.weight(.semibold))
                         .foregroundStyle(.secondary)
@@ -108,36 +94,18 @@ struct NowSpotlightTicket: View {
         }
     }
 
-    /// The ticket's heading. A live ticket's badge already says "Live", so
-    /// only an unannounced broadcast adds where it is live; an entry in
-    /// progress reads "Happening Now".
-    private var kicker: LocalizedStringResource? {
-        switch spotlight.mode {
-        case .liveNow: .Now.spotlightLiveOn(String(localized: DisplayCodeLabels.platform(.bilibili)))
-        case .next:
-            if spotlight.isLive {
-                nil
-            } else if spotlight.isOngoing {
-                .Now.spotlightOngoing
-            } else {
-                .Now.spotlightNext
-            }
-        case .latest: .Now.spotlightLatest
-        }
-    }
-
     @ViewBuilder
     private var timing: some View {
-        if let startsAt = spotlight.startsAt {
-            let time = Text(verbatim: jstTime(startsAt))
+        if let startsAt = spotlight.startsAt, let start = spotlight.startText(locale: locale) {
             if spotlight.isLive {
-                Text(.Now.startedAt(jstTime(startsAt)))
+                Text(.Now.startedAt(start))
                     .foregroundStyle(.secondary)
-            } else if spotlight.mode == .next, startsAt > now {
-                NowCountdown(date: startsAt, now: now)
-                time.foregroundStyle(.secondary)
             } else {
-                time.foregroundStyle(.secondary)
+                if spotlight.countsDown(at: now) {
+                    NowCountdown(date: startsAt, now: now)
+                }
+                Text(verbatim: start)
+                    .foregroundStyle(.secondary)
             }
         } else if let startsOn = spotlight.startsOn {
             VStack(alignment: .leading, spacing: 2) {
@@ -146,11 +114,5 @@ struct NowSpotlightTicket: View {
                     .foregroundStyle(.secondary)
             }
         }
-    }
-
-    /// The ticket's start as a JST date and time; an estimate reads "about".
-    private func jstTime(_ date: Date) -> String {
-        let value = JSTTimeFormat.dateTime(date, locale: locale)
-        return spotlight.timePrecision == "approximate" ? String(localized: .Now.approximately(value)) : value
     }
 }

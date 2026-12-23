@@ -136,7 +136,8 @@ struct DashboardFixture {
 
     static func video(
         id: String, title: String = "Synthetic video", source: String = "youtube",
-        scheduledAt: String? = nil, publishedAt: String? = nil, alternates: [[String: Any]] = []
+        scheduledAt: String? = nil, publishedAt: String? = nil, alternates: [[String: Any]] = [],
+        shelfGroup: String = ""
     ) -> [String: Any] {
         var video: [String: Any] = [
             "id": id,
@@ -148,7 +149,7 @@ struct DashboardFixture {
             "isUpcoming": scheduledAt != nil,
             "alternates": alternates,
             "view": [
-                "phase": "upcoming", "formCode": "stream", "shelfGroup": "", "latestEligible": true,
+                "phase": "upcoming", "formCode": "stream", "shelfGroup": shelfGroup, "latestEligible": true,
                 "focusEligible": true, "tagContext": "stream",
             ],
         ]

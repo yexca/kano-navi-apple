@@ -36,7 +36,7 @@ traceability.
 
 - Prefer a label, an icon, or a short phrase over a full sentence.
 - Format external platform links as logo + name (`YouTube`, `Bilibili`; X's
-  logo alone since it is the name), not "Open on …" (the Now profile card's
+  logo alone since it is the name), not "Open on …" (the Now profile's
   round YouTube and Bilibili buttons are the one exception documented in
   [Board and timelines](../architecture/board-and-timelines/now.md#now)).
 - Omit or fold low-frequency explanations (data provenance details, curation

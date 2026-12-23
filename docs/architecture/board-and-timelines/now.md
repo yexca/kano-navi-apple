@@ -6,29 +6,25 @@ The Now tab: what it shows and how it orders the board.
 
 The navigation title is Kano's greeting `こんまほ〜` in every language (the
 tab keeps its **Now** label), and the bar's leading end carries an
-**Unofficial** mark, a small Berry capsule as on the web board's header.
+**Unofficial** mark, a small Berry capsule as on the web board's header. The
+dashboard hides the title, which stays the window's name, and carries the mark
+beside Kano's name instead.
 
 ### Layout
 
 The board's layout follows the window's `ScreenLayout` and width:
 
-- **One column:** On iPhone and in compact-width iPad windows, and in a wide
-  window too narrow for the dashboard, the sections below form one list in
-  the [readable column](tabs-and-layout.md), in the order listed. In a wide
-  window the spotlight's cover sits beside its details.
-- **Dashboard:** In a wide layout (a Mac window, or an iPad window at regular
-  width) at least as wide as the side column plus a 440 pt main column, the
-  board is two lists side by side, as the web board's wide layout sets the
-  next-up stage beside the profile card. The main column holds any failure
-  banner, the spotlight ticket with its cover beside its details (above them in
-  a column too narrow for both), the Bilibili live card, Coming Up, and
-  Recently; the side column (360 pt) after a divider holds the profile card, On
-  Sale, and the freshness footer. Each column scrolls on its own, so the
-  spotlight stays at the top of the window. Both widths scale with text size,
-  and the two columns together are at most 1160 pt wide, centered in a wider
-  window.
+- **One column:** At a compact width (iPhone, and iPad windows such as Split
+  View), and in a wide window too narrow for the dashboard, the sections below
+  form one list in the [readable column](tabs-and-layout.md), in the order
+  listed. In a wide window the spotlight's cover sits beside its details.
+- **Dashboard:** In a wide layout (a Mac window, or an iPad window or a large
+  iPhone in landscape at regular width) at least 800 pt wide, the board is
+  [one page](#dashboard) with the spotlight beside Coming Up. The least width
+  scales with text size, so larger text returns to one column sooner, as
+  accessibility sizes do.
 
-The board's sections (below any failure banner):
+In one column the board's sections are (below any failure banner):
 
 - **Profile card:** 128 pt cropped banner (top third in view, or soft fill),
   84 pt round avatar overlapping halfway in a ring of the card background (or
@@ -90,7 +86,7 @@ The board's sections (below any failure banner):
   weeks, shows "Nothing scheduled in the next two weeks", a calendar
   subscription control, and up to two recently ended clock-timed dashboard
   entries (one per event) under **Recently**.
-- **EventTicketRow:** Shared ticket row showing the large JST time ("About …"
+- **EventTicketRow:** Ticket row showing the large JST time ("About …"
   or "Time TBA"), relative phrase (clock phrase on today's date or within 12
   hours, otherwise Japan days), title in the content language, and one metadata
   line (platform, type, tag, in progress, pending or suspected cancellation,
@@ -105,6 +101,50 @@ The board's sections (below any failure banner):
 - **Navigation subtitle:** "Updated" with the last collection run's JST time,
   adding its Japan day when the run is before today; blank while the run's time
   is unknown or too far ahead of the device clock.
+
+### Dashboard
+
+The page scrolls as a whole. Its content is at most 1160 pt wide (scaling with
+text size), centered in a wider window; the banner always spans the window.
+From the top:
+
+- **Banner:** The profile's banner across the page, under the bar, and on
+  under the sidebar with `backgroundExtensionEffect()`. Below the bar it takes
+  13% of the page's width, between 108 and 200 pt. The bar's height is read
+  outside the page, since what is measured on a view that reaches under the bar
+  leaves the bar out.
+- **Identity row:** The avatar over the banner's lower edge, the display name
+  with the romanized name and the **Unofficial** mark, the catchphrase, and the
+  profile card's links at the end of the row, or under the name where the row is
+  too narrow. It has no tagline. Banner and avatar open the image viewer as the
+  card's do.
+- **Failure banner**, when a refresh failed.
+- **Hero:** The spotlight on the page's one tinted surface (Berry at 10%), as
+  tall as Coming Up beside it, with the time left at display size. Its cover is
+  beside the details, above them in a narrow hero, and left out at accessibility
+  text sizes. The Bilibili live card is under it.
+- **Coming Up:** A 300 pt column (scaling with text size) of the next four
+  entries, chosen as in one column, headed by the count of all that are coming
+  up beyond those shown elsewhere and **See All**, which opens **Schedule** on
+  today. An `EventAgendaRow` is the ticket row for a narrow column: the JST
+  time, a bar in the entry's tag color, the title, and the metadata line. The
+  day header names the day, so the relative phrase shows only as a clock phrase;
+  **Recently**, without day headers, names each entry's date. When everything
+  coming up is already in the hero or On Sale, the column is left out and the
+  hero takes the row (`NowComingUp.needsColumn`). It stays when nothing is
+  scheduled, since the page says so nowhere else, before the first read, and
+  while it has a failed or saved read to report.
+- **On Sale:** The sales as cards side by side.
+- **Latest Videos:** One row of the newest videos, as many as fit at 200 pt or
+  more, at most eight, headed by the API's seven-day count, with **See All**
+  opening **Videos**. They are the `projection.shelf` lead, `works`, `archives`
+  and `shorts` merged newest first; reservations belong to Coming Up, and the
+  spotlight's video is not repeated.
+
+The bar's trailing end holds the data's status as one button in place of the
+navigation subtitle and the freshness footer: the "Updated" line, or the status
+summary while the run's time is unknown, after an info symbol, or an orange
+warning symbol when the footer would warn. It opens the same detail sheet.
 
 Pull to refresh reloads the dashboard and Coming Up's range; Coming Up also
 reloads whenever a new dashboard snapshot arrives.

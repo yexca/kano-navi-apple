@@ -1,15 +1,13 @@
 # Now
 
 The **Now** tab answers "is she live, what is next, and when" without scrolling.
-Its title is Kano's greeting, こんまほ〜.
-An **Unofficial** mark at the top corner is a reminder that Kano Navi is a fan
-app.
+An **Unofficial** mark is a reminder that Kano Navi is a fan app.
 
-On iPhone the tab is one list, with the profile card at the top. On a Mac or a
-wide iPad window it is a two-column dashboard: the spotlight, Coming Up, and
-Recently in the main column, and the profile card, On Sale, and the freshness
-footer beside them, so what is live or next is at the top of the window. A
-narrow window goes back to one list.
+On iPhone the tab is one list under Kano's greeting, こんまほ〜, with the profile
+card at the top. On a Mac, a wide iPad window, or a large iPhone held sideways
+it is one page across the window: Kano's banner, her name and links, a large
+card with what is live or next and the time left, **Coming Up** beside it, then
+**On Sale** and **Latest Videos**. A narrow window goes back to one list.
 
 ## Profile Card
 
@@ -20,7 +18,9 @@ how many posts arrived in the last few days, and how many videos came out in
 the last seven days; tapping a count opens **Schedule**, **Posts**, or
 **Videos**. Tapping the banner or the avatar opens it in the full-screen image
 viewer. On iPhone the card is compact, as on the web board's phone layout: a
-shorter banner, the name beside the avatar, and no tagline.
+shorter banner, the name beside the avatar, and no tagline. On the wide page the
+banner runs across the window and the counts sit in the headings of **Coming
+Up** and **Latest Videos**.
 
 ## Spotlight and Live Streams
 
@@ -50,19 +50,31 @@ When nothing is scheduled in the next two weeks, the section offers a calendar
 subscription link and shows the two most recently ended entries under
 **Recently**.
 
+On the wide page, **Coming Up** lists the next four entries, each with a bar in
+the color of its kind, and **See All** opens the full schedule. When the only
+entries coming up are already in the large card or **On Sale**, the large card
+takes the whole row instead.
+
+## Latest Videos
+
+The wide page ends with a row of the newest videos, as many as the window fits.
+The number beside the heading is how many came out in the last seven days.
+Click or tap a video to open it, or **See All** for the **Videos** tab.
+
 ## On Sale
 
 Merchandise orders, pre-orders, ticket sales, and lotteries currently on sale
 or opening soon appear with their opening and closing Japan times and links to
 the shop or announcement.
 
-## Freshness Footer
+## Data Freshness
 
 The time the service last collected data appears under the tab's title. A
 one-line footer at the bottom reports the data's status and warns in orange
 when the last collection failed or a source has not been read for a day.
 Tapping the footer opens a sheet with per-source read times and when your
-device last checked.
+device last checked. On the wide page one button at the top right shows the
+time, turns its symbol into an orange warning, and opens the same sheet.
 
 ## Related Docs
 

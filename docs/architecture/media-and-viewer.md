@@ -49,7 +49,8 @@ sent ([API and caching](api-and-caching.md#api-contract)).
   a hit at that size in the same frame. With
   `\.mediaImageDecodesCachedFilesAtOnce` it also decodes a disk-cached file
   there and then, which costs the main actor up to tens of milliseconds an
-  image. Now, a short board, sets it throughout; Posts and Videos set it for
+  image. Now, a short board, sets it throughout, apart from its Latest Videos
+  row; Posts and Videos set it for
   the images they open on, until the list first scrolls
   (`decodesFirstScreenImagesAtOnce()`). Everywhere else, and once those lists
   have scrolled, newly loaded images decode in the background and fade in over

@@ -505,6 +505,30 @@
         }
       }
     },
+    "latestVideosHeader": {
+      "comment": "Heading of the row of the newest videos on the wide Now screen.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Latest Videos"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "最新動画"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "最新视频"
+          }
+        }
+      }
+    },
     "loading": {
       "comment": "Shown while the first dashboard loads.",
       "extractionState": "manual",

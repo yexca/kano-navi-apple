@@ -11,6 +11,8 @@ struct NowBoard: Equatable {
     /// The dashboard's events, for Coming Up's recently ended entries.
     var events: [ScheduleEvent]
     var sales: [NowSale]
+    /// The newest videos, for the wide dashboard.
+    var videoShelf: NowVideoShelf
     /// What the spotlight shows, which Coming Up leaves out.
     var shownAbove: NowComingUp.ShownAbove
     var freshness: NowFreshness
@@ -22,6 +24,7 @@ struct NowBoard: Equatable {
         liveBroadcast = NowLiveBroadcast(dashboard: dashboard, spotlight: spotlight)
         events = dashboard.events
         sales = NowSale.sales(in: dashboard)
+        videoShelf = NowVideoShelf(dashboard: dashboard, spotlightVideoID: spotlight?.videoID)
         shownAbove = Self.shownAbove(spotlight, in: dashboard)
         freshness = NowFreshness(meta: dashboard.meta, now: now)
     }

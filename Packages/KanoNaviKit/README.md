@@ -81,10 +81,12 @@ and builds the app's `kanonavi://` deep links.
 `KanoNaviComponents` holds the SwiftUI pieces the app and the widgets share:
 `EventRow`, `EventTicketRow` (an entry as a ticket: a stub with the large JST
 time and a relative phrase from `EventTicketTiming`, read at an instant the
-container passes, beside the title and one line of marks), `EventChips`, `EventStateBadge`, `LiveIndicator`, `MembersChip`,
-`SaleChip`, `PlatformMark`, `TranslationMark` and `JSTTimeLabel`, the
-`ComponentChip` capsule they share (for other labels in the same look, such as
-a video's form, tag or availability) and the wrapping `FlowLayout`, plus
+container passes, beside the title and one line of marks), `EventAgendaRow` (the
+same entry as a line under a day header in a narrow column: time, tag color bar,
+title and marks), `EventChips`, `EventStateBadge`, `LiveIndicator`,
+`MembersChip`, `SaleChip`, `PlatformMark`, `TranslationMark` and `JSTTimeLabel`,
+the `ComponentChip` capsule they share (for other labels in the same look, such
+as a video's form, tag or availability) and the wrapping `FlowLayout`, plus
 `JSTTimeFormat` for Japan-time text and presentation facts on `ScheduleEvent`
 (`displayState`, `isMembersOnly`, `isConfirmed`, `displayCalendarEntries`,
 `resolvedTitle`). They have no interactive controls, UIKit or navigation, so
