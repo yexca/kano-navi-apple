@@ -21,35 +21,17 @@ extension XCUIApplication {
     }
 
     /// Selects the tab named `label`. A tab the bar at the top has scrolled
-    /// out of view, as on an iPad mini in portrait, is chosen in the sidebar.
+    /// out of view, as on an iPad mini in portrait, is chosen in the sidebar;
+    /// More, which the sidebar does not list, is reached with
+    /// `openMoreScreen(_:more:)`.
     func selectTab(_ label: String, file: StaticString = #filePath, line: UInt = #line) {
-        let button = tabButton(label)
-        XCTAssertTrue(button.waitForExistence(timeout: 10), "No tab \(label)", file: file, line: line)
-        // iPhone: a tab bar always shows every tab.
-        let tabBarButton = tabBars.buttons[label]
-        if tabBarButton.exists {
-            tabBarButton.tap()
-            return
-        }
-
-        let barFrame = button.frame
-        if button.isHittable, isCovered(barFrame, except: label) == false {
-            button.tap()
-            return
-        }
-
-        let sidebarButton = buttons["ToggleSideBar"]
-        XCTAssertTrue(sidebarButton.waitForExistence(timeout: 5), "No sidebar button", file: file, line: line)
-        sidebarButton.tap()
-        guard let item = hittableElement(labeled: label, awayFrom: barFrame, timeout: 5) else {
-            XCTFail("Tab \(label) is not in the sidebar", file: file, line: line)
-            return
-        }
-        item.tap()
+        guard tapTabInBar(label, file: file, line: line) == false else { return }
+        chooseInSidebar(label, awayFrom: tabButton(label).frame, file: file, line: line)
     }
 
     /// Opens the screen More lists as `label`: in a sidebar it is a tab of
-    /// its own, in a tab bar a row of the `moreLabel` tab.
+    /// its own, in a tab bar a row of the `moreLabel` tab. Where the bar at
+    /// the top has scrolled More out of view, it is chosen in the sidebar.
     func openMoreScreen(
         _ label: String, more moreLabel: String, file: StaticString = #filePath, line: UInt = #line
     ) {
@@ -58,10 +40,44 @@ extension XCUIApplication {
             sidebarItem.tap()
             return
         }
-        selectTab(moreLabel, file: file, line: line)
+        guard tapTabInBar(moreLabel, file: file, line: line) else {
+            chooseInSidebar(label, awayFrom: tabButton(moreLabel).frame, file: file, line: line)
+            return
+        }
         let row = collectionViews.buttons[label].firstMatch
         XCTAssertTrue(row.waitForExistence(timeout: 10), "No More row \(label)", file: file, line: line)
         row.tap()
+    }
+
+    /// Taps the tab named `label` in the tab bar. Returns `false`, without a
+    /// tap, when the bar at the top has scrolled it out of view.
+    private func tapTabInBar(_ label: String, file: StaticString, line: UInt) -> Bool {
+        let button = tabButton(label)
+        XCTAssertTrue(button.waitForExistence(timeout: 10), "No tab \(label)", file: file, line: line)
+        // iPhone: a tab bar always shows every tab.
+        let tabBarButton = tabBars.buttons[label]
+        if tabBarButton.exists {
+            tabBarButton.tap()
+            return true
+        }
+        guard button.isHittable, isCovered(button.frame, except: label) == false else { return false }
+        button.tap()
+        return true
+    }
+
+    /// Turns the bar at the top into the sidebar and taps its item `label`,
+    /// which is not the one in the bar at `barFrame`.
+    private func chooseInSidebar(
+        _ label: String, awayFrom barFrame: CGRect, file: StaticString, line: UInt
+    ) {
+        let sidebarButton = buttons["ToggleSideBar"]
+        XCTAssertTrue(sidebarButton.waitForExistence(timeout: 5), "No sidebar button", file: file, line: line)
+        sidebarButton.tap()
+        guard let item = hittableElement(labeled: label, awayFrom: barFrame, timeout: 5) else {
+            XCTFail("\(label) is not in the sidebar", file: file, line: line)
+            return
+        }
+        item.tap()
     }
 
     /// Whether another button, such as the iPad bar's arrow to its next page,

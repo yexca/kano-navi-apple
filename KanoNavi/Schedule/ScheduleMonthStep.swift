@@ -1,6 +1,6 @@
 import KanoNaviCore
 
-/// A move between months from the toolbar's ‹ Today › controls and the
+/// A move between months from the wide layout's ‹ Today › controls and the
 /// View menu's commands.
 nonisolated enum ScheduleMonthStep: Equatable, Sendable {
     case previous

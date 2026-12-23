@@ -99,10 +99,13 @@ regular-width iPad:
 
 - **Toolbar:** A segmented **Month** / **List** control (in the middle of a
   Mac window's toolbar; at the leading end on iPad, where the tab bar takes
-  the middle), the calendar subscription menu, and ‹ **Today** ›. The mode
-  persists in `AppSettings.scheduleWideModeKey`
-  (`ScheduleWideMode`, **Month** by default), separate from the phone
-  layout's mode. The month name stands as a fixed header above either mode.
+  the middle) and the calendar subscription menu. ‹ **Today** › follows
+  `MonthStepsPlacement`: at the trailing end of a Mac's toolbar, or beside the
+  month name on iPad (`ScheduleMonthSteps`), whose bar folds it into an
+  overflow menu where the tab bar leaves too little room. The mode persists in
+  `AppSettings.scheduleWideModeKey` (`ScheduleWideMode`, **Month** by
+  default), separate from the phone layout's mode. The month name stands as a
+  fixed header above either mode.
 - **Month:** Weeks scroll freely below the short weekday row, each a fifth of
   the space so about five fill it (`ScheduleWideMonthScroll`). Rows follow
   `CalendarMonthScrolling`, after each platform's Calendar: on a Mac, weeks run

@@ -5,8 +5,9 @@ import SwiftUI
 /// The Schedule tab in the wide layout of a Mac window or a regular-width
 /// iPad, as in Calendar there: the month's name over the Month or List mode
 /// (see ``ScheduleWideMonthScroll`` and ``ScheduleWideListContent``), with a
-/// segmented Month and List control in the toolbar, and the calendar
-/// subscription menu and ‹ Today › at its trailing end. Month uses the full
+/// segmented Month and List control and the calendar subscription menu in the
+/// toolbar. ‹ Today › stands at the trailing end of a Mac's toolbar, or of the
+/// month's name on iPad (see ``MonthStepsPlacement``). Month uses the full
 /// width; a day's entries open in popovers anchored to them.
 struct ScheduleWideContent: View {
     let model: ScheduleModel
@@ -20,7 +21,7 @@ struct ScheduleWideContent: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            ScheduleWideHeading(model: model, retry: retry)
+            ScheduleWideHeading(model: model, retry: retry, go: go)
             ZStack {
                 switch mode {
                 case .month:
@@ -50,19 +51,10 @@ struct ScheduleWideContent: View {
             ToolbarItem(placement: .primaryAction) {
                 ScheduleSubscriptionMenu(feedURL: feedURL)
             }
-            ToolbarItemGroup(placement: .primaryAction) {
-                Button(.Schedule.previousMonth, systemImage: "chevron.left") {
-                    go(.previous)
+            if MonthStepsPlacement.platform == .toolbar {
+                ToolbarItemGroup(placement: .primaryAction) {
+                    ScheduleMonthSteps.buttons(go: go)
                 }
-                .help(Text(.Schedule.previousMonth))
-                Button(.Schedule.today) {
-                    go(.today)
-                }
-                .help(Text(.Schedule.goToToday))
-                Button(.Schedule.nextMonth, systemImage: "chevron.right") {
-                    go(.next)
-                }
-                .help(Text(.Schedule.nextMonth))
             }
         }
     }

@@ -29,8 +29,9 @@ legible.
 ## Mac and Wide iPad
 
 On a Mac, and on iPad in a full-width window, Schedule looks like Calendar
-there. The toolbar has a **Month** / **List** switch, the calendar
-subscription menu, and ‹ **Today** › to move between months.
+there. The toolbar has a **Month** / **List** switch and the calendar
+subscription menu. ‹ **Today** › moves between months: in the toolbar on a
+Mac, beside the month name on iPad.
 
 - **Month:** Weeks scroll freely, about five at a time, and the month name
   above follows the month filling most of the view. On a Mac, weeks run on

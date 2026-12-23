@@ -37,6 +37,7 @@ provides the counterpart so screens need no platform checks of their own:
 | `ToolbarItemPlacement.barViewSwitcher`              | `topBarLeading` (the tab bar takes the middle) | `principal`                                             |
 | `EnvironmentValues.screenLayout`                    | `wide` at a regular horizontal size class, else `compact` | Always `wide`                                |
 | `CalendarMonthScrolling.platform`                   | Each month on rows of its own; scrolling stops anywhere | Weeks run on across months; scrolling settles on a week |
+| `MonthStepsPlacement.platform`                      | The wide Schedule's ‹ **Today** › beside the month name | In the window toolbar                          |
 | `inlineNavigationTitle()`                           | `navigationBarTitleDisplayMode(.inline)`  | No-op (a window title is inline)                             |
 | `insetGroupedListStyle()`                           | `.insetGrouped`                           | `.inset`                                                     |
 | `listRowButtonStyle()`                              | No-op (a list draws the button as its row) | `.plain`, instead of a push button inside the row          |

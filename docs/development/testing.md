@@ -139,8 +139,9 @@ Choose the lowest sufficient test layer that protects the contract:
     Lock Screen, Monochrome).
 - **UI tests** (`KanoNaviUITests`, iOS/iPadOS only) use **XCTest**: launch
   smoke with the fixture board, tab navigation, iPad sidebar tabs, Schedule
-  mode switching, and notification settings flows. `make test-ios` runs them
-  on an iPhone, where the iPad sidebar tests skip; `make test-ipad` runs them
+  mode switching, the wide Schedule's month steps, and notification settings
+  flows. `make test-ios` runs them on an iPhone, where the iPad sidebar and
+  wide Schedule tests skip; `make test-ipad` runs them
   on an iPad, where the phone layout's Schedule mode tests skip.
 
 A test that waits for another task to finish polls with `Eventually.wait`
