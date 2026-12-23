@@ -69,17 +69,38 @@ final class HostedView {
             scrollView.reflectScrolledClipView(scrollView.contentView)
         }
 
+        /// Gives the window another size at once, as zooming it does.
+        func resize(to size: CGSize) {
+            window.setContentSize(size)
+            window.layoutIfNeeded()
+        }
+
+        /// How far below the top of the first vertical scroll view the element
+        /// with an accessibility label starts, in whole points, as the
+        /// system's accessibility API places it. `nil` when there is none,
+        /// which can also be the first look (see `press(identifier:)`).
+        func offsetInScrollView(ofElementLabeled label: String) -> CGFloat? {
+            guard let scrollView = window.contentView.flatMap({ scrollView(in: $0) }),
+                let screen = NSScreen.screens.first, let root = accessibilityWindow,
+                let target = element(label, for: kAXDescriptionAttribute, in: root),
+                let value = attribute(kAXPositionAttribute, of: target),
+                CFGetTypeID(value) == AXValueGetTypeID()
+            else { return nil }
+            var position = CGPoint.zero
+            AXValueGetValue(unsafeDowncast(value, to: AXValue.self), .cgPoint, &position)
+            // The API counts down from the top of the first screen.
+            let frame = window.convertToScreen(scrollView.convert(scrollView.bounds, to: nil))
+            return (position.y - (screen.frame.maxY - frame.maxY)).rounded()
+        }
+
         /// Presses the element with an accessibility identifier through the
         /// system's accessibility API, as VoiceOver does. `false` when no
         /// such element shows up. SwiftUI makes its elements only once the
         /// API has asked for them, so the first look may find none.
         func press(identifier: String) async throws -> Bool {
-            let windowIdentifier = UUID().uuidString
-            window.setAccessibilityIdentifier(windowIdentifier)
-            let app = AXUIElementCreateApplication(getpid())
             for _ in 0..<50 {
-                if let window = element(windowIdentifier, in: app),
-                    let target = element(identifier, in: window)
+                if let window = accessibilityWindow,
+                    let target = element(identifier, for: kAXIdentifierAttribute, in: window)
                 {
                     return AXUIElementPerformAction(target, kAXPressAction as CFString) == .success
                 }
@@ -88,10 +109,20 @@ final class HostedView {
             return false
         }
 
-        private func element(_ identifier: String, in element: AXUIElement) -> AXUIElement? {
-            if attribute(kAXIdentifierAttribute, of: element) as? String == identifier { return element }
+        /// The window in the accessibility API, found among the app's by an
+        /// identifier of its own.
+        private var accessibilityWindow: AXUIElement? {
+            let identifier = "HostedView-\(ObjectIdentifier(window).hashValue)"
+            window.setAccessibilityIdentifier(identifier)
+            return element(
+                identifier, for: kAXIdentifierAttribute, in: AXUIElementCreateApplication(getpid()))
+        }
+
+        /// The first element whose attribute `name` is `text`.
+        private func element(_ text: String, for name: String, in element: AXUIElement) -> AXUIElement? {
+            if attribute(name, of: element) as? String == text { return element }
             let children = attribute(kAXChildrenAttribute, of: element) as? [AXUIElement] ?? []
-            return children.lazy.compactMap { self.element(identifier, in: $0) }.first
+            return children.lazy.compactMap { self.element(text, for: name, in: $0) }.first
         }
 
         private func attribute(_ name: String, of element: AXUIElement) -> CFTypeRef? {

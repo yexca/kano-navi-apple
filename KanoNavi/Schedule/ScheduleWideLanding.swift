@@ -9,7 +9,9 @@ import SwiftUI
 /// itself to weeks months away, at once or during the next scroll to a week.
 /// While the grid settles, the weeks in view therefore name no month and are
 /// not the ones to keep until the week that belongs at the top is there, and
-/// the grid scrolls to it again. Someone scrolling the grid ends that.
+/// the grid scrolls to it again. Someone scrolling the grid ends that. The
+/// week then still counts as at the top when it is up to half its height off;
+/// ``ScheduleWideStackRenewal`` lines it up.
 nonisolated struct ScheduleWideLanding {
     /// What the grid does next.
     enum Step: Equatable {
@@ -32,7 +34,7 @@ nonisolated struct ScheduleWideLanding {
     private var destination: JapanDate?
     private var isAnimating = false
     /// Whether the grid is moving, but not on its way to a week.
-    private var isScrolledByHand = false
+    private(set) var isScrolledByHand = false
     private var settlesUntil: ContinuousClock.Instant?
     private var retries = 0
     private var lastScroll = 0

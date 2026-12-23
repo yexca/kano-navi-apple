@@ -32,6 +32,8 @@ struct ScheduleWideMonthScroll: View {
     @State private var landing = ScheduleWideLanding()
     /// The week height the grid last kept its top week for.
     @State private var settledRowHeight: CGFloat = 0
+    /// The lazy stack of weeks, replaced as they change height.
+    @State private var renewal = ScheduleWideStackRenewal()
     @State private var metrics = ScheduleWideCellMetrics()
     @ScaledMetric(relativeTo: .caption) private var minimumTimedWidth = 104.0
     @Environment(\.accessibilityReduceMotion) private var reducesMotion
@@ -79,13 +81,23 @@ struct ScheduleWideMonthScroll: View {
                     samples
                 }
         }
-        .onChange(of: rowHeight, initial: true) { _, height in
+        .onChange(of: isMeasured ? rowHeight : nil, initial: true) { oldHeight, height in
             // A resized window or text size, or a notice that comes or goes
             // above the grid, keeps the week at the top in place, or the one
             // a scroll is bringing there.
+            guard let height else { return }
             settledRowHeight = height
-            guard let week = landing.changeHeight() else { return }
-            position.scrollTo(id: week, anchor: Self.weekAnchor)
+            if oldHeight != nil {
+                renewal.changeHeight()
+            }
+            keepTopWeek()
+        }
+        .task(id: rowHeight) {
+            try? await Task.sleep(for: ScheduleWideStackRenewal.restingTime)
+            // Someone scrolling by now keeps the stack under the finger.
+            guard Task.isCancelled == false, landing.isScrolledByHand == false, renewal.finishRun()
+            else { return }
+            keepTopWeek()
         }
         .onChange(of: model.browsableMonths, initial: true) { _, months in
             weeks = ScheduleWideWeekRows(months: months, runsAcrossMonths: scrolling.runsWeeksAcrossMonths)
@@ -116,6 +128,7 @@ struct ScheduleWideMonthScroll: View {
                 }
             }
             .scrollTargetLayout()
+            .id(renewal.stack)
         }
         .scrollPosition($position, anchor: Self.weekAnchor)
         .scrollTargetBehavior(ScheduleWeekSnapping(rowHeight: rowHeight, isEnabled: scrolling.snapsToWeeks))
@@ -173,6 +186,12 @@ struct ScheduleWideMonthScroll: View {
         position = ScrollPosition(id: start, anchor: Self.weekAnchor)
         landing.begin(start, isAnimated: false)
         browsedMonth = model.displayedMonth
+    }
+
+    /// Scrolls back to the week at the top after a change of height.
+    private func keepTopWeek() {
+        guard let week = landing.changeHeight() else { return }
+        position.scrollTo(id: week, anchor: Self.weekAnchor)
     }
 
     /// Names the month filling most of the weeks in view as the model's

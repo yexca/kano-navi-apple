@@ -140,7 +140,11 @@ regular-width iPad:
   itself to weeks months away, at once or during the next scroll to a week.
   `ScheduleWideLanding` holds the week that belongs at the top: until it is
   there, the weeks in view name no month, and the grid scrolls to it again, up
-  to eight times. Someone scrolling the grid ends that.
+  to eight times. Someone scrolling the grid ends that. The old heights can
+  also leave the week up to half its height off, so the grid replaces the stack
+  (`ScheduleWideStackRenewal`): at once for a change on its own, such as a
+  zoomed window or a notice, and once more at the end of a run of changes, such
+  as dragging a window's edge, since a new stack takes longer to draw.
 - **Day popover:** Clicking a day's `+n` opens a popover anchored to the day
   (`ScheduleWideDayPopover`), as Calendar's "more" popover: the day's date,
   a "Times in JST" caption when it has timed entries, and every entry of the

@@ -19,6 +19,8 @@ window instead of a phone-width column.
   name, where a narrow iPad no longer folds them into a menu.
 - On a Mac or a wide iPad window, the ‹ **Today** › buttons in Schedule's
   **Month** always reach the right month, and quick presses add up.
+- On a Mac or a wide iPad window, the weeks in Schedule's **Month** stay lined
+  up at the top when the window changes height.
 - On iPhone and iPad, icons sit close to their names in link buttons and
   beside "Machine translation".
 - On a Mac, the Data Freshness sheet and the entry a Now row opens show their
