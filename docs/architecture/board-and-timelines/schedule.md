@@ -115,18 +115,19 @@ regular-width iPad:
   scrolling stops wherever it is let go. The month with the most days among the
   weeks at least half in view names the header and is the model's month
   (`ScheduleModel.browse(to:)`), so the months around it load as it changes;
-  scrolling keeps the selection. The 1st of a month is named with its month
-  (`Dec 1`, localized; the number alone where it does not fit), and today sits
-  in a Berry capsule, the only day marked. Each day lists its entries from its month's
-  `ScheduleMonthDays`: a timed entry as a tag-color dot, title, and JST start;
-  an untimed one as its title on its tag's tint (`ScheduleWideEntryLine`). A
-  sale's opening and closing calendar entries are two such lines, each on its
-  own day with its sale mark (**Opens**, **Closes**) before the title; the
-  days between show nothing of the sale. Where a cell leaves the title too
-  little room beside the mark, the line drops the mark. A cell narrower than
-  the time column drops the times, and entries past the lines that fit
-  (measured from a sample line at the current text size) fold into `+n`,
-  which never truncates.
+  scrolling keeps the selection. The week at the top stays there when the weeks
+  change height, as with a resized window or a notice above the grid. The 1st
+  of a month is named with its month (`Dec 1`, localized; the number alone
+  where it does not fit), and today sits in a Berry capsule, the only day
+  marked. Each day lists its entries from its month's `ScheduleMonthDays`: a
+  timed entry as a tag-color dot, title, and JST start; an untimed one as its
+  title on its tag's tint (`ScheduleWideEntryLine`). A sale's opening and
+  closing calendar entries are two such lines, each on its own day with its
+  sale mark (**Opens**, **Closes**) before the title; the days between show
+  nothing of the sale. Where a cell leaves the title too little room beside the
+  mark, the line drops the mark. A cell narrower than the time column drops the
+  times, and entries past the lines that fit (measured from a sample line at
+  the current text size) fold into `+n`, which never truncates.
 - **Month drawing:** The weeks of the months the grid can show are built once,
   with the row holding each day (`ScheduleWideWeekRows`), when those months
   change. Each week reads the month in view itself
@@ -134,6 +135,12 @@ regular-width iPad:
   days, so a change of month redraws the weeks on screen but neither the grid,
   the screen around it, nor any day; weeks and days compare as values, so
   scrolling or loading a month redraws only the weeks whose days change.
+- **Keeping the week:** The grid's lazy stack sizes weeks it has not drawn at
+  heights it drew others at before, so after a change of height it can move by
+  itself to weeks months away, at once or during the next scroll to a week.
+  `ScheduleWideLanding` holds the week that belongs at the top: until it is
+  there, the weeks in view name no month, and the grid scrolls to it again, up
+  to eight times. Someone scrolling the grid ends that.
 - **Day popover:** Clicking a day's `+n` opens a popover anchored to the day
   (`ScheduleWideDayPopover`), as Calendar's "more" popover: the day's date,
   a "Times in JST" caption when it has timed entries, and every entry of the
@@ -161,7 +168,9 @@ regular-width iPad:
   `scheduleWideMode` focused scene values; in the phone layout only the paging
   commands apply. In **Month**, ‹ **Today** › and the commands scroll the week
   of today (selecting it) or of the 1st of the month before or after to the
-  top (`ScheduleWideScrollRequest`); in **List** they page the month.
+  top (`ScheduleWideScrollRequest`), and the header names the month it brings
+  into view at once, so another step goes on from there; in **List** they page
+  the month.
 - **Accessibility:** Each day reads its full date, today, and its entry count,
   with Previous/Next Month actions and, when it has entries, a **Show
   Entries** action that opens its popover; each entry reads its sale mark,

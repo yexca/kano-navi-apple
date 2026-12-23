@@ -55,6 +55,21 @@ struct ScheduleWideScrollTests {
         #expect(rows.rows(withIDs: [day(1, 1, year: 1999)]).isEmpty)
     }
 
+    @Test(arguments: [(0, 0), (4, 4), (8, 6)])
+    func rowsInViewStartAtTheRowScrolledTo(scrolledTo: Int, first: Int) {
+        let rows = ScheduleWideWeekRows(months: [day(11, 1), day(12, 1)], runsAcrossMonths: false)
+
+        #expect(rows.rows.count == 11)
+        #expect(rows.rows(from: rows.rows[scrolledTo].id, count: 5) == Array(rows.rows[first..<first + 5]))
+    }
+
+    @Test func rowsInViewAreAsManyAsThereAre() {
+        let rows = ScheduleWideWeekRows(months: [day(11, 1)], runsAcrossMonths: false)
+
+        #expect(rows.rows(from: rows.rows[2].id, count: 20) == rows.rows)
+        #expect(rows.rows(from: day(1, 1, year: 1999), count: 5).isEmpty)
+    }
+
     // MARK: Month in view
 
     @Test func monthWithTheMostDaysInViewNamesIt() {

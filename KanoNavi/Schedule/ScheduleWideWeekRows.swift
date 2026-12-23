@@ -40,4 +40,11 @@ nonisolated struct ScheduleWideWeekRows: Sendable {
     func rows(withIDs ids: some Sequence<JapanDate>) -> [ScheduleWideWeek] {
         ids.compactMap { rowOfDay[$0].map { rows[$0] } }
     }
+
+    /// The `count` rows in view once the row named `id` is scrolled to the
+    /// top, or as far up as the last rows go.
+    func rows(from id: JapanDate, count: Int) -> [ScheduleWideWeek] {
+        guard let row = rowOfDay[id] else { return [] }
+        return Array(rows[max(0, min(row, rows.count - count))...].prefix(count))
+    }
 }
