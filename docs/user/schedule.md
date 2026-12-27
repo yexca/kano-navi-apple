@@ -19,8 +19,9 @@ month grid:
   colored dot for each entry, taller ones a colored bar, then each entry's
   title, with more titles and taller weeks as you pinch further. The view menu
   jumps to three of these sizes: **Compact** (dots), **Stacked** (bars), and
-  **Details** (titles), and shows which one you are on. With VoiceOver, use
-  the **Zoom In** and **Zoom Out** actions on any day.
+  **Details** (titles), and shows which one you are on. Today's date is in a
+  filled circle. With VoiceOver, use the **Zoom In** and **Zoom Out** actions
+  on any day.
 
 Tapping a day in the month grid switches to **List** for that day. At
 accessibility text sizes the month grid shows dots at every size so it stays

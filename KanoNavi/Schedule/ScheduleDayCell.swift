@@ -3,15 +3,14 @@ import KanoNaviCore
 import SwiftUI
 
 /// One day of a month in List and in the grid, as in Calendar: a hairline
-/// above, its number (gray on weekends, in the tint for today) and its
-/// entries.
+/// above, its number (gray on weekends) and its entries.
 ///
-/// - List: a larger number, a filled circle when selected (the tint for
-///   today, else the primary color), and a capsule split into the tag colors
-///   of its entries.
-/// - Grid: a smaller number filling the row's height, and its entries as
-///   dots, bars or one-line titles (see ``ScheduleGridMarks``), with "+n"
-///   past what fits.
+/// - List: a larger number (in the tint for today), a filled circle when
+///   selected (the tint for today, else the primary color), and a capsule
+///   split into the tag colors of its entries.
+/// - Grid: a smaller number filling the row's height, in a filled circle of
+///   the tint for today, and its entries as dots, bars or one-line titles
+///   (see ``ScheduleGridMarks``), with "+n" past what fits.
 ///
 /// The same cell serves List and every grid level, so switching modes
 /// resizes its number in place while its marks cross-fade. Its height comes
@@ -48,6 +47,8 @@ struct ScheduleDayCell: View, Equatable {
 
     private var isList: Bool { style.isList }
     private var showsSelection: Bool { isList && isSelected }
+    /// The grid has no selected day, so there the circle marks today.
+    private var showsCircle: Bool { isList ? isSelected : isToday }
 
     var body: some View {
         let circle = isList ? listCircleSize : gridCircleSize
@@ -66,7 +67,7 @@ struct ScheduleDayCell: View, Equatable {
                     .background {
                         Circle()
                             .fill(isToday ? AnyShapeStyle(.tint) : AnyShapeStyle(.primary))
-                            .opacity(showsSelection ? 1 : 0)
+                            .opacity(showsCircle ? 1 : 0)
                     }
                 marksView
             }
@@ -94,7 +95,7 @@ struct ScheduleDayCell: View, Equatable {
     }
 
     private var numberStyle: AnyShapeStyle {
-        if showsSelection {
+        if showsCircle {
             isToday ? AnyShapeStyle(.white) : AnyShapeStyle(.background)
         } else if isToday {
             AnyShapeStyle(.tint)

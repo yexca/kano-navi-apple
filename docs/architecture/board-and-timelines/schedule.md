@@ -25,8 +25,10 @@ The phone layout follows iPhone Calendar:
   **List** (default), persisted in `AppSettings.scheduleModeKey`. The first
   three are named levels of one zoomable grid; the level the grid rests on is
   kept in `AppSettings.scheduleGridLevelKey`. Months draw edge-to-edge with
-  only their own days, hairline top rules per week segment, gray weekend
-  numerals, and tinted today numerals.
+  only their own days, hairline top rules per week segment, and gray weekend
+  numerals. Today's numeral is white in a tinted circle in the grid, which
+  has no selected day; in **List**, where the circle marks the selected day,
+  today is tinted until it is selected.
   - **List:** Pins the active month, weekday row, and up to three tag-color
     segments per day capsule (dimmed when all entries are done or cancelled)
     above a pull-to-refresh day list. Vertical dragging translates the active
@@ -43,8 +45,11 @@ The phone layout follows iPhone Calendar:
   - **Grid:** Vertically scrolling months under the pinned month title and
     weekday row, reading the visible month plus two months on each side. The
     month in view is the first whose weeks reach below the top third of the
-    grid (`ScheduleGridGeometry`), so it holds at every row height. Tapping a
-    day opens it in **List**.
+    grid (`ScheduleGridGeometry`), so it holds at every row height. The lazy
+    stack places a month it has not drawn by the heights of the ones it has,
+    and so can move the grid by itself after a scroll; the grid therefore
+    keeps the month it opens on at the top for its first second, or until
+    someone moves it. Tapping a day opens it in **List**.
 - **Grid zoom:** The week row's height is the grid's one variable
   (`ScheduleGridZoom`), resting on six levels (`ScheduleGridLevel`, at the
   default text size and scaled with it): Compact 70 pt, Stacked 96 pt, Details

@@ -19,6 +19,10 @@ window instead of a phone-width column.
   saved to show.
 - On a Mac, the entries under Coming Up and Recently are list rows instead of
   gray buttons with centered titles.
+- On iPhone, today is in a filled circle in **Compact**, **Stacked** and
+  **Details**, as in **List**.
+- On iPhone, switching from **List** to **Compact**, **Stacked** or
+  **Details** no longer leaves the last week of the month before at the top.
 - In **List**, quick swipes on the month each move one month, also before the
   one before has come to rest.
 - On iPad, the wide Schedule has its ‹ **Today** › buttons beside the month

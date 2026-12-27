@@ -19,6 +19,8 @@ final class ScheduleGridGeometry {
     /// Called when the month in view changes.
     var onMonthInView: (JapanDate?) -> Void = { _ in }
     private var monthInView: JapanDate?
+    /// The month whose top is the top of the scroll view, if one is.
+    private(set) var monthAtTop: JapanDate?
     private var isMonthInViewScheduled = false
 
     /// How far down the grid, as a share of its height, the month in view
@@ -30,8 +32,17 @@ final class ScheduleGridGeometry {
         scheduleMonthInView()
     }
 
-    func removeWeeks(of month: JapanDate) {
+    func setMonth(_ month: JapanDate, isAtTop: Bool) {
+        if isAtTop {
+            monthAtTop = month
+        } else if monthAtTop == month {
+            monthAtTop = nil
+        }
+    }
+
+    func removeMonth(_ month: JapanDate) {
         weekBlocks[month] = nil
+        setMonth(month, isAtTop: false)
         scheduleMonthInView()
     }
 
