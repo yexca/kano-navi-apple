@@ -145,6 +145,54 @@
         }
       }
     },
+    "copyLink": {
+      "comment": "Context menu action of a post that copies its link.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Copy Link"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "リンクをコピー"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "复制链接"
+          }
+        }
+      }
+    },
+    "copyText": {
+      "comment": "Context menu action of a post that copies its text.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Copy Text"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "テキストをコピー"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "复制文字"
+          }
+        }
+      }
+    },
     "deleted": {
       "comment": "Quiet mark in a post's header, in place of its X button, when X no longer has the post.",
       "extractionState": "manual",
@@ -837,6 +885,30 @@
           "stringUnit": {
             "state": "translated",
             "value": "尚未保存任何转发。"
+          }
+        }
+      }
+    },
+    "share": {
+      "comment": "Context menu action of a post that shares its link.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Share"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "共有"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "分享"
           }
         }
       }

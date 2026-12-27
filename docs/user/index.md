@@ -48,7 +48,8 @@ own tab and screen, and every window on screen stays up to date.
   address is not added. An address already in the list, with or without
   `:443`, is not added again. Links a server gives open only when they are web
   pages. Each server keeps its own saved copy, and servers you added can be
-  removed.
+  removed. If the server does not answer when you first open the app, **Now**
+  offers **Switch Server** too.
 - **Appearance:** Light and dark appearances follow your system setting.
 - **Japan time:** Event dates and times follow Japan Standard Time (JST).
 - **Offline and cached data:** Each screen opens immediately with the copy last

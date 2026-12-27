@@ -17,7 +17,7 @@ public enum ServerCheck {
 
         do {
             _ = try await client.dashboard(days: 1)
-        } catch APIError.offline {
+        } catch APIError.offline, APIError.unreachable {
             throw .unreachable
         } catch APIError.cancelled {
             throw .cancelled

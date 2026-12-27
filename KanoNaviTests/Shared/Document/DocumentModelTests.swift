@@ -232,6 +232,7 @@ struct DocumentModelTests {
 
     @Test func failureReasonsFollowTheClientErrors() {
         #expect(DocumentFailureReason(APIError.offline) == .offline)
+        #expect(DocumentFailureReason(APIError.unreachable) == .unreachable)
         #expect(DocumentFailureReason(APIError.http(status: 500)) == .serverError(status: 500))
         #expect(DocumentFailureReason(APIError.decoding("bad")) == .unreadable)
         #expect(DocumentFailureReason(APIError.incompatible) == .updateNeeded)

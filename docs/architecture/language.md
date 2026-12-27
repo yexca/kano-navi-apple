@@ -9,6 +9,9 @@ the `kano-navi` web board.
   Chinese (`zh-Hans`) are supported via Xcode String Catalogs (`.xcstrings`)
   with generated Swift symbols (feature tables are namespaced, such as
   `Text(.Schedule.today)`).
+- **Journey**'s counts have plural forms in Japanese and Chinese too, `other`
+  alone: without a plural table of its own, a language can show the English
+  plural in `Text`.
 - The app follows the system's per-app language setting. **Settings → App
   Language** opens the system per-app language screen on iOS/iPadOS and
   Language & Region on macOS.

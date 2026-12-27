@@ -44,7 +44,9 @@ entries highlight in red with their end time and stay listed while live, even
 past midnight in Japan; an entry under way, such as an
 offline event, carries an **In progress** chip and stays listed until it ends,
 unless it is not a stream and began before this week's Monday; cancelled
-entries are struck through. Tapping any entry opens it on the **Schedule** tab.
+entries are struck through. Tapping any entry opens its details over **Now**, in
+a popover beside it on the wide page; **See Full Schedule** goes to the
+**Schedule** tab.
 
 When nothing is scheduled in the next two weeks, the section offers a calendar
 subscription link and shows the two most recently ended entries under
@@ -64,8 +66,8 @@ Click or tap a video to open it, or **See All** for the **Videos** tab.
 ## On Sale
 
 Merchandise orders, pre-orders, ticket sales, and lotteries currently on sale
-or opening soon appear with their opening and closing Japan times and links to
-the shop or announcement.
+or opening soon appear with their opening and closing Japan times. Tapping one
+opens its details, with links to the shop or announcement.
 
 ## Data Freshness
 
@@ -75,6 +77,10 @@ when the last collection failed or a source has not been read for a day.
 Tapping the footer opens a sheet with per-source read times and when your
 device last checked. On the wide page one button at the top right shows the
 time, turns its symbol into an orange warning, and opens the same sheet.
+
+When the app has nothing saved yet and cannot read the board, **Now** says
+whether your device is offline or the server did not answer. If it is the
+server, **Switch Server** lets you choose another one there.
 
 ## Related Docs
 

@@ -26,6 +26,10 @@ struct NowBoardList: View {
     /// The width the board has, which picks its layout.
     @State private var containerWidth: CGFloat = 0
 
+    /// The entry whose details the one-column list opened, held above its
+    /// rows so an update that moves the row leaves the sheet open.
+    @State private var presented: PresentedEvent?
+
     var body: some View {
         Group {
             switch boardLayout {
@@ -40,6 +44,9 @@ struct NowBoardList: View {
             geometry.size.width
         } action: { width in
             containerWidth = width
+        }
+        .sheet(item: $presented) { presented in
+            ScheduleEventDetailView(event: presented.event)
         }
         // Only real changes move rows, and they move quietly: a banner for a
         // failed refresh, or Coming Up entries that differ from the cached
@@ -122,8 +129,11 @@ struct NowBoardList: View {
     private var comingUpSections: some View {
         NowComingUpSections(
             model: comingUp, dashboardEvents: board.events, shownAbove: board.shownAbove,
-            feedURL: feedURL,
-            now: now)
+            feedURL: feedURL, now: now, open: open)
+    }
+
+    private func open(_ event: ScheduleEvent) {
+        presented = PresentedEvent(event: event)
     }
 
     @ViewBuilder
@@ -131,7 +141,9 @@ struct NowBoardList: View {
         if board.sales.isEmpty == false {
             Section {
                 ForEach(board.sales) { sale in
-                    NowSaleRow(sale: sale)
+                    NowSaleRow(sale: sale) {
+                        open(sale.event)
+                    }
                 }
             } header: {
                 Text(.Now.salesHeader)

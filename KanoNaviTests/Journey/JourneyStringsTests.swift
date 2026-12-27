@@ -34,6 +34,22 @@ struct JourneyStringsTests {
         #expect(resolved(.Journey.imageCount(73), "zh-Hans") == "73 张图片")
     }
 
+    /// The counts have a plural table in every language. A language without
+    /// one can show the English plural on screen ("2 milestones" in a
+    /// Chinese interface), though the lookup in `resolved` finds its own.
+    @Test(arguments: ["ja", "zh-Hans"])
+    func countsHaveAPluralTableInEachLanguage(_ language: String) throws {
+        let english = try pluralKeys("en")
+        #expect(english.isEmpty == false)
+        #expect(try pluralKeys(language) == english)
+    }
+
+    private func pluralKeys(_ language: String) throws -> Set<String> {
+        let folder = try #require(Bundle.main.url(forResource: language, withExtension: "lproj"))
+        let table = NSDictionary(contentsOf: folder.appending(path: "Journey.stringsdict")) as? [String: Any]
+        return Set((table ?? [:]).keys)
+    }
+
     /// The keys of the compiled table for one language, plain and plural.
     private func keys(_ language: String) throws -> Set<String> {
         let folder = try #require(Bundle.main.url(forResource: language, withExtension: "lproj"))

@@ -58,23 +58,8 @@ struct NowScreen: View {
                 await comingUp.reload()
             }
         } else if let status = NowStatus(phase: dashboard.phase, isIncompatible: dashboard.isIncompatible) {
-            ContentUnavailableView {
-                Label {
-                    Text(status == .serviceNeedsUpdate ? .Now.statusIncompatibleTitle : .Now.unavailableTitle)
-                } icon: {
-                    Image(systemName: "exclamationmark.triangle")
-                }
-            } description: {
-                Text(NowStatusBanner.message(for: status))
-            } actions: {
-                if status != .serviceNeedsUpdate {
-                    Button(.Now.retry) {
-                        Task { await dashboard.refresh() }
-                    }
-                    .buttonStyle(.borderedProminent)
-                }
-            }
-            .nowGreetingBar()
+            NowUnavailableView(status: status, retry: dashboard.refresh)
+                .nowGreetingBar()
         } else {
             ProgressView {
                 Text(.Now.loading)

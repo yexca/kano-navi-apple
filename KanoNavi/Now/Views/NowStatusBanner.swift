@@ -52,7 +52,7 @@ struct NowStatusBanner: View {
         switch status {
         case .serviceNeedsUpdate: "arrow.down.app"
         case .offline: "wifi.slash"
-        case .serverError, .unreadable: "exclamationmark.triangle"
+        case .unreachable, .serverError, .unreadable: "exclamationmark.triangle"
         }
     }
 
@@ -69,6 +69,7 @@ struct NowStatusBanner: View {
         switch status {
         case .serviceNeedsUpdate: .Now.statusIncompatibleMessage
         case .offline: .Now.statusOffline
+        case .unreachable: .Now.statusUnreachable
         case .serverError(let code): .Now.statusServerError(code)
         case .unreadable: .Now.statusUnreadable
         }

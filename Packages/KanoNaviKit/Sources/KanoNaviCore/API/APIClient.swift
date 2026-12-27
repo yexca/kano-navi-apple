@@ -88,8 +88,8 @@ public struct APIClient: Sendable {
     }
 
     /// Sends one request, conditional on `etag` when there is one, mapping
-    /// cancellation to `APIError.cancelled` and any other failure to
-    /// `APIError.offline`.
+    /// cancellation to `APIError.cancelled`, a device without a connection to
+    /// `APIError.offline` and any other failure to `APIError.unreachable`.
     private func exchange(_ urlRequest: URLRequest, etag: String?) async throws -> TransportResponse {
         var request = urlRequest
         if let etag {
@@ -104,8 +104,10 @@ public struct APIClient: Sendable {
             throw APIError.cancelled
         } catch let error as URLError where error.code == .cancelled {
             throw APIError.cancelled
-        } catch {
+        } catch let error as URLError where error.isDeviceOffline {
             throw APIError.offline
+        } catch {
+            throw APIError.unreachable
         }
     }
 

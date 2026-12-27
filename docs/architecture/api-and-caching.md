@@ -80,8 +80,9 @@ ETags alone.
   cached body. When that body no longer decodes, as after an update changes a
   model, the client removes it and asks once more without `If-None-Match`;
   the answer replaces the entry, and a second `304` fails as
-  `http(status: 304)`. Failures map to typed `APIError` values (`offline`,
-  `http(status)`, `decoding`, `incompatible`, `cancelled`).
+  `http(status: 304)`. Failures map to typed `APIError` values: `offline`
+  (the device has no connection), `unreachable` (it has one, but no response
+  arrived), `http(status)`, `decoding`, `incompatible`, and `cancelled`.
 - API requests and the revision stream follow a redirect only to an HTTPS
   address on the same host and port as the request (`RedirectPolicy.sameServer`,
   applied by `RedirectGuard` in `URLSessionTransport` and
@@ -203,8 +204,8 @@ Every screen preserves what it displays and states where the data came from:
 - **Single documents:** `DocumentStatusNotice` shows "Couldn't update this
   page. Showing the copy from \<JST date and time\>" for cached copies, or notes
   that the data already on screen remains visible, with **Try Again**;
-  `DocumentUnavailableView` explains offline, HTTP status, decoding, or
-  update-needed failures when nothing is cached.
+  `DocumentUnavailableView` explains offline, unreachable, HTTP status,
+  decoding, or update-needed failures when nothing is cached.
 - **Widgets:** Show cached data with a cloud mark and "As of \<JST time\>"
   (mark alone in small and rectangular layouts), or "Schedule unavailable" when
   no cached range covers today.

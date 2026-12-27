@@ -8,16 +8,19 @@ struct NowSale: Equatable, Identifiable {
         var time: Date?
     }
 
-    var id: String
+    /// The event on sale, for its details.
+    var event: ScheduleEvent
     var title: NowContentText
     var state: EventState
     var opens: Moment?
     var closes: Moment?
 
+    var id: String { event.id }
+
     /// The sale's opening and closing from its calendar entries, else from
     /// its stored sale window.
     init(event: ScheduleEvent) {
-        id = event.id
+        self.event = event
         title = NowContentText(
             event.title, sourceLanguage: event.sourceLanguage, translations: event.translations)
         state = event.view.state

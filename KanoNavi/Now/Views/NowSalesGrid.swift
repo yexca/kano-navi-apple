@@ -11,8 +11,7 @@ struct NowSalesGrid: View {
             NowSectionHeader(title: .Now.salesHeader)
             WorksTileGrid(minimumTileWidth: tileWidth, spreadsEvenly: true) {
                 ForEach(sales) { sale in
-                    NowSaleRow(sale: sale)
-                        .nowDashboardCard(fillsHeight: true)
+                    NowSaleCard(sale: sale)
                 }
             }
         }

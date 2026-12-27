@@ -91,8 +91,12 @@ In one column the board's sections are (below any failure banner):
   hours, otherwise Japan days), title in the content language, and one metadata
   line (platform, type, tag, in progress, pending or suspected cancellation,
   members, sale marks). Live rows turn red with `● Live` and end time; done rows dim; cancelled rows strike through and show
-  their state. Tapping opens the entry in **Schedule**.
-- **On Sale:** Projection sales with opening and closing JST times.
+  their state. Tapping opens the entry's details
+  (`ScheduleEventDetailView`) in a sheet over Now, from the copy Now holds;
+  only **See Full Schedule** and the profile card's upcoming count lead to
+  **Schedule**.
+- **On Sale:** Projection sales with opening and closing JST times. Tapping
+  one opens its details as a Coming Up entry's.
 - **Freshness footer:** One line showing the status summary (warnings,
   running, failed, or not read for a day; the freshness header when healthy),
   turning orange with a warning symbol when the last run failed or any source
@@ -133,8 +137,11 @@ From the top:
   coming up is already in the hero or On Sale, the column is left out and the
   hero takes the row (`NowComingUp.needsColumn`). It stays when nothing is
   scheduled, since the page says so nowhere else, before the first read, and
-  while it has a failed or saved read to report.
-- **On Sale:** The sales as cards side by side.
+  while it has a failed or saved read to report. Clicking an entry opens its
+  details in a popover anchored to it (`nowEntryPopover`), as the wide
+  Schedule does.
+- **On Sale:** The sales as cards side by side, each opening its details in
+  such a popover.
 - **Latest Videos:** One row of the newest videos, as many as fit at 200 pt or
   more, at most eight, headed by the API's seven-day count, with **See All**
   opening **Videos**. They are the `projection.shelf` lead, `works`, `archives`
@@ -145,6 +152,18 @@ The bar's trailing end holds the data's status as one button in place of the
 navigation subtitle and the freshness footer: the "Updated" line, or the status
 summary while the run's time is unknown, after an info symbol, or an orange
 warning symbol when the footer would warn. It opens the same detail sheet.
+
+### First Read
+
+Until a dashboard is read or loaded from the cache, Now shows a progress
+indicator. When that first read fails, `NowUnavailableView` gives the reason in
+one line with **Try Again**. When the server is the reason (it did not answer,
+answered with an error, or sent something unreadable), **Switch Server** lists
+the [servers](../servers.md#switching) in a menu, and choosing one starts Now
+over on it. A device without a connection gets no such menu, since another
+server would not answer either.
+
+### Refreshing
 
 Pull to refresh reloads the dashboard and Coming Up's range; Coming Up also
 reloads whenever a new dashboard snapshot arrives.

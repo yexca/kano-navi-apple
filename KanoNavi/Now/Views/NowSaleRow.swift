@@ -2,19 +2,15 @@ import KanoNaviComponents
 import KanoNaviCore
 import SwiftUI
 
-/// One item of the on-sale strip. Tapping it opens the entry in the Schedule
-/// tab.
+/// One item of the on-sale strip. Tapping it opens the entry's details.
 struct NowSaleRow: View {
     let sale: NowSale
+    let open: () -> Void
 
-    @Environment(AppRouter.self) private var router
     @Environment(\.locale) private var locale
 
     var body: some View {
-        Button {
-            router.selectedTab = .schedule
-            router.scheduleFocus = .event(id: sale.id)
-        } label: {
+        Button(action: open) {
             VStack(alignment: .leading, spacing: 6) {
                 NowTitle(text: sale.title)
                     .font(.headline)

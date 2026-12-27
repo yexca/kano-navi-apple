@@ -21,7 +21,8 @@ after it when the same account reposted on the same Japan day.
   `accountAvatars` then dashboard entries, falling back to profile avatar for
   own posts or handle initial / person symbol for promoted posts), `@handle` or
   `Bilibili` (never mid), JST time, top-right X logo or Bilibili logo/name
-  link, content-language text with **Show Original**, up to four ready images
+  link, content-language text with **Show Original** and its web addresses as
+  links (`WebAddressLinks`), up to four ready images
   with `+N`, and nested quoted posts (including deleted/withheld placeholders
   with links). A post with `repostedBy` opens with a muted repost line,
   "Reposted by @account", naming those accounts as one locale list, as the
@@ -31,6 +32,13 @@ after it when the same account reposted on the same Japan day.
   place of its X button and links nowhere on X; its quote keeps its own
   link. A quote with `deletedOnX: true` carries the same chip after its
   time and offers no **Open Quoted Post** button.
+- **Links and menu:** `WebAddressLinks` links only addresses written out with
+  `http://` or `https://`, ending each at the first character an address
+  cannot hold, and each passes `OutsideURL`; @handles and hashtags stay text.
+  A post, its quote, the status a reply answers, and a reposted status each
+  have a context menu (`PostMenu`): **Open Post**, **Copy Text** (the wording
+  on screen), **Copy Link**, and **Share**. One without a link offers only
+  **Copy Text**.
 - **Replies and threads:** A reply (`kind: "reply"`) opens with its
   `replyTo` status above it, joined to the reply's avatar by a connector: a
   24 pt avatar, name, `@handle`, time, two lines of content-language text

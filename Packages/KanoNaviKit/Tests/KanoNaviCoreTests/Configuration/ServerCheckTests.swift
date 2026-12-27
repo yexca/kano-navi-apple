@@ -26,8 +26,9 @@ struct ServerCheckTests {
         #expect(request.url?.absoluteString == "https://kano.example.com/api/dashboard?days=1")
     }
 
-    @Test func noResponseIsUnreachable() async {
-        let transport = SequenceTransport([.failure(URLError(.cannotFindHost))])
+    @Test(arguments: [URLError.Code.cannotFindHost, .notConnectedToInternet])
+    func noResponseIsUnreachable(code: URLError.Code) async {
+        let transport = SequenceTransport([.failure(URLError(code))])
         await #expect(throws: ServerCheckError.unreachable) {
             try await ServerCheck.verify(baseURL, transport: transport)
         }

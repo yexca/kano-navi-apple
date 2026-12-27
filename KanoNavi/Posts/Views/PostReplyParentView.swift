@@ -4,7 +4,8 @@ import SwiftUI
 /// The status an own reply answers, above the reply: a small portrait, the
 /// author and time, two lines of wording and small thumbnails. A status the
 /// service does not hold is one line naming whom the reply answers. A
-/// connector runs from it down to the reply's avatar.
+/// connector runs from it down to the reply's avatar. Its context menu
+/// opens, copies and shares the status.
 struct PostReplyParentView: View {
     let status: PostStatusCard
     /// The reply's time, which decides whether the status's names its year.
@@ -17,6 +18,7 @@ struct PostReplyParentView: View {
     @ScaledMetric(relativeTo: .subheadline) private var scaledColumn = 40
 
     @Environment(\.openURL) private var openURL
+    @State private var showsOriginal = false
 
     private var column: CGFloat { min(scaledColumn, 64) }
 
@@ -46,7 +48,7 @@ struct PostReplyParentView: View {
                 VStack(alignment: .leading, spacing: 6) {
                     PostStatusHeader(status: status, reference: reference)
                     if let text = status.text {
-                        NowTitle(text: text, switchable: true)
+                        NowTitle(text: text, switchable: true, linksAddresses: true, original: $showsOriginal)
                             .font(.subheadline)
                             .lineLimit(2)
                     }
@@ -54,6 +56,10 @@ struct PostReplyParentView: View {
                 }
                 .padding(.bottom, 10)
                 .accessibilityElement(children: .contain)
+                .postMenu(
+                    PostMenu(
+                        url: status.url, isBilibili: false, text: status.text, showsOriginal: showsOriginal),
+                    verticalMargin: 6)
             }
         }
     }

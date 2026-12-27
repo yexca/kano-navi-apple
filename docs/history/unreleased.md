@@ -11,6 +11,12 @@ window instead of a phone-width column.
   is next beside **Coming Up**, and a row of the latest videos follows. A
   button in the toolbar shows when the data was updated. A narrow window keeps
   one list.
+- Tapping an entry in **Now** opens its details there instead of moving to
+  **Schedule**; on a Mac or a wide iPad window they open in a popover beside
+  the entry.
+- When the server does not answer, the app says so instead of calling the
+  device offline, and **Now** offers **Switch Server** when it has nothing
+  saved to show.
 - On a Mac, the entries under Coming Up and Recently are list rows instead of
   gray buttons with centered titles.
 - In **List**, quick swipes on the month each move one month, also before the
@@ -40,6 +46,9 @@ window instead of a phone-width column.
 - On a Mac or a wide iPad window, Videos fills the window with a grid of
   cards that adds columns as the window widens, under the same month
   headers.
+- Web addresses in posts open when tapped, and touching and holding a post
+  (right-clicking on a Mac) offers to open it, copy its text or link, or share
+  it.
 - Posts and Videos scroll without stutters past pictures already saved on the
   device.
 - On a Mac, a month chosen under the calendar button applies at once, and
@@ -64,6 +73,8 @@ window instead of a phone-width column.
 - On iPhone, the editions of a release fold into one row each, with the
   cover, price and format, and unfold to their details and the tracks only
   they have.
+- Journey's milestone and image counts follow the app's language instead of
+  showing in English in the Japanese and Chinese interface.
 - Store bonuses photographed together show their picture once.
 - A LINE BLOG article shows the original, both languages, or the translation
   alone, and the choice is kept for every article.

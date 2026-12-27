@@ -97,6 +97,30 @@
         }
       }
     },
+    "reasonUnreachable": {
+      "comment": "Reason a page could not be loaded: the server did not answer, though the device is online.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Couldn’t reach the server."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "サーバーに接続できませんでした。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "无法连接服务器。"
+          }
+        }
+      }
+    },
     "reasonUnreadable": {
       "comment": "Reason a page could not be loaded: the response could not be decoded.",
       "extractionState": "manual",

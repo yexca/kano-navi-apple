@@ -2,16 +2,16 @@ import KanoNaviComponents
 import KanoNaviCore
 import SwiftUI
 
-/// One entry of the wide dashboard's Coming Up. Clicking it opens the entry
-/// in the Schedule tab; the pointer highlights it.
+/// One entry of the wide dashboard's Coming Up. Clicking it opens the
+/// entry's details in a popover anchored to it; the pointer highlights it.
 struct NowAgendaButton: View {
     let entry: NowEntry
     let now: Date
     /// Whether the row names its date, where no day header does.
     var includesDay = false
 
-    @Environment(AppRouter.self) private var router
     @AppStorage(AppSettings.contentLanguageKey) private var contentLanguage: ContentLanguage = .system
+    @State private var showsDetail = false
     @State private var isHovered = false
 
     /// The highlight's space around the row, which keeps the row's own edge
@@ -19,7 +19,9 @@ struct NowAgendaButton: View {
     private static let inset: CGFloat = 8
 
     var body: some View {
-        Button(action: open) {
+        Button {
+            showsDetail = true
+        } label: {
             EventAgendaRow(
                 event: entry.event, entry: entry.calendarEntry, contentLanguage: contentLanguage, now: now,
                 includesDay: includesDay
@@ -33,10 +35,6 @@ struct NowAgendaButton: View {
         .buttonStyle(.plain)
         .padding(.horizontal, -Self.inset)
         .onHover { isHovered = $0 }
-    }
-
-    private func open() {
-        router.selectedTab = .schedule
-        router.scheduleFocus = .event(id: entry.eventID)
+        .nowEntryPopover(isPresented: $showsDetail, event: entry.event)
     }
 }

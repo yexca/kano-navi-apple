@@ -17,6 +17,8 @@ struct NowComingUpSections: View {
     let shownAbove: NowComingUp.ShownAbove
     let feedURL: URL?
     let now: Date
+    /// Opens an entry's details.
+    let open: (ScheduleEvent) -> Void
 
     @Environment(AppRouter.self) private var router
     @AppStorage(AppSettings.contentLanguageKey) private var contentLanguage: ContentLanguage = .system
@@ -72,11 +74,10 @@ struct NowComingUpSections: View {
         }
     }
 
-    /// One entry; tapping it opens the entry in the Schedule tab.
+    /// One entry; tapping it opens its details.
     private func ticket(_ entry: NowEntry) -> some View {
         Button {
-            router.selectedTab = .schedule
-            router.scheduleFocus = .event(id: entry.eventID)
+            open(entry.event)
         } label: {
             EventTicketRow(
                 event: entry.event, entry: entry.calendarEntry, contentLanguage: contentLanguage, now: now

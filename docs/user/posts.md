@@ -18,6 +18,9 @@ opens with **Reposted by** and the account of Kano's that reposted it.
 - **Translations:** Post text follows your **Content Language** setting.
   Translated posts display a small origin mark and can be switched between the
   translation and the original text in place.
+- **Links:** Tap a web address in a post to open it.
+- **Copying and sharing:** Touch and hold a post, a quoted post, or a reposted
+  one (right-click on a Mac) to open it, copy its text or link, or share it.
 - **Media and quotes:** Up to four thumbnails show per post, with **+N** for
   more. Tapping a photo, or **+N**, opens the full-screen image viewer over the
   post's pictures, with an **Open Post** link under each. Videos and GIFs from

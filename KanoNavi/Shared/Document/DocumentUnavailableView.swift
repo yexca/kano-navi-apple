@@ -42,7 +42,7 @@ struct DocumentUnavailableView<Extra: View>: View {
         switch reason {
         case .offline: "wifi.slash"
         case .updateNeeded: "arrow.down.app"
-        case .serverError, .unreadable: "exclamationmark.triangle"
+        case .unreachable, .serverError, .unreadable: "exclamationmark.triangle"
         }
     }
 

@@ -54,6 +54,10 @@ address the service answers on.
 
 ## Switching
 
+**Settings → Server** selects a server. When Now's first read fails because of
+the server, its [failure screen](board-and-timelines/now.md#first-read) offers
+the same list in a menu (`NowServerMenu`).
+
 `AppSession` owns the server list and builds `AppServices` (the `APIClient`
 and `CalendarReader`) and a `DashboardStore` with its revision stream for the
 selected server. `SessionEnvironment` puts them in each scene's environment.

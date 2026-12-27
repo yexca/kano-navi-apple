@@ -1684,6 +1684,30 @@
         }
       }
     },
+    "statusUnreachable": {
+      "comment": "Shown when a refresh failed because the server did not answer, though the device is online.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Couldn’t reach the server."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "サーバーに接続できませんでした。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "无法连接服务器。"
+          }
+        }
+      }
+    },
     "statusUnreadable": {
       "comment": "Shown when the service's response could not be read.",
       "extractionState": "manual",
@@ -1728,6 +1752,30 @@
           "stringUnit": {
             "state": "translated",
             "value": "订阅到日历"
+          }
+        }
+      }
+    },
+    "switchServer": {
+      "comment": "Menu under a failed first read that lists the servers to read instead.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Switch Server"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "サーバーを切り替える"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "切换服务器"
           }
         }
       }

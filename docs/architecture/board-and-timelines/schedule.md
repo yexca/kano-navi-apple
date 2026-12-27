@@ -185,8 +185,8 @@ regular-width iPad:
 
 ### Entry Links
 
-A link to an entry (a notification, a widget, or a row on **Now**) opens the
-entry as the service has it. `ScheduleModel.focusEvent(id:known:)` reads
+A link to an entry (a notification or a widget) opens the entry as the service
+has it. `ScheduleModel.focusEvent(id:known:)` reads
 months after the link arrives, without waiting for reads already running, and
 `ScheduleEventSearch` looks in turn at:
 
@@ -199,8 +199,8 @@ months after the link arrives, without waiting for reads already running, and
    open is found here by its close.
 
 The service has no read of a single entry, so the search reads whole months.
-Links come from notifications, widgets and **Now**, which name entries of the
-coming days, so the walk of step 3 stays short: a link to an entry the service
+Links come from notifications and widgets, which name entries of the coming
+days, so the walk of step 3 stays short: a link to an entry the service
 no longer has costs at most the months of steps 1 and 2 and four more.
 
 The sheet opens on the event's first calendar day, a sale's opening. An entry
