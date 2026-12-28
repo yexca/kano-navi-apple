@@ -10,6 +10,7 @@ import importlib.util
 import io
 import json
 import re
+import subprocess
 import tempfile
 import unittest
 from pathlib import Path
@@ -364,6 +365,35 @@ class CIPlanTests(unittest.TestCase):
         self.assertTrue(ci_plan.needs_apple_jobs("push", ["docs/index.md"]))
         self.assertTrue(ci_plan.needs_apple_jobs("workflow_dispatch", ["docs/index.md"]))
         self.assertTrue(ci_plan.needs_apple_jobs("pull_request", []))
+
+    def test_a_file_moved_into_the_docs_counts_under_its_old_path_too(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+
+            def git(*arguments: str) -> str:
+                identity = ["-c", "user.name=Test", "-c", "user.email=test@example.com"]
+                result = subprocess.run(
+                    ["git", "-C", tmp, *identity, "-c", "commit.gpgsign=false", *arguments],
+                    check=True,
+                    capture_output=True,
+                    text=True,
+                )
+                return result.stdout.strip()
+
+            (root / "KanoNavi").mkdir()
+            (root / "docs").mkdir()
+            (root / "KanoNavi" / "Notes.md").write_text("A note.\n" * 20, encoding="utf-8")
+            git("init", "--quiet")
+            git("add", ".")
+            git("commit", "--quiet", "--message", "base")
+            base = git("rev-parse", "HEAD")
+            git("mv", "KanoNavi/Notes.md", "docs/Notes.md")
+            git("commit", "--quiet", "--message", "move")
+
+            paths = ci_plan.changed_paths(base, repo=tmp)
+
+        self.assertEqual(sorted(paths), ["KanoNavi/Notes.md", "docs/Notes.md"])
+        self.assertTrue(ci_plan.needs_apple_jobs("pull_request", paths))
 
 
 if __name__ == "__main__":

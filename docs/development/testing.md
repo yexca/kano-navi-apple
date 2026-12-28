@@ -94,7 +94,8 @@ Apple ones on GitHub's `xcode-27` runner:
 - **Plan** (Ubuntu) runs `Tools/ci-plan.py`, which skips the iOS and macOS
   jobs for a pull request that changes only documentation: files under
   `docs/`, and Markdown files outside the folders the apps, their tests, and
-  the package build from, `AGENTS.md` guides included.
+  the package build from, `AGENTS.md` guides included. A moved file counts
+  under its old path too.
 - **Checks and package tests** runs `make ci-fast` and `make test-package`.
 - **iOS build and tests** picks an available iPhone simulator of the newest
   iOS runtime, starts booting it, and runs `make ci-ios` with it as
@@ -112,9 +113,10 @@ It runs in one of two tiers:
   cancels its running validation.
 - The **full tier** runs on every push to `main`, and on any branch or tag
   started from the Actions page. It runs every job, the macOS tests included.
-  Every full-tier run finishes, so each commit on `main` keeps a concluded
-  result, which a [release](commit-and-release.md#publishing-a-release) of
-  that commit requires.
+  Each full-tier run has a concurrency group of its own, so a newer push never
+  cancels one and each commit on `main` keeps a concluded result, which a
+  [release](commit-and-release.md#publishing-a-release) of that commit
+  requires.
 
 The UI tests run in neither tier; run `make test-ios` and `make test-ipad`
 locally for changes they cover.

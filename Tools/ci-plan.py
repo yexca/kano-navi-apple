@@ -46,9 +46,14 @@ def needs_apple_jobs(event: str, changed_paths: list[str]) -> bool:
     return not all(is_documentation(path) for path in changed_paths)
 
 
-def changed_paths(base: str) -> list[str]:
+def changed_paths(base: str, repo: str = ".") -> list[str]:
+    """Every path that differs from `base`; a moved file counts under both its
+    old and its new path, so moving a source into docs/ is not docs-only."""
     diff = subprocess.run(
-        ["git", "diff", "--name-only", base, "HEAD"], check=True, capture_output=True, text=True
+        ["git", "-C", repo, "diff", "--no-renames", "--name-only", base, "HEAD"],
+        check=True,
+        capture_output=True,
+        text=True,
     )
     return [line for line in diff.stdout.splitlines() if line]
 
