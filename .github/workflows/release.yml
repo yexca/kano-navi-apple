@@ -123,13 +123,13 @@ jobs:
           set -euo pipefail
           notes="docs/history/$TAG.md"
           if gh release view "$TAG" >/dev/null 2>&1; then
-            gh release edit "$TAG" --title "Kano Navi $TAG" --notes-file "$notes"
+            gh release edit "$TAG" --title "$TAG" --notes-file "$notes"
             gh release upload "$TAG" "$ASSETS"/* --clobber
           else
             gh release create "$TAG" "$ASSETS"/* \
               --draft \
               --verify-tag \
-              --title "Kano Navi $TAG" \
+              --title "$TAG" \
               --notes-file "$notes"
           fi
           gh release edit "$TAG" --draft=false

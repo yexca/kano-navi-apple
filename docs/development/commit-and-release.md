@@ -140,9 +140,9 @@ validation. Its jobs run in order:
 2. **Build release assets** (GitHub's `xcode-27` runner, Xcode 27.0) runs
    `Tools/package-release.sh` and keeps the assets as a workflow artifact. Its
    token can only read the repository.
-3. **Publish release** (Ubuntu) attaches the assets to a draft release with
-   the note as its text, then publishes it, so a visitor never sees the
-   release with a download missing.
+3. **Publish release** (Ubuntu) attaches the assets to a draft release titled
+   with the tag alone, such as `v0.1.0`, with the note as its text, then
+   publishes it, so a visitor never sees the release with a download missing.
 
 When the tag was pushed before the CI run of its commit passed, rerun the
 release's failed jobs once it passes; when the commit has no full-tier run,
