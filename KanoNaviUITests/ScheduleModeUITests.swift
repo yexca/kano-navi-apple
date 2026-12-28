@@ -31,7 +31,7 @@ final class ScheduleModeUITests: XCTestCase {
         XCTAssertTrue(app.buttons["Today"].waitForExistence(timeout: 5))
 
         for mode in ["Details", "Stacked", "Compact", "Details", "List"] {
-            switchMode(to: mode, in: app)
+            app.switchScheduleMode(to: mode)
             XCTAssertTrue(app.buttons["Today"].exists)
         }
     }
@@ -51,19 +51,8 @@ final class ScheduleModeUITests: XCTestCase {
         XCTAssertTrue(app.buttons["Today"].waitForExistence(timeout: 5))
 
         for mode in ["Details", "Stacked", "Compact", "List"] {
-            switchMode(to: mode, in: app)
+            app.switchScheduleMode(to: mode)
             XCTAssertTrue(app.buttons["Today"].exists)
         }
-    }
-
-    @MainActor
-    private func switchMode(to mode: String, in app: XCUIApplication) {
-        let menu = app.buttons["View"].firstMatch
-        XCTAssertTrue(menu.waitForExistence(timeout: 5))
-        menu.tap()
-
-        let item = app.buttons[mode].firstMatch
-        XCTAssertTrue(item.waitForExistence(timeout: 5))
-        item.tap()
     }
 }

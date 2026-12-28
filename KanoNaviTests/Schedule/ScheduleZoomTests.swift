@@ -124,6 +124,50 @@ struct ScheduleZoomTests {
         #expect(geometry.month(at: 680 * ScheduleGridGeometry.monthLine) == december)
     }
 
+    /// The lazy stack moved the grid from November to December by itself, and
+    /// November did not report that it had left, as logged on an iPhone.
+    @Test func monthThatLeftWithoutAReportIsNotInView() {
+        let geometry = ScheduleGridGeometry()
+        geometry.viewportHeight = 560
+        let november = JapanDate(year: 2026, month: 11, day: 1)
+        let december = JapanDate(year: 2026, month: 12, day: 1)
+        geometry.setMonth(november, isAtTop: true)
+        geometry.setWeeks(of: november, frame: CGRect(x: 0, y: 338, width: 400, height: 420))
+        #expect(geometry.month(at: 168) == november)
+        #expect(geometry.monthAtTop == november)
+
+        geometry.setWeeks(of: december, frame: CGRect(x: 0, y: 38, width: 400, height: 350))
+
+        #expect(geometry.month(at: 168) == december)
+        #expect(geometry.monthAtTop == nil)
+        #expect(geometry.visibleWeeks().allSatisfy { $0.top < 388 })
+        // Scrolled back to where November was last, it is in view again.
+        geometry.setWeeks(of: december, frame: CGRect(x: 0, y: 808, width: 400, height: 350))
+        #expect(geometry.month(at: 168) == november)
+    }
+
+    /// SwiftUI reports only changes, so a month that left the screen and came
+    /// back to where it was says no more than that it is there.
+    @Test func monthThatComesBackToItsPlaceIsInViewAgain() {
+        let geometry = ScheduleGridGeometry()
+        geometry.viewportHeight = 560
+        let september = JapanDate(year: 2026, month: 9, day: 1)
+        let december = JapanDate(year: 2026, month: 12, day: 1)
+        geometry.setMonth(december, isAtTop: true)
+        geometry.setWeeks(of: december, frame: CGRect(x: 0, y: 38, width: 400, height: 350))
+        geometry.hideMonth(december)
+        #expect(geometry.month(at: 168) == nil)
+        #expect(geometry.monthAtTop == nil)
+        geometry.setWeeks(of: september, frame: CGRect(x: 0, y: 60, width: 400, height: 350))
+        #expect(geometry.month(at: 168) == september)
+
+        geometry.showMonth(december)
+        geometry.hideMonth(september)
+
+        #expect(geometry.month(at: 168) == december)
+        #expect(geometry.monthAtTop == december)
+    }
+
     @Test func visibleWeeksAreMeasuredFromTheMonthsWeeks() {
         let geometry = ScheduleGridGeometry()
         geometry.viewportHeight = 680

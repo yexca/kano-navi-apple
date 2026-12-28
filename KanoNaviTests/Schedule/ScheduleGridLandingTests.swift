@@ -1,56 +1,66 @@
-#if os(iOS)
-    import KanoNaviCore
-    import SwiftUI
-    import Testing
+import KanoNaviCore
+import Testing
 
-    @testable import KanoNavi
+@testable import KanoNavi
 
-    /// Where the phone layout's grid, which a Mac never shows, leaves the month
-    /// it opens on.
-    @MainActor
-    struct ScheduleGridLandingTests {
-        private let december = JapanDate(year: 2026, month: 12, day: 1)
+/// How long the phone layout's grid keeps the month it opens on or scrolls to
+/// at the top.
+struct ScheduleGridLandingTests {
+    private let november = JapanDate(year: 2026, month: 11, day: 1)
+    private let december = JapanDate(year: 2026, month: 12, day: 1)
 
-        /// December 2026 follows a month of six weeks. The lazy stack takes that
-        /// month for one of five until it draws it, which left December a week
-        /// lower, under November's last week, at some heights of each level.
-        @Test(arguments: [ScheduleGridLevel.compact, .stacked, .details])
-        func monthAfterOneOfSixWeeksOpensAtTheTop(level: ScheduleGridLevel) async throws {
-            let grids = try stride(from: 520, through: 720, by: 40).map { try grid(at: level, height: $0) }
-            defer {
-                for grid in grids {
-                    grid.hosted.close()
-                }
-            }
-
-            // The stack may still move the grid by itself for a while.
-            try await Task.sleep(for: ScheduleGridContent.landingTime + .milliseconds(300))
-
-            for grid in grids {
-                #expect(grid.geometry.monthAtTop == december, "\(grid.height) points tall")
-                #expect(grid.model.displayedMonth == december)
-            }
+    /// The lazy stack moves the grid once more after a scroll, however late:
+    /// the month has to stay at the top again for as long as before.
+    @Test func gridScrollsAgainUntilTheMonthStaysAtTheTop() {
+        var landing = ScheduleGridLanding(month: december)
+        #expect(landing.look(monthAtTop: nil) == .scroll)
+        for _ in 1..<ScheduleGridLanding.settledLooks {
+            #expect(landing.look(monthAtTop: december) == .wait)
         }
 
-        private struct Grid {
-            let height: CGFloat
-            let model: ScheduleModel
-            let geometry: ScheduleGridGeometry
-            let hosted: HostedView
+        #expect(landing.look(monthAtTop: november) == .scroll)
+        for _ in 1..<ScheduleGridLanding.settledLooks {
+            #expect(landing.look(monthAtTop: december) == .wait)
         }
-
-        /// The grid on screen in a window `height` points tall, on 28 December.
-        private func grid(at level: ScheduleGridLevel, height: CGFloat) throws -> Grid {
-            let model = ScheduleModel(
-                loader: { ScheduleFixtures.month(containing: $0, events: []) },
-                today: { JapanDate(year: 2026, month: 12, day: 28) })
-            let geometry = ScheduleGridGeometry()
-            let hosted = try HostedView(
-                ScheduleGridContent(
-                    model: model, zoom: ScheduleGridZoom(level: level), contentLanguage: .en, todayTaps: 0,
-                    geometry: geometry, openDay: { _ in }),
-                size: CGSize(width: 393, height: height))
-            return Grid(height: height, model: model, geometry: geometry, hosted: hosted)
-        }
+        #expect(landing.look(monthAtTop: december) == .end)
     }
-#endif
+
+    /// Scrolling again while Today's scroll is on its way would make it jump.
+    @Test func animatedScrollToTheMonthIsLeftToEnd() {
+        var landing = ScheduleGridLanding(month: december, followsScroll: true)
+        #expect(landing.look(monthAtTop: november) == .wait)
+        for _ in 1..<ScheduleGridLanding.looksForScrollToEnd {
+            #expect(landing.look(monthAtTop: nil, isScrolling: true) == .wait)
+        }
+
+        #expect(landing.look(monthAtTop: november) == .scroll)
+        #expect(landing.look(monthAtTop: december) == .wait)
+    }
+
+    /// SwiftUI can report a scroll that never moves the grid nor ends.
+    @Test func landingGoesOnWhenTheAnimatedScrollNeverEnds() {
+        var landing = ScheduleGridLanding(month: december, followsScroll: true)
+        for _ in 0..<ScheduleGridLanding.looksForScrollToEnd {
+            #expect(landing.look(monthAtTop: november, isScrolling: true) == .wait)
+        }
+        #expect(landing.look(monthAtTop: november, isScrolling: true) == .scroll)
+    }
+
+    /// SwiftUI reports no scroll where the grid cannot move.
+    @Test func landingGoesOnWhenTheAnimatedScrollNeverBegins() {
+        var landing = ScheduleGridLanding(month: december, followsScroll: true)
+        for _ in 0..<ScheduleGridLanding.looksForScrollToBegin {
+            #expect(landing.look(monthAtTop: nil) == .wait)
+        }
+        #expect(landing.look(monthAtTop: nil) == .scroll)
+    }
+
+    /// The last months are too short to reach the top.
+    @Test func landingEndsOnAMonthThatCannotReachTheTop() {
+        var landing = ScheduleGridLanding(month: december)
+        for _ in 1..<ScheduleGridLanding.maximumLooks {
+            #expect(landing.look(monthAtTop: nil) == .scroll)
+        }
+        #expect(landing.look(monthAtTop: nil) == .end)
+    }
+}

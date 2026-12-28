@@ -32,19 +32,25 @@ struct ScheduleGridContent: View {
 
     /// The month the scroll view opens on, set as it appears rather than in
     /// the initializer, which runs on every update of the screen above, so
-    /// that screen never depends on the month.
+    /// that screen never depends on the month. Someone scrolling the grid
+    /// leaves the month they reached in it. The scroll view goes back to it
+    /// when its content changes height, so the grid lets go of it before it
+    /// moves in any other way (see ``letGo()``).
     @State private var position = ScrollPosition(idType: JapanDate.self)
     /// The month scrolling last brought to the top, so that showing it does
     /// not scroll again.
     @State private var scrolledMonth: JapanDate?
-    /// Whether the scroll view has landed on the month it opened on. Until
-    /// then, the months it passes do not count as the month in view.
-    @State private var hasLanded = false
-    /// The month a landing keeps at the top, until the grid has settled or
-    /// something else moves it.
+    /// The month the grid opens on or scrolls to, kept at the top until the
+    /// grid has settled or something else moves it.
     @State private var landingMonth: JapanDate?
+    /// Counts the scrolls to a month; each one lands on it.
+    @State private var landings = 0
     /// The week a resize keeps in place, while the rows resize.
     @State private var anchor: ScheduleZoomAnchor?
+    /// Counts the resizes, so that only the last one's end is taken in.
+    @State private var settles = 0
+    /// Whether the rows are settling on a level.
+    @State private var isSettling = false
     /// The rows' height on screen over the zoom's, measured when a resize
     /// begins, since text sizes scale the rows.
     @State private var rowScale: CGFloat = 1
@@ -86,12 +92,14 @@ struct ScheduleGridContent: View {
                 }
                 // Above the days' buttons, so a pinch never opens a day.
                 .highPriorityGesture(pinch(with: proxy))
-                .task {
+                .task(id: landings) {
                     await land(on: model.displayedMonth, with: proxy)
                 }
                 .onScrollPhaseChange { _, phase in
-                    if phase == .tracking || phase == .interacting {
+                    geometry.isScrolling = phase == .animating
+                    if phase == .tracking || phase == .interacting, landingMonth != nil {
                         endLanding()
+                        name(monthInView)
                     }
                 }
                 .onAppear {
@@ -120,7 +128,7 @@ struct ScheduleGridContent: View {
                     onZoomed(request.level)
                 }
                 .onChange(of: alignRequests) {
-                    endLanding()
+                    letGo()
                     scrolledMonth = model.displayedMonth
                     withAnimation(ScheduleModeSwitch.alignAnimation, completionCriteria: .logicallyComplete) {
                         proxy.scrollTo(model.displayedMonth, anchor: .top)
@@ -129,17 +137,11 @@ struct ScheduleGridContent: View {
                     }
                 }
                 .onChange(of: todayTaps) {
-                    endLanding()
-                    withAnimation {
-                        proxy.scrollTo(model.today.firstOfMonth, anchor: .top)
-                    }
+                    scroll(to: model.today.firstOfMonth, with: proxy)
                 }
                 .modifier(
                     ScheduleGridMonthFollower(model: model, scrolledMonth: scrolledMonth) { month in
-                        endLanding()
-                        withAnimation {
-                            proxy.scrollTo(month, anchor: .top)
-                        }
+                        scroll(to: month, with: proxy)
                     })
         }
         // Applied before the pinned row, so the row's content does not pick
@@ -181,8 +183,11 @@ struct ScheduleGridContent: View {
                     } action: { isAtTop in
                         geometry.setMonth(month, isAtTop: isAtTop)
                     }
+                    .onAppear {
+                        geometry.showMonth(month)
+                    }
                     .onDisappear {
-                        geometry.removeMonth(month)
+                        geometry.hideMonth(month)
                     }
                 }
             }
@@ -212,7 +217,9 @@ struct ScheduleGridContent: View {
     }
 
     private func beginPinch(at location: CGFloat) {
-        endLanding()
+        letGo()
+        settles += 1
+        isSettling = false
         measureRowScale()
         anchor = ScheduleZoomAnchor.find(at: location, in: geometry.visibleWeeks())
         zoom.beginPinch()
@@ -248,31 +255,62 @@ struct ScheduleGridContent: View {
 
     /// Settles the rows on `level` with a spring, keeping `anchor`'s week
     /// in place; at once under Reduce Motion.
+    ///
+    /// A grid on its way to a month goes on to it once the rows have settled:
+    /// the menu's choice arrives only when the menu has closed, which can be
+    /// after a tap on Today that followed it. It never does both at once, for
+    /// SwiftUI then draws new months off the main thread and crashes.
     private func settle(
         on level: ScheduleGridLevel, around anchor: ScheduleZoomAnchor?, with proxy: ScrollViewProxy
     ) {
-        endLanding()
+        let month = landingMonth
+        letGo()
+        if let month { head(for: month) }
         self.anchor = anchor
+        isSettling = true
+        settles += 1
+        let settle = settles
         let animation: Animation? = reducesMotion ? nil : Self.settleAnimation
         withAnimation(animation, completionCriteria: .logicallyComplete) {
             zoom.rest(on: level)
             keepAnchor(with: proxy)
         } completion: {
-            // Months coming into view above the week as the rows shrink are
-            // measured only once they appear, which can move it; it goes
-            // back to its place before the anchor is let go.
-            var exact = Transaction()
-            exact.disablesAnimations = true
-            withTransaction(exact) {
-                keepAnchor(with: proxy)
-            }
-            self.anchor = nil
-            name(monthInView)
+            endSettle(settle, with: proxy)
         }
+        // SwiftUI can stop the animation halfway without ever ending it.
+        Task {
+            try? await Task.sleep(for: Self.longestSettle)
+            endSettle(settle, with: proxy)
+        }
+    }
+
+    /// Ends the resize counted as `settle`, unless it has ended or another
+    /// has begun.
+    private func endSettle(_ settle: Int, with proxy: ScrollViewProxy) {
+        guard isSettling, settle == settles else { return }
+        isSettling = false
+        if let month = landingMonth {
+            anchor = nil
+            scroll(to: month, with: proxy)
+            return
+        }
+        // Months coming into view above the week as the rows shrink are
+        // measured only once they appear, which can move it; it goes back to
+        // its place before the anchor is let go.
+        var exact = Transaction()
+        exact.disablesAnimations = true
+        withTransaction(exact) {
+            keepAnchor(with: proxy)
+        }
+        anchor = nil
+        name(monthInView)
     }
 
     /// The rows settling on a level.
     static let settleAnimation = Animation.spring(duration: 0.35, bounce: 0.1)
+    /// The time after which the rows count as settled without word from
+    /// SwiftUI, well over the animation's.
+    static let longestSettle = Duration.milliseconds(800)
 
     // MARK: Months
 
@@ -280,7 +318,7 @@ struct ScheduleGridContent: View {
     /// landed: until then, the months the lazy stack passes on the way are
     /// not the month in view.
     private func name(_ month: JapanDate?) {
-        guard hasLanded, let month, month != scrolledMonth else { return }
+        guard geometry.hasLanded, let month, month != scrolledMonth else { return }
         scrolledMonth = month
         model.showMonth(month)
     }
@@ -289,24 +327,47 @@ struct ScheduleGridContent: View {
         Task { await model.load(month) }
     }
 
-    /// Brings a month to the top as the grid appears and keeps it there
-    /// while the grid settles.
-    ///
-    /// The lazy stack places a month it has not drawn by the heights of the
-    /// ones it has, so it can move the grid once more after a scroll: the
-    /// month after one of six weeks, as December 2026 is, ends up a week
-    /// lower, under the last week of the month before.
+    /// Scrolls to the model's month, for Today or when it changes from
+    /// outside the grid, and lands on it; while the rows settle on a level,
+    /// once they have. The months passed on the way are not named.
+    private func scroll(to month: JapanDate, with proxy: ScrollViewProxy) {
+        letGo()
+        head(for: month)
+        guard isSettling == false else { return }
+        withAnimation {
+            proxy.scrollTo(month, anchor: .top)
+        }
+        landings += 1
+    }
+
+    /// Keeps a month at the top while the grid settles, as it appears and
+    /// after a scroll to the month (see ``ScheduleGridLanding``).
     private func land(on month: JapanDate, with proxy: ScrollViewProxy) async {
-        hasLanded = false
-        landingMonth = month
-        let end = ContinuousClock.now + Self.landingTime
-        repeat {
-            if geometry.monthAtTop != month {
-                proxy.scrollTo(month, anchor: .top)
+        head(for: month)
+        var landing = ScheduleGridLanding(month: month, followsScroll: landings > 0)
+        while true {
+            switch landing.look(
+                monthAtTop: geometry.monthAtTop, isScrolling: geometry.isScrolling || isSettling)
+            {
+            case .scroll: proxy.scrollTo(month, anchor: .top)
+            case .wait: break
+            case .end: return endLanding()
             }
-            try? await Task.sleep(for: .milliseconds(16))
+            try? await Task.sleep(for: ScheduleGridLanding.interval)
             guard Task.isCancelled == false, landingMonth == month else { return }
-        } while ContinuousClock.now < end
+        }
+    }
+
+    /// Has the grid on its way to a month from now on.
+    private func head(for month: JapanDate) {
+        landingMonth = month
+        geometry.hasLanded = false
+    }
+
+    /// Lets go of the month the grid keeps in place, before something else
+    /// moves it.
+    private func letGo() {
+        position = ScrollPosition(idType: JapanDate.self)
         endLanding()
     }
 
@@ -315,9 +376,6 @@ struct ScheduleGridContent: View {
         guard let month = landingMonth else { return }
         landingMonth = nil
         scrolledMonth = month
-        hasLanded = true
+        geometry.hasLanded = true
     }
-
-    /// How long the lazy stack may move the grid by itself after it appears.
-    static let landingTime = Duration.seconds(1)
 }

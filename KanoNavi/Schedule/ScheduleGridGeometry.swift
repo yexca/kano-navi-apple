@@ -8,9 +8,23 @@ import SwiftUI
 /// height. A plain class, not observed: writing to it never redraws a view.
 @MainActor
 final class ScheduleGridGeometry {
-    /// Each month's weeks, by the month's first day, in the scroll view's
-    /// coordinate space.
-    private var weekBlocks: [JapanDate: CGRect] = [:]
+    /// A month's weeks in the scroll view's coordinate space, and the number
+    /// of the report that placed them there.
+    private struct WeekBlock {
+        let frame: CGRect
+        var report: Int
+    }
+
+    /// Each month's weeks as last reported, by the month's first day, kept
+    /// for the months off screen too: SwiftUI reports only changes, so a
+    /// month that comes back to where it was reports nothing. See
+    /// ``placedWeeks``.
+    private var weekBlocks: [JapanDate: WeekBlock] = [:]
+    private var lastReport = 0
+    /// The months that last reported their top at the top of the scroll view,
+    /// kept as the weeks are.
+    private var monthsReportedAtTop: Set<JapanDate> = []
+    private var monthsOffScreen: Set<JapanDate> = []
     /// The height of the scroll view, whose frame is the visible region
     /// below the pinned header and above the tab bar.
     var viewportHeight: CGFloat = 0 {
@@ -19,30 +33,69 @@ final class ScheduleGridGeometry {
     /// Called when the month in view changes.
     var onMonthInView: (JapanDate?) -> Void = { _ in }
     private var monthInView: JapanDate?
-    /// The month whose top is the top of the scroll view, if one is.
-    private(set) var monthAtTop: JapanDate?
     private var isMonthInViewScheduled = false
+    /// Whether the grid has landed on the month it opened on or scrolled to
+    /// (see ``ScheduleGridLanding``). Until then, the months it passes do not
+    /// count as the month in view.
+    var hasLanded = false
+    /// Whether an animated scroll is moving the grid.
+    var isScrolling = false
 
     /// How far down the grid, as a share of its height, the month in view
     /// is read.
     static let monthLine: CGFloat = 0.3
 
+    /// The month whose top is the top of the scroll view, if one is.
+    var monthAtTop: JapanDate? {
+        placedWeeks.keys.filter(monthsReportedAtTop.contains).min()
+    }
+
+    /// The weeks of each month on screen where they are now.
+    ///
+    /// When the lazy stack moves the grid by itself, a month it moves off
+    /// screen may report neither its new place nor that it is gone. Months
+    /// follow one another, so a place that does not fit one reported later is
+    /// such an old one, and is left out.
+    private var placedWeeks: [JapanDate: CGRect] {
+        var placed: [JapanDate: CGRect] = [:]
+        let blocks = weekBlocks.filter { monthsOffScreen.contains($0.key) == false }
+        for (month, block) in blocks.sorted(by: { $0.value.report > $1.value.report }) {
+            let fits = placed.allSatisfy { other, frame in
+                month < other ? block.frame.maxY <= frame.minY + 1 : block.frame.minY >= frame.maxY - 1
+            }
+            if fits {
+                placed[month] = block.frame
+            }
+        }
+        return placed
+    }
+
     func setWeeks(of month: JapanDate, frame: CGRect) {
-        weekBlocks[month] = frame
+        lastReport += 1
+        weekBlocks[month] = WeekBlock(frame: frame, report: lastReport)
+        monthsOffScreen.remove(month)
         scheduleMonthInView()
     }
 
     func setMonth(_ month: JapanDate, isAtTop: Bool) {
         if isAtTop {
-            monthAtTop = month
-        } else if monthAtTop == month {
-            monthAtTop = nil
+            monthsReportedAtTop.insert(month)
+        } else {
+            monthsReportedAtTop.remove(month)
         }
     }
 
-    func removeMonth(_ month: JapanDate) {
-        weekBlocks[month] = nil
-        setMonth(month, isAtTop: false)
+    /// Takes in a month that has come on screen: until it reports another
+    /// place, it is where it last was.
+    func showMonth(_ month: JapanDate) {
+        guard monthsOffScreen.remove(month) != nil else { return }
+        lastReport += 1
+        weekBlocks[month]?.report = lastReport
+        scheduleMonthInView()
+    }
+
+    func hideMonth(_ month: JapanDate) {
+        monthsOffScreen.insert(month)
         scheduleMonthInView()
     }
 
@@ -63,14 +116,14 @@ final class ScheduleGridGeometry {
     /// The first month whose weeks reach below `line`, a distance from the
     /// top of the scroll view.
     func month(at line: CGFloat) -> JapanDate? {
-        weekBlocks.filter { $0.value.maxY > line && $0.value.minY < viewportHeight }.keys.min()
+        placedWeeks.filter { $0.value.maxY > line && $0.value.minY < viewportHeight }.keys.min()
     }
 
     /// The weeks on screen, with their tops measured from the top of the
     /// scroll view.
     func visibleWeeks() -> [(id: ScheduleWeekID, top: CGFloat, height: CGFloat)] {
         var weeks: [(id: ScheduleWeekID, top: CGFloat, height: CGFloat)] = []
-        for (month, frame) in weekBlocks {
+        for (month, frame) in placedWeeks {
             let layout = month.monthWeekLayout
             guard layout.isEmpty == false, frame.height > 0 else { continue }
             let height = frame.height / CGFloat(layout.count)

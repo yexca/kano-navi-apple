@@ -48,8 +48,14 @@ The phone layout follows iPhone Calendar:
     grid (`ScheduleGridGeometry`), so it holds at every row height. The lazy
     stack places a month it has not drawn by the heights of the ones it has,
     and so can move the grid by itself after a scroll; the grid therefore
-    keeps the month it opens on at the top for its first second, or until
-    someone moves it. Tapping a day opens it in **List**.
+    scrolls to the month it opens on, or that **Today** brings back, again
+    until it has stayed at the top for 60 looks in a row, about a second, or
+    until someone moves the grid (`ScheduleGridLanding`). It lets **Today**'s
+    animated scroll end first. The months passed on the way do not change the
+    title. A change of zoom on the way settles the rows first, then the grid
+    goes on to the month: resizing and scrolling at once has SwiftUI draw new
+    months off the main thread, which crashes the app. Tapping a day opens it
+    in **List**.
 - **Grid zoom:** The week row's height is the grid's one variable
   (`ScheduleGridZoom`), resting on six levels (`ScheduleGridLevel`, at the
   default text size and scaled with it): Compact 70 pt, Stacked 96 pt, Details

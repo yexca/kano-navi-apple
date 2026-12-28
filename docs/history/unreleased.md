@@ -23,6 +23,8 @@ window instead of a phone-width column.
   **Details**, as in **List**.
 - On iPhone, switching from **List** to **Compact**, **Stacked** or
   **Details** no longer leaves the last week of the month before at the top.
+- On iPhone, **Today** goes back to this month also after the zoom has changed
+  in another month, and a change of zoom stays on the month in view.
 - In **List**, quick swipes on the month each move one month, also before the
   one before has come to rest.
 - On iPad, the wide Schedule has its ‹ **Today** › buttons beside the month
