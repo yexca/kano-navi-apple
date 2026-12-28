@@ -23,4 +23,17 @@ struct NowPictureTests {
 
         #expect(NowPicture.profile(profile).map(\.role) == [.avatar])
     }
+
+    @Test func aCoverIsViewedAloneAndAProfilePictureWithTheOther() throws {
+        var profile = NowProfile(dashboard: try DashboardFixture().dashboard())
+        profile.bannerURL = URL(string: "https://example.com/media/profile/banner")
+        let avatarURL = try #require(URL(string: "https://example.com/media/profile/avatar"))
+        profile.avatarURL = avatarURL
+        let cover = NowPicture(role: .cover, url: try #require(URL(string: "https://example.com/thumb/v")))
+
+        #expect(NowPicture.viewed(from: cover, profile: profile) == [cover])
+        #expect(
+            NowPicture.viewed(from: NowPicture(role: .avatar, url: avatarURL), profile: profile)
+                == NowPicture.profile(profile))
+    }
 }

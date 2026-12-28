@@ -10,9 +10,8 @@ struct NowMasthead: View {
     let bannerHeight: CGFloat
     /// The space at the identity row's sides, the page's own.
     let margin: CGFloat
-
-    /// The image the viewer opens on; `nil` while it is closed.
-    @State private var openedPicture: NowPicture?
+    /// The picture the board's viewer shows; the banner and the avatar set it.
+    @Binding var openedPicture: NowPicture?
 
     /// The avatar's size, ring included, and how much of it is over the
     /// banner.
@@ -34,7 +33,6 @@ struct NowMasthead: View {
             }
             .padding(.horizontal, margin)
         }
-        .nowProfileViewer($openedPicture, profile: profile)
     }
 
     private var banner: some View {

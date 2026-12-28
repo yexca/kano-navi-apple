@@ -12,9 +12,8 @@ struct NowHero: View {
     /// `nil` when the projection names no ticket.
     let spotlight: NowSpotlight?
     let now: Date
-
-    /// The cover while the viewer shows it; `nil` while it is closed.
-    @State private var openedCover: NowPicture?
+    /// The picture the board's viewer shows; the cover sets it.
+    @Binding var openedPicture: NowPicture?
 
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
@@ -35,7 +34,6 @@ struct NowHero: View {
                             NowHeroDetails(spotlight: spotlight, now: now)
                         }
                     }
-                    .nowCoverViewer($openedCover, title: spotlight.title)
                 } else {
                     NowHeroDetails(spotlight: spotlight, now: now)
                 }
@@ -55,7 +53,7 @@ struct NowHero: View {
     }
 
     private func cover(_ url: URL) -> some View {
-        NowPictureButton(role: .cover, url: url, opened: $openedCover) {
+        NowPictureButton(role: .cover, url: url, opened: $openedPicture) {
             NowThumbnail(url: url)
         }
     }

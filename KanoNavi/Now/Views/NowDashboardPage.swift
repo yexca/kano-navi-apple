@@ -16,6 +16,8 @@ struct NowDashboardPage: View {
     let width: CGFloat
     /// The height of the bar the banner runs under.
     let barHeight: CGFloat
+    /// The picture the board's viewer shows.
+    @Binding var openedPicture: NowPicture?
 
     /// Coming Up's width beside the spotlight.
     @ScaledMetric(relativeTo: .body) private var comingUpWidth: CGFloat = 300
@@ -36,7 +38,7 @@ struct NowDashboardPage: View {
                 NowMasthead(
                     profile: board.profile,
                     bannerHeight: barHeight + NowBoardLayout.bannerHeight(width: width),
-                    margin: sideMargin)
+                    margin: sideMargin, openedPicture: $openedPicture)
 
                 VStack(alignment: .leading, spacing: 32) {
                     if case .failed(let status, let isSavedCopy) = notice {
@@ -77,7 +79,7 @@ struct NowDashboardPage: View {
     /// show.
     private var spotlight: some View {
         VStack(alignment: .leading, spacing: 16) {
-            NowHero(spotlight: board.spotlight, now: now)
+            NowHero(spotlight: board.spotlight, now: now, openedPicture: $openedPicture)
             if let broadcast = board.liveBroadcast {
                 NowLiveBroadcastCard(broadcast: broadcast)
                     .nowDashboardCard()

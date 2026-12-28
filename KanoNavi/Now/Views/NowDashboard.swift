@@ -11,6 +11,8 @@ struct NowDashboard: View {
     let notice: NowNotice?
     let fetchedAt: Date?
     let retry: () async -> Void
+    /// The picture the board's viewer shows.
+    @Binding var openedPicture: NowPicture?
 
     var body: some View {
         // Read outside the page: the page reaches under the bar, so what is
@@ -19,7 +21,7 @@ struct NowDashboard: View {
             NowDashboardPage(
                 board: board, comingUp: comingUp, feedURL: feedURL, now: now, notice: notice,
                 fetchedAt: fetchedAt, retry: retry, width: geometry.size.width,
-                barHeight: geometry.safeAreaInsets.top)
+                barHeight: geometry.safeAreaInsets.top, openedPicture: $openedPicture)
         }
         .inlineNavigationTitle()
         // The masthead names the board; the title stays for the window's

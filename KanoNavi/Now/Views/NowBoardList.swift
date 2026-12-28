@@ -30,13 +30,18 @@ struct NowBoardList: View {
     /// rows so an update that moves the row leaves the sheet open.
     @State private var presented: PresentedEvent?
 
+    /// The picture the viewer opens on, held above both layouts so a change
+    /// of layout, as when an iPhone is turned, leaves the viewer open; `nil`
+    /// while it is closed.
+    @State private var openedPicture: NowPicture?
+
     var body: some View {
         Group {
             switch boardLayout {
             case .dashboard:
                 NowDashboard(
                     board: board, comingUp: comingUp, feedURL: feedURL, now: now, notice: notice,
-                    fetchedAt: fetchedAt, retry: retry)
+                    fetchedAt: fetchedAt, retry: retry, openedPicture: $openedPicture)
             case .oneColumn: singleColumn
             }
         }
@@ -48,6 +53,7 @@ struct NowBoardList: View {
         .sheet(item: $presented) { presented in
             ScheduleEventDetailView(event: presented.event)
         }
+        .nowPictureViewer($openedPicture, board: board)
         // Only real changes move rows, and they move quietly: a banner for a
         // failed refresh, or Coming Up entries that differ from the cached
         // ones. An identical read publishes nothing.
@@ -100,7 +106,7 @@ struct NowBoardList: View {
     }
 
     private var profileCard: some View {
-        NowProfileCard(profile: board.profile)
+        NowProfileCard(profile: board.profile, openedPicture: $openedPicture)
             .listRowInsets(EdgeInsets())
             .listRowBackground(NowProfileCard.background)
     }
@@ -113,7 +119,9 @@ struct NowBoardList: View {
             if let spotlight = board.spotlight {
                 // A wide window's column has room for the cover beside the
                 // details, which keeps the time higher up.
-                NowSpotlightTicket(spotlight: spotlight, now: now, coverBeside: layout == .wide)
+                NowSpotlightTicket(
+                    spotlight: spotlight, now: now, coverBeside: layout == .wide,
+                    openedPicture: $openedPicture)
             } else {
                 NowEmptyTicket()
             }

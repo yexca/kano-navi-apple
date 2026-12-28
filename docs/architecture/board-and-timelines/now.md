@@ -24,6 +24,10 @@ The board's layout follows the window's `ScreenLayout` and width:
   scales with text size, so larger text returns to one column sooner, as
   accessibility sizes do.
 
+Turning a large iPhone or resizing a window can swap one layout for the other.
+The board holds the image viewer above both (`nowPictureViewer(_:board:)`), so
+an open picture stays open.
+
 In one column the board's sections are (below any failure banner):
 
 - **Profile card:** 128 pt cropped banner (top third in view, or soft fill),

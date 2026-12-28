@@ -15,13 +15,12 @@ import SwiftUI
 /// ``background`` as its background, which the avatar's ring matches.
 struct NowProfileCard: View {
     let profile: NowProfile
+    /// The picture the board's viewer shows; the banner and the avatar set it.
+    @Binding var openedPicture: NowPicture?
 
     @Environment(AppRouter.self) private var router
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @Environment(\.horizontalSizeClass) private var horizontalSizeClass
-
-    /// The image the viewer opens on; `nil` while it is closed.
-    @State private var openedPicture: NowPicture?
 
     /// The row's background, which the avatar's ring repeats.
     static let background = Color.groupedCellBackground
@@ -56,7 +55,6 @@ struct NowProfileCard: View {
                 regularBody
             }
         }
-        .nowProfileViewer($openedPicture, profile: profile)
     }
 
     private var regularBody: some View {

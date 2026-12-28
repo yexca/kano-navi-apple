@@ -20,6 +20,7 @@ struct NowPictureButton<Label: View>: View {
             .accessibilityLabel(Text(role.name))
             .accessibilityAddTraits(.isImage)
             .accessibilityHint(Text(.Now.openImageHint))
+            .accessibilityIdentifier("now.picture." + role.rawValue)
         } else {
             label
                 .accessibilityHidden(true)

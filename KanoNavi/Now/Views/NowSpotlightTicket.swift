@@ -13,9 +13,8 @@ struct NowSpotlightTicket: View {
     /// Whether the cover sits beside the details, where both fit, instead of
     /// above them.
     var coverBeside = false
-
-    /// The cover while the viewer shows it; `nil` while it is closed.
-    @State private var openedCover: NowPicture?
+    /// The picture the board's viewer shows; the cover sets it.
+    @Binding var openedPicture: NowPicture?
 
     @Environment(\.locale) private var locale
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
@@ -39,7 +38,6 @@ struct NowSpotlightTicket: View {
             }
         }
         .padding(.vertical, 8)
-        .nowCoverViewer($openedCover, title: spotlight.title)
     }
 
     private var coverAbove: some View {
@@ -59,7 +57,7 @@ struct NowSpotlightTicket: View {
     @ViewBuilder
     private var cover: some View {
         if let url = coverURL {
-            NowPictureButton(role: .cover, url: url, opened: $openedCover) {
+            NowPictureButton(role: .cover, url: url, opened: $openedPicture) {
                 NowThumbnail(url: url)
             }
         }
