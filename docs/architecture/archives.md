@@ -41,12 +41,14 @@ pinned horizontal row of identity chips (`safeAreaBar` with hard scroll edge):
 ## Works
 
 Entry screen reads `/api/works`, `/api/works/upload-list`, and
-`/api/works/uploads` once per navigation stack (`WorksDocuments`) and shares
-them with the screens it opens; pull to refresh reads them again. The stack
-registers those screens at its root (`worksDestinations()`), not inside the
-entry, where a Mac stopped resolving its links after the tab was shown again
-and the sidebar was hidden. Upload reads enrich the view without blocking or
-blanking the base collection when they fail:
+`/api/works/uploads` each time it is opened and shares them with the screens it
+opens; coming back from one reads nothing again, and pull to refresh does. The
+navigation stack holds the documents (`WorksDocuments`), so what an earlier
+visit read stays on screen while a new one reads. As the root of a sidebar tab
+the entry is opened once. The stack registers those screens at its root
+(`worksDestinations()`), not inside the entry, where a Mac stopped resolving its
+links after the tab was shown again and the sidebar was hidden. Upload reads
+enrich the view without blocking or blanking the base collection when they fail:
 
 - **Entry:** Displays year span, counts for **Own Releases**, **Featured On**,
   and **Uploads**, a toolbar info sheet (coverage date and rights notice),

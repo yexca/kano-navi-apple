@@ -17,7 +17,8 @@ final class WorksDocuments {
         storedUploads = DocumentModel(client: client, request: WorksUploadsRequest())
     }
 
-    /// Reads the two upload documents unless they are held, at the same time.
+    /// Reads the two upload documents unless fresh ones are held, at the same
+    /// time.
     func loadUploads() async {
         async let listRead: Void = uploadList.load()
         async let storedRead: Void = storedUploads.load()

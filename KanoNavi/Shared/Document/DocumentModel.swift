@@ -27,9 +27,10 @@ import Observation
 /// service. A failed read keeps what is on screen: `value` stays, and
 /// `notice` says whether it is the cached copy (`isSavedCopy`, with
 /// `fetchedAt`) or what was read before. With nothing to show, `phase` is
-/// `.failed` and `failure` holds the error. These documents change only
-/// with a server release, so nothing polls: read again with `reload()` from
-/// pull to refresh and Try Again.
+/// `.failed` and `failure` holds the error. These documents change rarely,
+/// so nothing polls: read again with `reload()` from pull to refresh and Try
+/// Again, and when a screen that keeps its model is opened again
+/// (`WorksHomeScreen`).
 @Observable
 final class DocumentModel<Request: APIRequest> {
     /// The document: from the service, or the cached copy.

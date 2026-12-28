@@ -8,8 +8,15 @@ import SwiftUI
 /// Latest Uploads and the uploads of On This Day, so the entry shows
 /// without them while they run or after they fail; Uploads says why when
 /// it opens.
+///
+/// Opening the entry reads all three again, since the service adds newer
+/// videos to the stored uploads every day; what was read before stays on
+/// screen meanwhile. Coming back from a screen it opened reads nothing again.
 struct WorksHomeScreen: View {
     let documents: WorksDocuments
+
+    /// Whether this visit has asked for its reads.
+    @State private var hasOpened = false
 
     var body: some View {
         DocumentView(model: documents.works) { works in
@@ -19,7 +26,12 @@ struct WorksHomeScreen: View {
                 reload: documents.reload)
         }
         .task {
-            await documents.loadUploads()
+            if hasOpened {
+                await documents.loadUploads()
+            } else {
+                hasOpened = true
+                await documents.reload()
+            }
         }
     }
 }
