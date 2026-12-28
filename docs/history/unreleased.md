@@ -14,6 +14,9 @@ window instead of a phone-width column.
 - Tapping an entry in **Now** opens its details there instead of moving to
   **Schedule**; on a Mac or a wide iPad window they open in a popover beside
   the entry.
+- When everything coming up is already in the large card or under **On Sale**,
+  **Now** leaves out **Coming Up** instead of showing it with only **See Full
+  Schedule**.
 - When the server does not answer, the app says so instead of calling the
   device offline, and **Now** offers **Switch Server** when it has nothing
   saved to show.

@@ -92,11 +92,12 @@ struct NowComingUp: Equatable {
         recent = comingUp.isEmpty ? Self.recent(in: dashboardEvents, now: now) : []
     }
 
-    /// Whether the wide dashboard gives Coming Up a column beside the
-    /// spotlight. It goes without one when everything coming up is already on
-    /// the page, which would leave a heading over nothing. An empty schedule
-    /// keeps it, to say so, as does a range not read yet (`comingUp` is
-    /// `nil`) or one with a `notice` to show.
+    /// Whether Coming Up has a place on the page: the wide dashboard's column
+    /// beside the spotlight, or the list's section. It goes without one when
+    /// everything coming up is already on the page, which would leave a
+    /// heading over nothing. An empty schedule keeps it, to say so, as does a
+    /// range not read yet (`comingUp` is `nil`) or one with a `notice` to
+    /// show.
     static func needsColumn(_ comingUp: NowComingUp?, notice: NowComingUpNotice?) -> Bool {
         notice != nil || comingUp?.isAllShownAbove != true
     }

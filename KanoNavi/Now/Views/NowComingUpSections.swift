@@ -7,7 +7,8 @@ import SwiftUI
 /// ending with a link to the full schedule. When nothing is coming up it
 /// says so, offers the calendar subscription and lists the most recently
 /// ended entries under "Recently"; when all that is coming up is in the
-/// spotlight or On Sale, it holds the link alone. See ``NowComingUp``.
+/// spotlight or On Sale, the section is left out
+/// (``NowComingUp/needsColumn(_:notice:)``). See ``NowComingUp``.
 struct NowComingUpSections: View {
     let model: NowComingUpModel
     /// The dashboard's events, for the live and in-progress entries the range
@@ -30,36 +31,38 @@ struct NowComingUpSections: View {
         }
         let showsRecent = comingUp?.recent.isEmpty == false
 
-        Section {
-            if let notice = model.notice {
-                NowComingUpNoticeRow(notice: notice) {
-                    Task { await model.reload() }
-                }
-            }
-            if let comingUp {
-                if comingUp.days.isEmpty {
-                    // When everything coming up is in the spotlight or On
-                    // Sale, there is nothing to call empty.
-                    if comingUp.isAllShownAbove == false {
-                        NowComingUpEmpty(feedURL: feedURL)
+        if NowComingUp.needsColumn(comingUp, notice: model.notice) {
+            Section {
+                if let notice = model.notice {
+                    NowComingUpNoticeRow(notice: notice) {
+                        Task { await model.reload() }
                     }
-                } else {
-                    ForEach(comingUp.days) { day in
-                        NowComingUpDayHeader(date: day.date, today: comingUp.today)
-                            .listRowSeparator(.hidden)
-                        ForEach(day.entries) { entry in
-                            ticket(entry)
+                }
+                if let comingUp {
+                    if comingUp.days.isEmpty {
+                        // With only a notice to show, everything coming up is
+                        // in the spotlight or On Sale: nothing to call empty.
+                        if comingUp.isAllShownAbove == false {
+                            NowComingUpEmpty(feedURL: feedURL)
+                        }
+                    } else {
+                        ForEach(comingUp.days) { day in
+                            NowComingUpDayHeader(date: day.date, today: comingUp.today)
+                                .listRowSeparator(.hidden)
+                            ForEach(day.entries) { entry in
+                                ticket(entry)
+                            }
                         }
                     }
+                } else if model.notice == nil {
+                    NowComingUpLoading()
                 }
-            } else if model.notice == nil {
-                NowComingUpLoading()
+                if showsRecent == false {
+                    fullScheduleRow
+                }
+            } header: {
+                Text(.Now.comingUpHeader)
             }
-            if showsRecent == false {
-                fullScheduleRow
-            }
-        } header: {
-            Text(.Now.comingUpHeader)
         }
 
         if let comingUp, showsRecent {

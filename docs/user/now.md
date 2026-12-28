@@ -50,12 +50,12 @@ a popover beside it on the wide page; **See Full Schedule** goes to the
 
 When nothing is scheduled in the next two weeks, the section offers a calendar
 subscription link and shows the two most recently ended entries under
-**Recently**.
+**Recently**. When the only entries coming up are already in the large card or
+**On Sale**, the section is left out; on the wide page, the large card then
+takes the whole row.
 
 On the wide page, **Coming Up** lists the next four entries, each with a bar in
-the color of its kind, and **See All** opens the full schedule. When the only
-entries coming up are already in the large card or **On Sale**, the large card
-takes the whole row instead.
+the color of its kind, and **See All** opens the full schedule.
 
 ## Latest Videos
 

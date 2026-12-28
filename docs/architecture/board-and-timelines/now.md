@@ -89,7 +89,11 @@ In one column the board's sections are (below any failure banner):
   absent). Ends with **See Full Schedule**; when nothing is scheduled in two
   weeks, shows "Nothing scheduled in the next two weeks", a calendar
   subscription control, and up to two recently ended clock-timed dashboard
-  entries (one per event) under **Recently**.
+  entries (one per event) under **Recently**. When everything coming up is
+  already in the spotlight or On Sale, the section is left out, link included
+  (`NowComingUp.needsColumn`, for the [dashboard](#dashboard)'s column too). It
+  stays when nothing is scheduled, since the page says so nowhere else, before
+  the first read, and while it has a failed or saved read to report.
 - **EventTicketRow:** Ticket row showing the large JST time ("About …"
   or "Time TBA"), relative phrase (clock phrase on today's date or within 12
   hours, otherwise Japan days), title in the content language, and one metadata
@@ -137,13 +141,10 @@ From the top:
   today. An `EventAgendaRow` is the ticket row for a narrow column: the JST
   time, a bar in the entry's tag color, the title, and the metadata line. The
   day header names the day, so the relative phrase shows only as a clock phrase;
-  **Recently**, without day headers, names each entry's date. When everything
-  coming up is already in the hero or On Sale, the column is left out and the
-  hero takes the row (`NowComingUp.needsColumn`). It stays when nothing is
-  scheduled, since the page says so nowhere else, before the first read, and
-  while it has a failed or saved read to report. Clicking an entry opens its
-  details in a popover anchored to it (`nowEntryPopover`), as the wide
-  Schedule does.
+  **Recently**, without day headers, names each entry's date. Where one column
+  leaves the section out, the column goes and the hero takes the row. Clicking
+  an entry opens its details in a popover anchored to it (`nowEntryPopover`),
+  as the wide Schedule does.
 - **On Sale:** The sales as cards side by side, each opening its details in
   such a popover.
 - **Latest Videos:** One row of the newest videos, as many as fit at 200 pt or
