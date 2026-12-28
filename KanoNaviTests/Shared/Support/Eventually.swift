@@ -10,10 +10,10 @@ enum Eventually {
     @discardableResult
     static func wait(
         timeout: Duration = .seconds(10), isolation: isolated (any Actor)? = #isolation,
-        until condition: () async -> Bool
-    ) async -> Bool {
+        until condition: () async throws -> Bool
+    ) async rethrows -> Bool {
         let deadline = ContinuousClock.now + timeout
-        while await condition() == false {
+        while try await condition() == false {
             guard ContinuousClock.now < deadline, Task.isCancelled == false else { return false }
             await Task.yield()
             try? await Task.sleep(for: .milliseconds(1))

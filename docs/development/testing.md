@@ -44,6 +44,10 @@ The iPhone and iPad targets name a simulator through `IOS_DESTINATION` and
 `IPAD_DESTINATION`; override one for a machine whose simulators differ, for
 example `make test-ios-unit IOS_DESTINATION='platform=iOS Simulator,id=<udid>'`.
 
+`make test-mac` needs an unlocked screen: a few tests press and measure what
+is on screen through the system's accessibility API, which shows no windows
+while the screen is locked. They fail then and say so.
+
 If a first UI-test launch fails with "Busy / preflight", re-run:
 
 ```bash

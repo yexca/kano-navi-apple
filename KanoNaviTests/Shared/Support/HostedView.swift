@@ -79,9 +79,10 @@ final class HostedView {
         /// with an accessibility label starts, in whole points, as the
         /// system's accessibility API places it. `nil` when there is none,
         /// which can also be the first look (see `press(identifier:)`).
-        func offsetInScrollView(ofElementLabeled label: String) -> CGFloat? {
+        /// Throws `ScreenLocked` while the screen is locked.
+        func offsetInScrollView(ofElementLabeled label: String) throws -> CGFloat? {
             guard let scrollView = window.contentView.flatMap({ scrollView(in: $0) }),
-                let screen = NSScreen.screens.first, let root = accessibilityWindow,
+                let screen = NSScreen.screens.first, let root = try accessibilityWindow,
                 let target = element(label, for: kAXDescriptionAttribute, in: root),
                 let value = attribute(kAXPositionAttribute, of: target),
                 CFGetTypeID(value) == AXValueGetTypeID()
@@ -96,10 +97,11 @@ final class HostedView {
         /// Presses the element with an accessibility identifier through the
         /// system's accessibility API, as VoiceOver does. `false` when no
         /// such element shows up. SwiftUI makes its elements only once the
-        /// API has asked for them, so the first look may find none.
+        /// API has asked for them, so the first look may find none. Throws
+        /// `ScreenLocked` while the screen is locked.
         func press(identifier: String) async throws -> Bool {
             for _ in 0..<50 {
-                if let window = accessibilityWindow,
+                if let window = try accessibilityWindow,
                     let target = element(identifier, for: kAXIdentifierAttribute, in: window)
                 {
                     return AXUIElementPerformAction(target, kAXPressAction as CFString) == .success
@@ -109,20 +111,38 @@ final class HostedView {
             return false
         }
 
-        /// The window in the accessibility API, found among the app's by an
-        /// identifier of its own.
-        private var accessibilityWindow: AXUIElement? {
-            let identifier = "HostedView-\(ObjectIdentifier(window).hashValue)"
-            window.setAccessibilityIdentifier(identifier)
-            return element(
-                identifier, for: kAXIdentifierAttribute, in: AXUIElementCreateApplication(getpid()))
+        /// The accessibility API shows no windows while the screen is locked.
+        struct ScreenLocked: Error, CustomStringConvertible {
+            let description =
+                "The screen is locked, which hides the windows this test looks in. Unlock the Mac."
         }
 
-        /// The first element whose attribute `name` is `text`.
+        /// The window in the accessibility API, found among the app's by an
+        /// identifier of its own.
+        ///
+        /// While the screen is locked, the API gives the app itself as the
+        /// app's child in place of its windows. A search down from the app
+        /// would then never end, so this looks at its children alone.
+        private var accessibilityWindow: AXUIElement? {
+            get throws {
+                let identifier = "HostedView-\(ObjectIdentifier(window).hashValue)"
+                window.setAccessibilityIdentifier(identifier)
+                let app = AXUIElementCreateApplication(getpid())
+                let windows = children(of: app)
+                if windows.contains(where: { CFEqual($0, app) }) { throw ScreenLocked() }
+                return windows.first { attribute(kAXIdentifierAttribute, of: $0) as? String == identifier }
+            }
+        }
+
+        /// The first element whose attribute `name` is `text`, from
+        /// `element` down.
         private func element(_ text: String, for name: String, in element: AXUIElement) -> AXUIElement? {
             if attribute(name, of: element) as? String == text { return element }
-            let children = attribute(kAXChildrenAttribute, of: element) as? [AXUIElement] ?? []
-            return children.lazy.compactMap { self.element(text, for: name, in: $0) }.first
+            return children(of: element).lazy.compactMap { self.element(text, for: name, in: $0) }.first
+        }
+
+        private func children(of element: AXUIElement) -> [AXUIElement] {
+            attribute(kAXChildrenAttribute, of: element) as? [AXUIElement] ?? []
         }
 
         private func attribute(_ name: String, of element: AXUIElement) -> CFTypeRef? {

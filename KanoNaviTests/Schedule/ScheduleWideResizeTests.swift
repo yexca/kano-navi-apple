@@ -29,7 +29,7 @@
                 size: CGSize(width: 1000, height: heights[0]))
             defer { hosted.close() }
             let title = monday.accessibilityTitle(locale: locale)
-            #expect(await Eventually.wait { hosted.offsetInScrollView(ofElementLabeled: title) == 0 })
+            #expect(try await Eventually.wait { try hosted.offsetInScrollView(ofElementLabeled: title) == 0 })
 
             for height in heights.dropFirst() {
                 hosted.resize(to: CGSize(width: 1000, height: height))
@@ -38,7 +38,7 @@
             // The grid may still move by itself for a while.
             try await Task.sleep(for: ScheduleWideLanding.settlingTime + .milliseconds(300))
 
-            #expect(hosted.offsetInScrollView(ofElementLabeled: title) == 0)
+            #expect(try hosted.offsetInScrollView(ofElementLabeled: title) == 0)
             #expect(model.displayedMonth == JapanDate(year: 2026, month: 11, day: 1))
         }
     }
